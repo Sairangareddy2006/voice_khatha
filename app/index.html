@@ -264,6 +264,7 @@ const controls = {
     speechUnavailable: 'Speech recognition is unavailable. Type a command or enter a transaction below.',
     speechNetwork: 'Speech recognition could not connect. Check your internet connection, try this page in Google Chrome, or type a command below.',
     noSpeech: 'No speech was heard. Try the microphone again or type a command below.',
+    lowConfidence: 'The microphone was unsure. Nothing changed. Say it again or check and edit the heard command below.',
     cancelListening: 'Stop listening', listeningStopped: 'Listening stopped. You can type a command or enter a transaction below.',
     demo: 'No microphone? Try demo commands'
   },
@@ -281,6 +282,7 @@ const controls = {
     speechUnavailable: 'बोलकर निर्देश देना अभी उपलब्ध नहीं है। नीचे निर्देश लिखें या लेन-देन दर्ज करें।',
     speechNetwork: 'बोलकर निर्देश देने के लिए कनेक्शन नहीं हो पाया। इंटरनेट जाँचें या नीचे निर्देश लिखें।',
     noSpeech: 'कोई आवाज़ सुनाई नहीं दी। माइक फिर से आज़माएँ या नीचे निर्देश लिखें।',
+    lowConfidence: 'आवाज़ साफ़ नहीं समझ आई। कोई बदलाव नहीं हुआ। फिर से बोलें या नीचे सुने गए निर्देश को जाँचें और सुधारें।',
     cancelListening: 'सुनना बंद करें', listeningStopped: 'माइक बंद है। नीचे निर्देश टाइप करें या लेन-देन दर्ज करें।',
     demo: 'माइक के बिना डेमो आज़माएँ'
   },
@@ -298,6 +300,7 @@ const controls = {
     speechUnavailable: 'మాటలను గుర్తించే సదుపాయం అందుబాటులో లేదు. కింద ఆదేశాన్ని టైప్ చేయండి లేదా లావాదేవీని నమోదు చేయండి.',
     speechNetwork: 'మాటలను గుర్తించే సేవకు కనెక్ట్ కాలేదు. ఇంటర్నెట్ కనెక్షన్ చూసుకోండి లేదా కింద ఆదేశాన్ని టైప్ చేయండి.',
     noSpeech: 'మాటలు వినిపించలేదు. మైక్‌ను మళ్లీ ప్రయత్నించండి లేదా కింద ఆదేశాన్ని టైప్ చేయండి.',
+    lowConfidence: 'మాటలు స్పష్టంగా అర్థం కాలేదు. ఏ మార్పూ జరగలేదు. మళ్లీ చెప్పండి లేదా కింద వినిపించిన ఆదేశాన్ని సరిచూడండి.',
     cancelListening: 'వినడం ఆపండి', listeningStopped: 'మైక్ ఆగింది. కింద ఆదేశాన్ని టైప్ చేయండి లేదా లావాదేవీని నమోదు చేయండి.',
     demo: 'మైక్ లేకుండా డెమో ప్రయత్నించండి'
   }
@@ -640,8 +643,8 @@ function say(text, transaction = null, spokenText = text, { keepRecovery = false
   }
 }
 
-function showCommandError(feedback, transcript, readback = feedback) {
-  say(feedback, null, readback);
+function showCommandError(feedback, transcript, readback = feedback, { keepRecovery = false } = {}) {
+  say(feedback, null, readback, { keepRecovery });
   if (!transcript) return;
   const edit = $('edit-heard');
   edit.hidden = false;
@@ -1475,13 +1478,26 @@ function listen() {
     }
     recognition.onresult = event => {
       const result = event.results[event.resultIndex ?? 0];
-      if (local && !result?.isFinal) return;
+      if (result?.isFinal === false || (local && !result?.isFinal)) return;
       if (!finishListening(recognition)) return;
-      const transcript = result?.[0]?.transcript;
-      if (!transcript) return offerDemo(control().noSpeech);
+      const alternative = result?.[0];
+      const transcript = alternative?.transcript;
+      if (!transcript?.trim()) return offerDemo(control().noSpeech);
       if (handsFree && stopCommands.has(transcript.trim().toLowerCase().replace(/[.।!]$/, ''))) {
         setHandsFree(false);
         return say(counter().handsFreeEnded);
+      }
+      // Confidence is a recognizer hint, not a calibrated probability.
+      // Never execute a financial command from an explicitly uncertain result.
+      const confidence = alternative.confidence;
+      if (typeof confidence === 'number' && Number.isFinite(confidence) &&
+        confidence >= 0 && confidence < 0.65) {
+        setHandsFree(false);
+        fallback.open = true;
+        $('transcript').open = true;
+        $('manual').open = true;
+        $('heard').textContent = '“' + transcript + '”';
+        return showCommandError(control().lowConfidence, transcript, undefined, { keepRecovery: true });
       }
       return handle(transcript, { review: true, fromMic: true });
     };

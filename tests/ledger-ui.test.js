@@ -1294,3 +1294,53 @@ test('practice samples and reset operate separately from the shop ledger', async
   assert.equal(ambiguous.get('review').hidden, false);
   assert.equal(ambiguous.get('review-account').hidden, false);
 });
+
+test('uncertain microphone results cannot save, confirm, correct or undo a ledger entry', async () => {
+  let active;
+  class Recognition { start() { active = this; } abort() {} }
+  const app = page(new Map(), '?practice=1', Recognition);
+  const dictate = async (transcript, confidence, isFinal = true) => {
+    app.get('mic').onclick();
+    return active.onresult({ results: [Object.assign([{ transcript, confidence }], { isFinal })] });
+  };
+  await dictate('Sharma ji took 500', 0.35);
+  assert.equal(app.entries().length, 0);
+  assert.match(app.get('msg').textContent, /Nothing changed/);
+  assert.equal(app.get('edit-heard').hidden, false);
+  app.get('edit-heard').onclick();
+  assert.equal(app.get('transcript-input').value, 'Sharma ji took 500');
+  await dictate('Sharma ji took 500', 0.92);
+  assert.equal(app.entries().length, 1);
+  const saved = app.storage.get('khata-practice');
+  await dictate('Sharma ji paid 1000', 0.95);
+  assert.equal(app.get('review').hidden, false);
+  await dictate('change amount to 100', 0.30);
+  assert.equal(app.get('review').hidden, false);
+  assert.equal(app.storage.get('khata-practice'), saved);
+  await dictate('confirm', 0.4);
+  assert.equal(app.get('review').hidden, false);
+  assert.equal(app.storage.get('khata-practice'), saved);
+  await dictate('discard draft', 0.9);
+  await dictate('undo', 0.9);
+  assert.equal(app.get('undo-review').hidden, false);
+  await dictate('confirm undo', 0);
+  assert.equal(app.get('undo-review').hidden, false);
+  assert.equal(app.storage.get('khata-practice'), saved);
+  await dictate('confirm undo', 0.9);
+  assert.equal(app.entries().length, 0);
+});
+
+test('interim and low-confidence speech cannot write during hands-free use', async () => {
+  let active;
+  class Recognition { start() { active = this; } abort() {} }
+  const app = page(new Map(), '?practice=1', Recognition);
+  app.get('hands-free').onclick();
+  await active.onresult({ results: [Object.assign([{ transcript: 'Ravi took 500', confidence: 0.99 }], { isFinal: false })] });
+  assert.equal(app.entries().length, 0);
+  await active.onresult({ results: [Object.assign([{ transcript: 'Ravi took 500', confidence: 0.3 }], { isFinal: true })] });
+  assert.equal(app.entries().length, 0);
+  assert.equal(app.get('hands-free').textContent, 'Start hands-free');
+  assert.equal(app.get('manual').open, true);
+  app.finishReadback();
+  assert.equal(app.timer(), null);
+});

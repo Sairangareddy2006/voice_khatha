@@ -29,6 +29,8 @@ Open the [practice ledger](http://localhost:3000/?practice=1) to try the demo wi
 
 The top selector sets the app language and spoken replies. Open **Microphone language** to use a different language for recognition, such as Hindi with English controls. The review shows which phrase to say in the microphone language. **Use app language** restores the default. On-device setup uses the selected microphone language.
 
+If the recognizer supplies a confidence score below 0.65, Voice Khata stops hands-free, keeps the current draft or undo review intact, and opens an editable transcript. No entry, correction or confirmation is applied from that result. Missing confidence metadata does not block speech; the threshold is a conservative heuristic, not a measured speech accuracy rate.
+
 If a voice attempt stalls, tap **Stop listening** to open the typed and manual controls. Voice attempts also stop after 12 seconds. A stopped attempt cannot add an entry or replace an open proposal.
 
 ## Example commands

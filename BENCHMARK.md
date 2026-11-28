@@ -1,5 +1,11 @@
 # India Runs on Voice public source benchmark
 
+## 29 November focused reliability check
+
+A focused follow-up reviewed the public READMEs of [GallaVoice](https://github.com/U-Gaurav187/GullaVoice), [Khata Vaani](https://github.com/anupriya2104/khata-vaani), [BolKhata](https://github.com/hasu7/Bolkhata), [Bol Hisaab](https://github.com/rishinavroop22/bol-hisaab), [BoliBill](https://github.com/mahalebhavesh25/bolibill) and [Voice POS Bharat](https://github.com/ShivaGanesh1080-ops/voice-pos-bharat). The [Khata Vaani dialogue](https://github.com/anupriya2104/khata-vaani/blob/main/app/dialog.py), [Bol Hisaab intent router](https://github.com/rishinavroop22/bol-hisaab/blob/main/server/nlu/intents.js), and [BoliBill confirmation component](https://github.com/mahalebhavesh25/bolibill/blob/main/components/VerificationCard.tsx) were also inspected. No third-party code was executed or copied. README claims are not independently validated.
+
+Voice Khata previously accepted any final transcript regardless of reported recognition confidence. A separate implementation now refuses low-confidence commands before the dialogue handler, preserves open financial reviews, stops hands-free, and offers an editable transcript. Explicit interim results are ignored. All 104 repository test callbacks (72 parser, 30 UI, 2 offline) passed in an isolated JavaScript harness with mocked browser and Node APIs; real-device testing is pending. This is a safety heuristic, not a speech accuracy measurement.
+
 ## 29 November source refresh across all tracks
 
 Five GitHub search pages combined the event name, Scaler and Wispr, and Round 2 mentions. The search used the 28 November GitHub push-date boundary with no theme filter. The benchmark now names 559 repository records. GitHub activity and event mentions do not establish who has submitted. [Organizer dashboard](https://hackos.scaler.com/wispr/dashboard.html)
