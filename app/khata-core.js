@@ -92,6 +92,10 @@
   const teluguCreditWrite = words('రాయి రాయండి');
   const uncertainReturn = words('na naa न ना kya क्या');
   const questionParticle = words('kya क्या కదా కాదా');
+  const otherMoneyUnits = words('paise paisa पैसे पैसा పైసలు పైసా usd eur gbp dollar dollars euro euros pound pounds percent percentage');
+  const nonToday = words('yesterday tomorrow earlier later kal कल निन्न నిన్న రేపు');
+  const directionPrepositions = words('to for from');
+  const completedEnglishPayment = words('paid repaid gave');
   const teluguQuestionVerb = words('ఇచ్చారా ఇచ్చాడా ఇచ్చిందా కట్టారా కట్టాడా కట్టిందా చెల్లించారా చెల్లించాడా చెల్లించిందా తీసుకున్నారా తీసుకున్నాడా తీసుకుందా');
   const hindiNegativeMarker = words('na naa न ना');
   const indirectSpeech = words('said says told asked asks mentioned thinks agreed suggested requested claims apparently wants wanted want plan plans intended needs should could can must yesterday tomorrow earlier later last previous kal beeta pichle kaha bola boli poocha puucha chahiye chahta chahti कल बीते पिछले कहा बोला बोली पूछा चाहिए चाहता चाहती నిన్న రేపు అన్నాడు అన్నారు చెప్పాడు చెప్పారు అడిగాడు అడిగారు కావాలి');
@@ -446,6 +450,26 @@
     const intent = explicitIntent || (amount.used.size ? 'add' : 'unknown');
     if ((question && (intent === 'add' || intent === 'pay')) ||
       (intent === 'pay' && hasRefundDirection && !incoming)) return blocked;
+    if ((intent === 'pay' || intent === 'add') && amount.used.size) {
+      const firstAmount = Math.min(...amount.used);
+      const lastAmount = Math.max(...amount.used);
+      const hasForeignSymbol = /[$€£¥%]/u.test(text);
+      const hasOtherUnits = tokens.some((word, i) => otherMoneyUnits.has(word) &&
+        (i > lastAmount || i === firstAmount - 1));
+      const hasOtherDate = tokens.some((word, i) => nonToday.has(word) &&
+        (i === 0 || i > lastAmount)) ||
+        (tokens[0] === 'last' || tokens[0] === 'previous' || tokens[lastAmount + 1] === 'last' ||
+          tokens[lastAmount + 1] === 'previous');
+      const ambiguousDirection = intent === 'pay' && !incoming &&
+        tokens.slice(0, firstAmount).some(word => completedEnglishPayment.has(word)) &&
+        tokens.slice(lastAmount + 1).some(word => directionPrepositions.has(word));
+      const questionTag = tokens.at(-1) === 'right' && lastAmount < tokens.length - 1;
+      // The ledger only records current INR transactions. Never manufacture a
+      // customer name or reinterpret a different unit, date or payment direction.
+      if (hasForeignSymbol || hasOtherUnits || hasOtherDate || ambiguousDirection || questionTag) return blocked;
+    }
+    // Reject explicit unsupported numeric formats even if the tokenizer found no valid number.
+    if ((intent === 'pay' || intent === 'add') && /(?:[$€£¥%]|\d\s*\/\s*\d|\d[eE][+-]?\d)/u.test(text)) return blocked;
     const compound = tokens.some((word, i) => alternatives.has(word) ||
       (conjunctions.has(word) && !(amount.used.has(i - 1) && amount.used.has(i + 1))));
     if (compound && !amount.invalid && (intent === 'add' || intent === 'pay' || intent === 'unknown')) return blocked;

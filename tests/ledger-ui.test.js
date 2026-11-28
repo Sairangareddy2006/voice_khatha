@@ -1380,3 +1380,20 @@ test('spoken fractional repayments with explicit payment methods remain on the s
   assert.equal(app.entries().length, 2);
   assert.equal(KhataCore.customerBalances(app.entries()).size, 1);
 });
+
+test('unsafe payment direction and money unit commands cannot open a financial draft or alter storage', async () => {
+  let active;
+  class Recognition { start() { active = this; } abort() {} }
+  const app = page(new Map(), '?practice=1', Recognition);
+  await app.submit('Ravi', 'add', '500');
+  const before = app.storage.get('khata-practice');
+  for (const text of ['Ravi paid 100 to Anil', 'Ravi paid 100 dollars', 'Ravi paid 100 paise', 'Ravi paid 100 yesterday', 'Ravi paid 100 right']) {
+    app.get('mic').onclick();
+    await active.onresult({results: [[{transcript: text, confidence: 0.98}]]});
+    assert.equal(app.get('review').hidden, true);
+    assert.equal(app.storage.get('khata-practice'), before);
+    await app.speak(text);
+    assert.equal(app.get('review').hidden, true);
+    assert.equal(app.storage.get('khata-practice'), before);
+  }
+});

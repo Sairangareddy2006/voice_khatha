@@ -371,3 +371,42 @@ test('payment method suffixes and English auxiliaries do not become customer nam
   assert.equal(K.parse('UPI paid 100').name, 'Upi');
   assert.equal(K.parse('Ravi Cash paid 100').name, 'Ravi Cash');
 });
+
+test('rejects ambiguous financial directions, non-INR amounts and unsupported transaction dates (500 adversarial cases)', () => {
+  const names = ['Ravi', 'Sharma ji', 'Meera', 'रवि', 'రమేష్'];
+  const amounts = ['1', '12.50', '₹99', '100', '1,000', '1,25,000', 'दो सौ', 'five hundred', '౨౫౦', 'paune do sau'];
+  const patterns = [
+    (n,a) => n + ' paid ' + a + ' to Anil',
+    (n,a) => n + ' gave ' + a + ' to Anil',
+    (n,a) => n + ' paid ' + a + ' for Anil',
+    (n,a) => n + ' paid ' + a + ' right',
+    (n,a) => n + ' paid ' + a + ' yesterday',
+    (n,a) => n + ' paid ' + a + ' tomorrow',
+    (n,a) => n + ' paid ' + a + ' dollars',
+    (n,a) => n + ' paid ' + a + ' paise',
+    (n,a) => n + ' paid ' + a + ' USD',
+    (n,a) => n + ' paid ' + a + ' percent'
+  ];
+  for (const name of names) for (const amount of amounts) for (const pattern of patterns) {
+    const command = pattern(name, amount);
+    const parsed = K.parse(command);
+    assert.equal(parsed.intent, 'blocked', command);
+    assert.equal(K.canSaveImmediately(command, parsed.name, 'pay'), false, command);
+  }
+});
+
+test('unsupported numeric formats are blocked and ordinary incoming INR remains valid', () => {
+  for (const text of ['Ravi paid $100', 'Ravi paid 1e3', 'Ravi paid 1/2', 'Ravi paid 50%', 'Ravi paid 100 euros', 'Yesterday Ravi took 500', 'Ravi paid 100 last week', 'రమేష్ 500 ఇచ్చాడు నిన్న']) {
+    assert.equal(K.parse(text).intent, 'blocked', text);
+  }
+  for (const [text, expected] of [
+    ['Ravi paid 100 today', 'Ravi'], ['Ravi paid 100 in cash', 'Ravi'],
+    ['I received 100 from Ravi', 'Ravi'], ['Record repayment of 100 for Ravi', 'Ravi'],
+    ['Dollar paid 100', 'Dollar'], ['Right paid 100', 'Right']
+  ]) {
+    const p = K.parse(text);
+    assert.equal(p.intent, 'pay', text);
+    assert.equal(p.name, expected, text);
+    assert.equal(p.amount, 100, text);
+  }
+});

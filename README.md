@@ -77,6 +77,8 @@ After a saved sale or repayment, the confirmation shows the customer, entry type
 
 Typed and dictated amounts can use formats such as `Rs.300`, `INR 300`, `₹300/-`, and Hindi or Telugu digits. Check the amount in the review before saving.
 
+The voice parser refuses explicit non-INR units, paise-only speech, unsupported numeric notation, ambiguous outgoing payment directions and common non-today date phrases. Use the manual amount field for an exact decimal rupee amount such as ₹0.50; historical dates are not supported. A 500-case regression matrix exercises these refusal paths.
+
 Amounts are tracked to the paise. Saves and backup restores that would exceed the ledger’s exact range or include fractions of a paise are refused before storage changes.
 
 Choose **Start hands-free** on a compatible browser to record a sale, record a repayment, or ask for the balance without tapping the mic between commands. A clear transaction saves and reads back the new balance. The app listens again after each reply. Say **“stop hands-free”**, tap **Stop hands-free**, or leave the tab to end the session. A listening timeout, browser audio error, or reply that fails to finish within 30 seconds also ends the session and opens the fallback controls.
