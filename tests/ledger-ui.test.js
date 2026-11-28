@@ -1627,3 +1627,37 @@ test('near-name sales ask for review on transposition, shared given name and ali
   assert.match(app.get('msg').textContent, /Sharma Ji owes ₹300/);
   assert.equal(app.storage.get('khata-practice'), before);
 });
+
+test('confirmation-first voice mode persists and protects clear speech across tabs', async () => {
+  let active;
+  class Recognition { start() { active = this; } abort() {} }
+  const app = page(new Map(), '?practice=1', Recognition);
+  const second = page(app.storage, '?practice=1', Recognition);
+  const toggle = app.get('always-review');
+  assert.equal(toggle.checked, false);
+  toggle.checked = true;
+  toggle.onchange();
+  assert.match(app.get('review-mode-note').textContent, /every spoken sale and repayment/);
+  const dictate = async (target, text) => {
+    target.get('mic').onclick();
+    await active.onresult({results: [[{transcript: text, confidence: 0.98}]]});
+  };
+  await dictate(second, 'Ravi took 500');
+  assert.equal(second.entries().length, 0);
+  assert.equal(second.get('review').hidden, false);
+  await dictate(second, 'confirm');
+  assert.equal(second.entries().length, 1);
+  await dictate(second, 'Ravi paid 100');
+  assert.equal(second.entries().length, 1);
+  await dictate(second, 'confirm');
+  assert.equal(KhataCore.balanceOf(second.entries(), 'ravi'), 400);
+  const reopened = page(app.storage, '?practice=1', Recognition);
+  assert.equal(reopened.get('always-review').checked, true);
+  toggle.checked = false;
+  toggle.onchange();
+  reopened.notifyStorage('voice-khata-confirm-all', 'off');
+  assert.equal(reopened.get('always-review').checked, false);
+  await dictate(reopened, 'Ravi paid 50');
+  assert.equal(KhataCore.balanceOf(reopened.entries(), 'ravi'), 350);
+  assert.equal(reopened.get('review').hidden, true);
+});

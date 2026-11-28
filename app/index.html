@@ -32,7 +32,8 @@ h1{font-size:24px;margin:4px 0}select,button{font:inherit;padding:8px;border-rad
 #mic-cancel[hidden]{display:none}
 #hands-free{display:block;margin:0 auto 12px}
 #hands-free[hidden]{display:none}
-#local-speech{font-size:16px;margin:0 0 14px}
+#local-speech,#review-settings{font-size:16px;margin:0 0 14px}
+#review-mode-note{margin:6px 0}
 #speech-language-settings{font-size:16px;margin:8px 0 0}
 #speech-language{margin-top:6px}
 #local-speech-status{margin:6px 0}
@@ -82,6 +83,11 @@ form input{box-sizing:border-box;width:100%;font:inherit;padding:8px;border:1px 
 <button id="mic" aria-label="Speak">🎤</button>
 <button id="mic-cancel" type="button" hidden></button>
 <button id="hands-free" type="button" hidden></button>
+<details id="review-settings">
+  <summary id="review-settings-label"></summary>
+  <label><input id="always-review" type="checkbox"> <span id="always-review-label"></span></label>
+  <p id="review-mode-note"></p>
+</details>
 <p id="local-reply-warning" role="status" hidden></p>
 <details id="local-speech" hidden>
   <summary id="local-speech-label"></summary>
@@ -204,6 +210,7 @@ const ledgerKey = practiceMode ? 'khata-practice' : 'khata';
 const ledgerLock = practiceMode ? 'voice-khata-practice' : 'voice-khata-ledger';
 const languageKey = 'voice-khata-language';
 const speechLanguageKey = 'voice-khata-speech-language';
+const reviewModeKey = 'voice-khata-confirm-all';
 const languageNames = {en: 'English', hi: 'हिन्दी', te: 'తెలుగు'};
 const localSpeechKey = 'voice-khata-local-speech';
 const localSpeechLabels = {
@@ -266,6 +273,29 @@ const accountTools = {
   te: { search: 'ఖాతాదారుని వెతకండి', noMatch: 'ఖాతాదారులు దొరకలేదు', statement: 'ఖాతాదారు లెక్క సిద్ధం చేయండి', notice: 'ప్రైవేట్ ప్రివ్యూ. పంచుకోవాలనుకుంటే మాత్రమే కాపీ లేదా డౌన్‌లోడ్ చేయండి.', download: 'లెక్క డౌన్‌లోడ్ చేయండి', close: 'మూసివేయండి', heading: 'Voice Khata — ఖాతాదారు లెక్క', due: 'బాకీ', advance: 'ముందస్తు చెల్లింపు', credit: 'మొత్తం అప్పు', payment: 'మొత్తం చెల్లింపులు', count: 'లావాదేవీలు' }
 };
 const accountText = () => accountTools[$('lang').value];
+const reviewModeLabels = {
+  en: { settings: 'Voice transaction safety', toggle: 'Confirm every spoken transaction', quick: 'Quick mode: clear speech can save immediately; uncertain entries still require review.', careful: 'Confirmation mode: every spoken sale and repayment requires approval before saving.' },
+  hi: { settings: 'बोलकर लेन-देन की सुरक्षा', toggle: 'हर बोले गए लेन-देन की पुष्टि करें', quick: 'तेज़ मोड: साफ़ निर्देश सीधे सेव हो सकते हैं; अस्पष्ट एंट्री की जाँच होगी।', careful: 'पुष्टि मोड: हर बोली गई उधार बिक्री और भुगतान सेव करने से पहले पुष्टि करें।' },
+  te: { settings: 'మాటల లావాదేవీ భద్రత', toggle: 'ప్రతి మాటల లావాదేవీని నిర్ధారించండి', quick: 'వేగవంతమైన మోడ్: స్పష్టమైన మాటలు వెంటనే నమోదవుతాయి; అస్పష్టమైన ఎంట్రీలు సరిచూడాలి.', careful: 'నిర్ధారణ మోడ్: ప్రతి అప్పు అమ్మకం, చెల్లింపును నమోదు చేసే ముందు నిర్ధారించాలి.' }
+};
+function storedReviewMode() {
+  try { return localStorage.getItem(reviewModeKey) === 'on'; }
+  catch { return false; }
+}
+function confirmAllVoice() {
+  return $('always-review').checked === true || storedReviewMode();
+}
+function drawReviewMode() {
+  const labels = reviewModeLabels[$('lang').value];
+  $('review-settings-label').textContent = labels.settings;
+  $('always-review-label').textContent = labels.toggle;
+  $('review-mode-note').textContent = confirmAllVoice() ? labels.careful : labels.quick;
+}
+$('always-review').onchange = () => {
+  try { localStorage.setItem(reviewModeKey, $('always-review').checked ? 'on' : 'off'); }
+  catch { /* Keep the stricter preference for this tab if storage is unavailable. */ }
+  drawReviewMode();
+};
 const settlementLabels = {
   en: { review: 'Review full repayment of the saved balance.', changed: 'The balance changed. No repayment was saved. Ask to settle the account again.', finish: 'Finish or discard the current transaction before settling a balance.' },
   hi: { review: 'पूरे बकाये के भुगतान की जाँच करें।', changed: 'बकाया बदल गया। भुगतान दर्ज नहीं हुआ। फिर से पूरा बकाया जमा करने को कहें।', finish: 'पूरा बकाया जमा करने से पहले मौजूदा लेन-देन पूरा करें या छोड़ें।' },
@@ -1179,7 +1209,7 @@ async function handle(text, { review = false, fromMic = false, sample = false } 
   }
 
   if (review) {
-    if (fromMic && !hadQuestion && !draft && p.explicitIntent && KhataCore.canSaveImmediately(text, p.name, p.intent)) {
+    if (fromMic && !confirmAllVoice() && !hadQuestion && !draft && p.explicitIntent && KhataCore.canSaveImmediately(text, p.name, p.intent)) {
       return recordEntry(p.name, key, p.amount, p.intent, null, { automatic: true });
     }
     return proposeEntry(p.name, key, p.amount, p.intent);
@@ -1331,7 +1361,7 @@ async function recordEntry(name, key, amount, type, reviewed, { automatic = fals
       const newSaleNeedsReview = type === 'add' && !customer &&
         (!KhataCore.isSimpleSpokenName(name) ||
           customerChoices(name, customers, next, links).some(choice => choice.score >= 2));
-      if (repeat || repaymentNeedsReview || newSaleNeedsReview) {
+      if (confirmAllVoice() || repeat || repaymentNeedsReview || newSaleNeedsReview) {
         reviewAgain = 'automatic';
         return false;
       }
@@ -1977,6 +2007,7 @@ function drawLanguage() {
     select.options[1].textContent = types.pay;
   }
   drawConnectivity();
+  drawReviewMode();
   draw();
   drawReceipt();
   drawReview();
@@ -1997,6 +2028,7 @@ try {
   // The language picker still works when browser storage is unavailable.
 }
 localSpeechOnly = storedLocalSpeech();
+$('always-review').checked = storedReviewMode();
 $('lang').onchange = () => {
   stopVoiceForChange();
   try {
@@ -2040,6 +2072,10 @@ window.addEventListener('online', drawConnectivity);
 window.addEventListener('focus', scheduleDayRollover);
 window.addEventListener('storage', event => {
   if (event.key === ledgerKey || event.key === null) refreshLedger();
+  if (event.key === reviewModeKey || event.key === null) {
+    $('always-review').checked = storedReviewMode();
+    drawReviewMode();
+  }
   if (event.key === localSpeechKey && event.newValue === 'on') return enforceLocalSpeech();
 });
 refreshLedger();

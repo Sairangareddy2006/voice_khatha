@@ -86,6 +86,8 @@ Find customers using the search field, including their linked spellings. Search 
 
 Similar account suggestions consider one-character spelling mistakes, adjacent transposed letters, short given names shared with longer names, and linked spellings. New sales with a strong ambiguous match always require review; the app does not automatically merge accounts.
 
+Under Voice transaction safety, enable Confirm every spoken transaction to require approval even for clear microphone commands. The setting persists for the browser profile, is shared across tabs, and affects microphone transactions, not deliberate manual form submissions. Quick mode remains available with the existing automatic-review safeguards.
+
 Amounts are tracked to the paise. Saves and backup restores that would exceed the ledger’s exact range or include fractions of a paise are refused before storage changes.
 
 Choose **Start hands-free** on a compatible browser to record a sale, record a repayment, or ask for the balance without tapping the mic between commands. A clear transaction saves and reads back the new balance. The app listens again after each reply. Say **“stop hands-free”**, tap **Stop hands-free**, or leave the tab to end the session. A listening timeout, browser audio error, or reply that fails to finish within 30 seconds also ends the session and opens the fallback controls.
