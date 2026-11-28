@@ -11,3 +11,7 @@ Branch: improvement. Never change main or use GitHub Actions or scheduled tasks.
 ## Next priorities
 - Recovery/export of invalid raw records; bound oversized imports; improve stale destructive actions and multi-tab safety.
 - Voice ambiguity alternatives and realistic multilingual coverage; accessibility; final package synchronization; device validation.
+
+## Milestone 2 — fault recovery and destructive-operation safeguards
+- Raw download for unreadable shop data, explicit candidate reconstruction from valid journal, stale clear/recovery guard, bounded imports. No automatic overwrite or authenticity claim.
+- 81 parser, 50 simulated UI, 2 offline callbacks passed. Browser lock fallback is best effort, not cross-tab atomic. Native tests remain pending. Next: speech alternatives, accessibility, deployment/package sync.

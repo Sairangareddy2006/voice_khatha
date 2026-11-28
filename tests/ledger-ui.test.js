@@ -32,6 +32,7 @@ function page(storage = new Map(), search = '', SpeechRecognition) {
   get('manual-kind').value = 'add';
   let confirmed = false;
   let confirmation;
+  let confirmationHook;
   let backupBlob;
   let spoken = '';
   let utterance;
@@ -61,7 +62,7 @@ function page(storage = new Map(), search = '', SpeechRecognition) {
       setTimeout(callback, ms) { dayTimer = { callback, ms }; return dayTimer; },
       clearTimeout(id) { if (dayTimer === id) dayTimer = null; },
       addEventListener(name, listener) { windowEvents.set(name, listener); },
-      confirm: text => { confirmation = text; return confirmed; }, SpeechSynthesisUtterance: true,
+      confirm: text => { confirmation = text; confirmationHook?.(); return confirmed; }, SpeechSynthesisUtterance: true,
       location: { search }, SpeechRecognition, isSecureContext: true,
       speechSynthesis: {
         cancel() {}, getVoices: () => voices,
@@ -106,6 +107,8 @@ function page(storage = new Map(), search = '', SpeechRecognition) {
       await get('alias-form').onsubmit({ preventDefault() {} });
     },
     correct: newestIndex => get('history-list').children[newestIndex].children.at(-1).onclick(),
+    onConfirm: hook => { confirmationHook = hook; },
+    rawBackup: async () => { get('export-raw').onclick(); return backupBlob.text(); },
     allowClear: () => { confirmed = true; }
   };
 }
@@ -1726,4 +1729,45 @@ test('undo history cannot be silently replaced by a backup in an apparently empt
   const old=app.storage.get('khata'),other=page();await other.submit('Meera','add','50');
   app.allowClear();await app.restore(await other.backup());assert.equal(app.storage.get('khata'),old);
   await app.get('clear').onclick();await app.restore(await other.backup());assert.equal(app.entries()[0].name,'Meera');
+});
+
+test('corrupt active snapshot can be exported and rebuilt only with explicit journal recovery confirmation', async () => {
+  const app=page();await app.submit('Ravi','add','500');await app.submit('Ravi','pay','125.05');
+  const good=JSON.parse(app.storage.get('khata'));
+  const corrupt=JSON.stringify({...good,entries:[{...good.entries[0],amount:999},good.entries[1]]});
+  const storage=new Map([['khata',corrupt]]), broken=page(storage);
+  assert.equal(broken.get('storage-recovery').hidden,false);
+  assert.equal(await broken.rawBackup(),corrupt);
+  await broken.get('recover-journal').onclick();
+  assert.equal(storage.get('khata'),corrupt);
+  assert.match(broken.confirmation(),/Candidate: 2 transactions/);
+  broken.allowClear();await broken.get('recover-journal').onclick();
+  assert.deepEqual(JSON.parse(storage.get('khata')),good);
+  assert.equal(broken.get('storage-recovery').hidden,true);
+  assert.match(broken.get('msg').textContent,/Ledger rebuilt/);
+  const invalid=JSON.stringify({...good,journal:{...good.journal,events:[{...good.journal.events[0],index:99}]}});
+  storage.set('khata',invalid);broken.notifyStorage();
+  await broken.get('recover-journal').onclick();
+  assert.equal(storage.get('khata'),invalid);
+  assert.match(broken.get('msg').textContent,/No valid journal recovery/);
+});
+test('clear and recovery refuse stale confirmation without discarding existing drafts', async () => {
+  const app=page();await app.submit('Ravi','add','100');await app.speak('Ravi paid 25');
+  const other=page();await other.submit('Meera','add','200');const changed=other.storage.get('khata');
+  app.allowClear();app.onConfirm(()=>app.storage.set('khata',changed));
+  await app.get('clear').onclick();
+  assert.equal(app.storage.get('khata'),changed);
+  assert.equal(app.get('review').hidden,false);
+  assert.match(app.get('msg').textContent,/Nothing was overwritten/);
+  const good=JSON.parse(changed), corrupt=JSON.stringify({...good,entries:[]});
+  app.storage.set('khata',corrupt);app.notifyStorage();
+  await app.get('recover-journal').onclick();
+  assert.equal(app.storage.get('khata'),changed);
+  assert.match(app.get('msg').textContent,/Nothing was overwritten/);
+});
+test('oversized imports are rejected before reading the file',async()=>{
+  const app=page();let read=false;
+  await app.get('backup-file').onchange({target:{files:[{size:8*1024*1024+1,text:async()=>{read=true;return '{}';}}]}});
+  assert.equal(read,false);assert.equal(app.storage.has('khata'),false);
+  assert.match(app.get('msg').textContent,/8 MiB import limit/);
 });

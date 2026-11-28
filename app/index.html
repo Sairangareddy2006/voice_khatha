@@ -62,6 +62,8 @@ form input{box-sizing:border-box;width:100%;font:inherit;padding:8px;border:1px 
 #edit-note{font-size:16px;margin:0}
 #alias-list,#audit-list{font-size:16px;padding-inline-start:22px}
 #audit-list li{padding-block:5px;overflow-wrap:anywhere}#audit-summary{font-size:16px}
+#storage-recovery{font-size:16px;background:#fff3d6;padding:10px;border-radius:8px;margin-bottom:12px}
+#storage-recovery button{margin:4px 6px 4px 0}
 #alias-list button{font-size:15px;margin-inline-start:6px}
 #data-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 #data-actions button{font-size:15px}
@@ -81,6 +83,11 @@ form input{box-sizing:border-box;width:100%;font:inherit;padding:8px;border:1px 
 <p id="offline-banner" role="status" hidden></p>
 <p id="warn" hidden>Voice input is unavailable. Use the demo commands below, or open the app in a speech-enabled browser on localhost or HTTPS.</p>
 <p id="storage" role="alert" hidden></p>
+<div id="storage-recovery" hidden>
+  <p id="recovery-note"></p>
+  <button id="export-raw" type="button"></button>
+  <button id="recover-journal" type="button"></button>
+</div>
 <button id="mic" aria-label="Speak">🎤</button>
 <button id="mic-cancel" type="button" hidden></button>
 <button id="hands-free" type="button" hidden></button>
@@ -944,6 +951,20 @@ function appendAudit(audit, before, beforeLinks, items, links) {
   return event ? { baseline: audit.baseline, events: [...audit.events, event] } : audit;
 }
 const hasAuditHistory = audit => Boolean(audit?.events.length || audit?.baseline.entries.length || audit?.baseline.aliases.length);
+const recoveryLabels = {
+  en: { note: 'The saved ledger cannot be verified. Download the raw data before trying recovery or clearing it.', raw: 'Download original data', recover: 'Review journal recovery', unavailable: 'No valid journal recovery is available. Keep the original data.', confirm: (count, aliases, changes) => 'Rebuild the active ledger from its journal? Candidate: ' + count + ' transactions, ' + aliases + ' linked names, ' + changes + ' recorded changes. This may replace damaged values; it cannot prove the journal is correct. Save the original first.', recovered: 'Ledger rebuilt from its journal. Check the balances before recording new entries.', changed: 'The ledger changed. Nothing was overwritten. Try again.', tooLarge: 'This backup exceeds the 8 MiB import limit.' },
+  hi: { note: 'सेव किए गए खाते की जाँच नहीं हो सकी। सुधार या मिटाने से पहले मूल डेटा डाउनलोड करें।', raw: 'मूल डेटा डाउनलोड करें', recover: 'इतिहास से सुधार की जाँच करें', unavailable: 'इतिहास से सुधार उपलब्ध नहीं है। मूल डेटा सुरक्षित रखें।', confirm: (count, aliases, changes) => 'इतिहास से खाता फिर बनाएँ? ' + count + ' लेन-देन, ' + aliases + ' जुड़े नाम, ' + changes + ' बदलाव। क्षतिग्रस्त डेटा बदलेगा; इतिहास की सत्यता की गारंटी नहीं है। पहले मूल डेटा सुरक्षित करें।', recovered: 'इतिहास से खाता बनाया गया। नई एंट्री से पहले बकाया जाँचें।', changed: 'खाता बदल गया। कोई डेटा नहीं बदला। फिर कोशिश करें।', tooLarge: 'यह बैकअप 8 MiB की आयात सीमा से बड़ा है।' },
+  te: { note: 'నిల్వ చేసిన ఖాతాను తనిఖీ చేయలేకపోయాం. సరిచేసే లేదా తొలగించే ముందు అసలు డేటాను డౌన్‌లోడ్ చేయండి.', raw: 'అసలు డేటా డౌన్‌లోడ్', recover: 'చరిత్ర నుంచి పునరుద్ధరణను చూడండి', unavailable: 'చరిత్ర నుంచి పునరుద్ధరణ సాధ్యం కాదు. అసలు డేటాను ఉంచండి.', confirm: (count, aliases, changes) => 'చరిత్ర నుంచి ఖాతాను తిరిగి నిర్మించాలా? ' + count + ' లావాదేవీలు, ' + aliases + ' జత చేసిన పేర్లు, ' + changes + ' మార్పులు. దెబ్బతిన్న విలువలు మారవచ్చు; చరిత్ర నిజమని నిర్ధారించదు. ముందుగా అసలు డేటా దాచండి.', recovered: 'చరిత్ర నుంచి ఖాతా పునరుద్ధరించబడింది. కొత్త ఎంట్రీలకు ముందు బాకీ తనిఖీ చేయండి.', changed: 'ఖాతా మారింది. ఏ డేటా మార్చలేదు. మళ్లీ ప్రయత్నించండి.', tooLarge: 'ఈ బ్యాకప్ 8 MiB దిగుమతి పరిమితిని మించింది.' }
+};
+const recoveryText = () => recoveryLabels[$('lang').value];
+function drawRecovery() {
+  const labels = recoveryText();
+  $('storage-recovery').hidden = $('storage').hidden || practiceMode;
+  $('recovery-note').textContent = labels.note;
+  $('export-raw').textContent = labels.raw;
+  $('recover-journal').textContent = labels.recover;
+}
+const maxBackupBytes = 8 * 1024 * 1024;
 const accountName = (key, fallback, links = aliases) => links.get(KhataCore.key(key))?.name ?? fallback;
 let dayRollover;
 
@@ -1157,11 +1178,14 @@ function refreshLedger() {
   }
   draw();
   drawReview();
+  drawRecovery();
   return readable;
 }
 
-async function updateLedger(change, { reset = false, restore = null } = {}) {
+async function updateLedger(change, { reset = false, restore = null, expectedRaw } = {}) {
   const update = () => {
+    const originalRaw = localStorage.getItem(ledgerKey);
+    if (expectedRaw !== undefined && originalRaw !== expectedRaw) return { result: false };
     const { items, links, audit } = reset ? emptyLedger() : readLedger();
     const before = items.slice(), beforeLinks = new Map(links);
     if (restore && (items.length || links.size || hasAuditHistory(audit))) return { result: false };
@@ -1169,7 +1193,9 @@ async function updateLedger(change, { reset = false, restore = null } = {}) {
     if (result === false) return { result };
     if (!KhataCore.ledgerAmountsFit(items)) return { amountLimit: true };
     const nextAudit = restore ? restore.audit : appendAudit(audit, before, beforeLinks, items, links);
-    localStorage.setItem(ledgerKey, JSON.stringify(snapshot(items, links, nextAudit)));
+    const nextRaw = JSON.stringify(snapshot(items, links, nextAudit));
+    if (localStorage.getItem(ledgerKey) !== originalRaw) throw Error('Concurrent ledger update');
+    localStorage.setItem(ledgerKey, nextRaw);
     entries = items;
     aliases = links;
     journal = nextAudit;
@@ -1186,9 +1212,11 @@ async function updateLedger(change, { reset = false, restore = null } = {}) {
     say(message().amountLimit);
     return null;
   }
-  $('storage').hidden = true;
+  if (committed?.result !== false) $('storage').hidden = true;
+  else refreshLedger();
   draw();
   drawReview();
+  drawRecovery();
   return committed;
 }
 
@@ -1827,11 +1855,15 @@ demoLabels.en.forEach((_, index) => {
   $('demo').append(button);
 });
 $('clear').onclick = async () => {
+  let expectedRaw;
+  try { expectedRaw = localStorage.getItem(ledgerKey); }
+  catch { return say(message().unreadable); }
   if (!window.confirm(practiceMode ? counter().confirmReset : control().confirm)) return;
-  pending = null;
-  takeDraft();
-  const committed = await updateLedger(() => {}, { reset: true });
+  const committed = await updateLedger(() => {}, { reset: true, expectedRaw });
+  if (committed?.result === false) return say(recoveryText().changed);
   if (committed) {
+    pending = null;
+    takeDraft();
     if (editing) closeCorrection();
     say(message().empty);
   }
@@ -1974,6 +2006,38 @@ function downloadLedgerFile(contents, type, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+$('export-raw').onclick = () => {
+  if (practiceMode || $('storage').hidden) return;
+  try {
+    const raw = localStorage.getItem(ledgerKey);
+    if (raw === null) return say(recoveryText().unavailable);
+    downloadLedgerFile(raw, 'text/plain;charset=utf-8', 'voice-khata-original-data.txt');
+  } catch { say(message().unreadable); }
+};
+$('recover-journal').onclick = async () => {
+  if (practiceMode || $('storage').hidden) return;
+  let raw, candidate;
+  try {
+    raw = localStorage.getItem(ledgerKey);
+    const data = JSON.parse(raw);
+    if (data?.version !== 3) throw Error('No journal');
+    const replayed = replayJournal(data.journal);
+    candidate = { ...replayed, audit: data.journal };
+  } catch { return say(recoveryText().unavailable); }
+  if (!window.confirm(recoveryText().confirm(candidate.items.length, candidate.links.size, candidate.audit.events.length))) return;
+  const committed = await updateLedger((items, links) => {
+    for (const entry of candidate.items) items.push(entry);
+    for (const [key, link] of candidate.links) links.set(key, link);
+    return true;
+  }, { reset: true, expectedRaw: raw, restore: candidate });
+  if (committed?.result === false) return say(recoveryText().changed);
+  if (committed) {
+    pending = null;
+    takeDraft();
+    if (editing) closeCorrection();
+    say(recoveryText().recovered);
+  }
+};
 $('export').onclick = () => {
   try {
     const { items, links, audit } = readLedger();
@@ -2053,7 +2117,11 @@ $('backup-file').onchange = async event => {
   if (!file) return;
   let backup;
   try {
-    backup = decodeLedger(JSON.parse(await file.text()), { backup: true });
+    if (typeof file.size === 'number' && file.size > maxBackupBytes) return say(recoveryText().tooLarge);
+    const raw = await file.text();
+    if (raw.length > maxBackupBytes || (typeof TextEncoder !== 'undefined' && new TextEncoder().encode(raw).length > maxBackupBytes))
+      return say(recoveryText().tooLarge);
+    backup = decodeLedger(JSON.parse(raw), { backup: true });
   } catch {
     return say(control().invalidBackup);
   }
@@ -2137,6 +2205,7 @@ function drawLanguage() {
   }
   drawConnectivity();
   drawReviewMode();
+  drawRecovery();
   draw();
   drawReceipt();
   drawReview();
