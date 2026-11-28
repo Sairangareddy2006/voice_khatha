@@ -45,6 +45,9 @@ If a voice attempt stalls, tap **Stop listening** to open the typed and manual c
 - Hindi spoken amount — “रमेश ने पैंतालीस रुपये चुकाए”
 - Balance — “Sharma ji ka kitna baaki hai?”
 - Today's totals — “aaj ka total”
+- All customer balances — “total outstanding”, “सबका कितना बाकी है?” or “అందరి బాకీ ఎంత?”
+
+All-customer dues and advances are shown separately above today's totals. A customer's advance never offsets a different customer's debt. The query is read-only, including during an open transaction review.
 
 Today's totals follow the device's local date and update at midnight or when you return to the ledger. Customer balances and saved history carry over.
 - Undo the latest entry — “undo”

@@ -313,3 +313,27 @@ test('new repayment vocabulary preserves negation, question and refund safeguard
   }
   assert.equal(K.canSaveImmediately('Ravi paid 100', 'Other', 'pay'), false);
 });
+
+test('all-account questions are distinct from customer balance and daily totals', () => {
+  for (const text of ['total outstanding', 'How much is outstanding in total?', 'What is the total due?', 'सबका कितना बाकी है?', 'sab milake kitna baaki hai?', 'అందరి బాకీ ఎంత?', 'మొత్తం బాకీ ఎంత?']) {
+    const p = K.parse(text);
+    assert.equal(p.intent, 'outstanding', text);
+    assert.equal(p.name, '', text);
+    assert.equal(p.amount, null, text);
+  }
+  assert.equal(K.parse('What is Ravi’s total balance today?').intent, 'balance');
+  assert.equal(K.parse('aaj ka total').intent, 'total');
+  assert.equal(K.parse('Ravi paid 100').intent, 'pay');
+});
+
+test('outstanding totals separate advances across customers and group linked names', () => {
+  const aliases = new Map([['रवि', { key: 'ravi', name: 'Ravi' }]]);
+  const entries = [
+    { key: 'ravi', name: 'Ravi', type: 'add', amount: 300.05 },
+    { key: 'रवि', name: 'रवि', type: 'pay', amount: 100.01 },
+    { key: 'meera', name: 'Meera', type: 'pay', amount: 50 },
+    { key: 'zero', name: 'Zero', type: 'add', amount: 0 }
+  ];
+  assert.deepEqual(K.outstandingTotals(entries, aliases), { due: 200.04, advance: 50, dueAccounts: 1, advanceAccounts: 1 });
+  assert.deepEqual(K.outstandingTotals([]), { due: 0, advance: 0, dueAccounts: 0, advanceAccounts: 0 });
+});

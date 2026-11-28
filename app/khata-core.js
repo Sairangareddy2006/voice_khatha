@@ -342,11 +342,27 @@
     return amount.value;
   }
 
+  // Explicit aggregate questions must never be mistaken for a customer or day summary.
+  const outstandingQuestions = new Set([
+    'total outstanding', 'total balance', 'total due', 'total amount due',
+    'what is total due', 'what is the total due', 'what is the total outstanding',
+    'how much is outstanding in total', 'how much do all customers owe',
+    'how much does everyone owe', 'all customer balances', 'all outstanding balances',
+    'sab ka kitna baaki hai', 'sabka kitna baaki hai', 'sab ka kitna baki hai',
+    'sab milake kitna baaki hai', 'sab mila ke kitna baaki hai',
+    'सबका कितना बाकी है', 'सब का कितना बाकी है', 'कुल कितना बकाया है',
+    'कुल बकाया', 'सभी ग्राहकों का कुल बकाया',
+    'అందరి బాకీ ఎంత', 'మొత్తం బాకీ ఎంత', 'మొత్తం బాకీ', 'అందరి మొత్తం బాకీ ఎంత'
+  ]);
+
   function parse(text, { expectingAmount = false, expectingName = false } = {}) {
     const tokens = tokenize(text);
     const has = group => tokens.some(word => group.has(word));
     const phrase = tokens.filter(word => word !== '(').join(' ');
     const undoText = phrase.replace(/^please | please$/g, '');
+    if (outstandingQuestions.has(undoText)) {
+      return { intent: 'outstanding', explicitIntent: 'outstanding', name: '', amount: null, invalidAmount: false, multipleAmounts: false };
+    }
     const hasRefundDirection = has(refundDirection) || has(teluguRecipient);
     const amountBefore = i => i > 0 && (currency.has(tokens[i - 1]) || startsAmount(tokens[i - 1]));
     const returnIndex = tokens.findIndex((word, i) => {
@@ -473,6 +489,15 @@
     return customers;
   }
 
+  function outstandingTotals(entries, aliases) {
+    let due = 0, advance = 0, dueAccounts = 0, advanceAccounts = 0;
+    for (const { paise } of customerBalances(entries, aliases).values()) {
+      if (paise > 0) { due += paise; dueAccounts++; }
+      if (paise < 0) { advance -= paise; advanceAccounts++; }
+    }
+    return { due: due / 100, advance: advance / 100, dueAccounts, advanceAccounts };
+  }
+
   function ledgerAmountsFit(entries) {
     let remaining = maxExactPaise;
     for (const entry of entries) {
@@ -516,6 +541,6 @@
     return rows.join('\r\n') + '\r\n';
   }
 
-  g.KhataCore = { parse, canSaveImmediately, isSimpleSpokenName, readAmount, revisedAmount, key, accountKey, recentRepeat, balanceOf, customerBalances, ledgerAmountsFit, todayTotal, entryPaise, transactionCsv };
+  g.KhataCore = { parse, canSaveImmediately, isSimpleSpokenName, readAmount, revisedAmount, key, accountKey, recentRepeat, balanceOf, customerBalances, outstandingTotals, ledgerAmountsFit, todayTotal, entryPaise, transactionCsv };
   if (typeof module !== 'undefined') module.exports = g.KhataCore;
 })(typeof window !== 'undefined' ? window : globalThis);

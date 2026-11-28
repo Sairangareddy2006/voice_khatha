@@ -1344,3 +1344,26 @@ test('interim and low-confidence speech cannot write during hands-free use', asy
   app.finishReadback();
   assert.equal(app.timer(), null);
 });
+
+test('voice and typed aggregate balance queries preserve drafts and never net unrelated advances', async () => {
+  const app = page(new Map(), '?practice=1');
+  await app.submit('Ravi', 'add', '300.05');
+  await app.submit('Meera', 'pay', '50');
+  await app.submit('Ravi', 'pay', '100.01');
+  assert.match(app.get('outstanding').textContent, /₹200.04 due · ₹50 in advances/);
+  const before = app.storage.get('khata-practice');
+  await app.speak('Ravi paid 1000');
+  assert.equal(app.get('review').hidden, false);
+  for (const query of ['total outstanding', 'सबका कितना बाकी है', 'అందరి బాకీ ఎంత']) {
+    await app.speak(query);
+    assert.match(app.get('msg').textContent, /₹200.04 due · ₹50 in advances/);
+    assert.equal(app.get('review').hidden, false);
+    assert.equal(app.storage.get('khata-practice'), before);
+  }
+  await app.speak('discard draft');
+  await app.speak('Ravi balance');
+  assert.match(app.get('msg').textContent, /₹200.04/);
+  assert.equal(app.storage.get('khata-practice'), before);
+  const reopened = page(app.storage, '?practice=1');
+  assert.match(reopened.get('outstanding').textContent, /₹200.04 due · ₹50 in advances/);
+});
