@@ -708,22 +708,38 @@ function lookupBalance(name, transcript) {
 }
 
 function differsByOneNameEdit(left, right) {
-  const [shorter, longer] = left.length <= right.length ? [left, right] : [right, left];
-  if (shorter.length < 4 || longer.length - shorter.length > 1 || shorter === longer) return false;
+  const a = Array.from(left), b = Array.from(right);
+  const [shorter, longer] = a.length <= b.length ? [a, b] : [b, a];
+  if (shorter.length < 4 || longer.length - shorter.length > 1 || left === right) return false;
   let index = 0;
   while (index < shorter.length && shorter[index] === longer[index]) index++;
-  const substitution = shorter.length === longer.length ? 1 : 0;
-  return shorter.slice(index + substitution) === longer.slice(index + 1);
+  const sameTail = (startA, startB) => shorter.slice(startA).join('') === longer.slice(startB).join('');
+  if (shorter.length !== longer.length) return sameTail(index, index + 1);
+  if (sameTail(index + 1, index + 1)) return true;
+  return index + 1 < shorter.length && shorter[index] === longer[index + 1] &&
+    shorter[index + 1] === longer[index] && sameTail(index + 2, index + 2);
 }
 
-function customerChoices(name, customers) {
+function customerChoices(name, customers, items = entries, links = aliases) {
   const heard = KhataCore.key(name);
   const prefix = KhataCore.key(name.split(/\s+/)[0]);
-  const recent = [...new Set(entries.map(entry => KhataCore.accountKey(entry.key, aliases)).reverse())];
-  const choices = recent.map(key => ({
-    key, name: customers.get(key).name,
-    score: differsByOneNameEdit(heard, key) ? 2 : Number(prefix.length > 1 && key.startsWith(prefix))
-  }));
+  const variants = new Map();
+  for (const [key, customer] of customers) variants.set(key, [{ key, name: customer.name }]);
+  for (const [aliasKey, link] of links) {
+    if (variants.has(link.key)) variants.get(link.key).push({ key: aliasKey, name: link.alias });
+  }
+  const recent = [...new Set(items.map(entry => KhataCore.accountKey(entry.key, links)).reverse())];
+  const choices = recent.map(key => {
+    const score = Math.max(0, ...variants.get(key).map(candidate => {
+      if (differsByOneNameEdit(heard, candidate.key)) return 3;
+      const candidateFirst = KhataCore.key(candidate.name.split(/\s+/)[0]);
+      // A short given name is ambiguous when a longer saved account shares it.
+      if (prefix.length > 1 && prefix === candidateFirst &&
+        (heard === prefix || candidate.key === candidateFirst)) return 2;
+      return Number(prefix.length > 1 && candidate.key.startsWith(prefix));
+    }));
+    return { key, name: customers.get(key).name, score };
+  });
   return choices.sort((a, b) => b.score - a.score).slice(0, 3);
 }
 
@@ -1263,7 +1279,7 @@ function proposeEntry(name, key, amount, type, notice = '', { settlement = false
   const customer = customers.get(account);
   const unmatched = type === 'pay' && entries.length > 0 && !customer;
   const choices = customer ? [] : customerChoices(name, customers);
-  const similarSales = type === 'add' ? choices.filter(choice => choice.score === 2) : [];
+  const similarSales = type === 'add' ? choices.filter(choice => choice.score >= 2) : [];
   const displayName = customer?.name ?? accountName(key, name);
   draft = {
     name, displayName, key, account, amount, type, choices: unmatched ? choices : similarSales,
@@ -1314,7 +1330,7 @@ async function recordEntry(name, key, amount, type, reviewed, { automatic = fals
         (!customer || KhataCore.entryPaise('add', amount) > customer.paise);
       const newSaleNeedsReview = type === 'add' && !customer &&
         (!KhataCore.isSimpleSpokenName(name) ||
-          [...customers.keys()].some(savedKey => differsByOneNameEdit(key, savedKey)));
+          customerChoices(name, customers, next, links).some(choice => choice.score >= 2));
       if (repeat || repaymentNeedsReview || newSaleNeedsReview) {
         reviewAgain = 'automatic';
         return false;

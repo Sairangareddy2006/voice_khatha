@@ -1598,3 +1598,32 @@ test('private customer statement includes only selected account and exact linked
   practice.get('list').children[0].children[0].children[0].onclick();
   assert.equal(practice.get('history-statement').hidden, true);
 });
+
+test('near-name sales ask for review on transposition, shared given name and alias misspelling', async () => {
+  let active;
+  class Recognition { start() { active = this; } abort() {} }
+  const app = page(new Map(), '?practice=1', Recognition);
+  await app.submit('Sharma Ji', 'add', '300');
+  await app.submit('Ravi Kumar', 'add', '100');
+  await app.submit('Ravi Reddy', 'add', '200');
+  app.allowClear();
+  await app.link('Ramesh', 'Sharma Ji');
+  const before = app.storage.get('khata-practice');
+  for (const [text, firstChoice] of [
+    ['Shrama ji took 50', 'Sharma Ji'],
+    ['Rames took 50', 'Sharma Ji'],
+    ['Ravi took 50', 'Ravi Reddy']
+  ]) {
+    app.get('mic').onclick();
+    await active.onresult({results: [[{transcript: text, confidence: 0.98}]]});
+    assert.equal(app.get('review').hidden, false, text);
+    assert.equal(app.get('review-customers').children[0].textContent, '1. ' + firstChoice, text);
+    assert.equal(app.storage.get('khata-practice'), before, text);
+    await app.speak('discard draft');
+  }
+  await app.speak('Rames balance');
+  assert.equal(app.get('balance-choice-buttons').children[0].textContent, '1. Sharma Ji');
+  await app.speak('use customer one');
+  assert.match(app.get('msg').textContent, /Sharma Ji owes ₹300/);
+  assert.equal(app.storage.get('khata-practice'), before);
+});
