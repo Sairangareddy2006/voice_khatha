@@ -13,6 +13,21 @@ Voice Khata is for **Livelihoods and small business** at Scaler × Wispr Flow’
 | Show a working prototype | Correct a draft amount and discard the duplicate before saving. The ₹200 balance survives reload. If the microphone fails, use the sample commands or enter a transaction manually. |
 | Test with real users | See the three-shopkeeper pilot plan below. The timed stage-microphone rehearsal and shopkeeper sessions are still pending. |
 
+## Latest build: additional judge checks
+
+Keep the three-minute core demo focused on the shopkeeper's sale, repayment and recovery journey. For follow-up questions, the current build also supports:
+
+| Check | Expected result |
+| --- | --- |
+| Say “total outstanding” | Separate all-customer dues from advances; do not net one customer's advance against another customer's debt. |
+| Say “Settle balance for Sharma ji” | Review the exact saved amount before confirmation; cancel if another tab changes that balance. |
+| Say “Sharma ji paid only ₹100 with UPI today” | Use the existing customer and correct rupee amount. Payment method words do not become a new customer name. |
+| While reviewing an entry, speak a different complete transaction | Preserve the original draft; require explicit edit, discard or confirmation. |
+| Enable Voice transaction safety → Confirm every spoken transaction | Even clear microphone transactions require review. Turn this off for the original quick-mode timed rehearsal. |
+| Search for a linked customer spelling, then open the account statement in the shop ledger | Show only the selected customer's transactions; preview or download locally with no automatic sharing. |
+
+At source commit `11b7a4e`, 127 regression callbacks passed in an isolated JavaScript harness (81 parser, 44 simulated UI handler, 2 offline). The suite includes a 500-case adversarial command matrix and a deterministic 2,000-entry arithmetic check against BigInt. These are software regression results, not microphone word-error rates or real-user usability scores. Repeat native Node, Docker and live-device checks before final submission. The source ZIP should match the current build; the recorded video and PDF may depict an earlier build.
+
 ## Before presenting
 
 Run the server from the project directory. This is the Python 3 command for Windows.

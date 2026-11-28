@@ -1,5 +1,11 @@
 # India Runs on Voice public source benchmark
 
+## 29 November — verified follow-up improvements
+
+The follow-up work focused on product reliability rather than the number of commits. Voice Khata now has confidence-aware speech recovery, exact all-customer dues and advances, confirmed full-balance repayment, Indian number fractions, safer payment-context parsing, data validation, resilient drafts, alias-aware ambiguity checks, local customer search and statements, and optional confirmation-first speech entry. All changes use the project's own implementation; no competitor source was copied.
+
+At source commit `11b7a4e`, the isolated JavaScript regression harness passed 127 of 127 test callbacks: 81 parser, 44 simulated UI handler and 2 offline. These include a 500-case adversarial matrix and a deterministic 2,000-entry ledger comparison with an independent BigInt reference. This is not an independently validated ranking, proof of superior speech accuracy or a live shopkeeper test. Native Node, Docker and physical microphone validation remain outstanding.
+
 ## 29 November focused reliability check
 
 A focused follow-up reviewed the public READMEs of [GallaVoice](https://github.com/U-Gaurav187/GullaVoice), [Khata Vaani](https://github.com/anupriya2104/khata-vaani), [BolKhata](https://github.com/hasu7/Bolkhata), [Bol Hisaab](https://github.com/rishinavroop22/bol-hisaab), [BoliBill](https://github.com/mahalebhavesh25/bolibill) and [Voice POS Bharat](https://github.com/ShivaGanesh1080-ops/voice-pos-bharat). The [Khata Vaani dialogue](https://github.com/anupriya2104/khata-vaani/blob/main/app/dialog.py), [Bol Hisaab intent router](https://github.com/rishinavroop22/bol-hisaab/blob/main/server/nlu/intents.js), and [BoliBill confirmation component](https://github.com/mahalebhavesh25/bolibill/blob/main/components/VerificationCard.tsx) were also inspected. No third-party code was executed or copied. README claims are not independently validated.
