@@ -43,6 +43,10 @@ td{padding:6px;border-bottom:1px solid #ddd}td+td{width:40%;text-align:right}
 td,#history-list li,#alias-list li,#review p,#heard,#msg{overflow-wrap:anywhere}
 .customer-history{display:block;max-width:100%;min-height:32px;padding:2px 0;text-align:start;color:#245c40;background:none;border:0;text-decoration:underline;overflow-wrap:anywhere;cursor:pointer}
 #history-customer{overflow-wrap:anywhere}
+#customer-search-wrap{display:grid;gap:5px;font-size:16px;margin:12px 0}
+#customer-search,#statement-text{box-sizing:border-box;width:100%;font:inherit;padding:8px;border:1px solid #bbb;border-radius:8px}
+#statement-preview{margin:10px 0;font-size:16px}
+#statement-preview button{margin:4px 6px 4px 0}
 details{margin-bottom:20px}summary{cursor:pointer;font-weight:600}
 #demo{display:grid;gap:6px;margin-top:8px}
 .d{font-size:15px;padding:8px 10px;text-align:left;background:#fff}
@@ -119,6 +123,7 @@ form input{box-sizing:border-box;width:100%;font:inherit;padding:8px;border:1px 
 <section id="balance-options" aria-labelledby="balance-options-label" hidden>
   <p id="balance-options-label"></p><div id="balance-choice-buttons"></div>
 </section>
+<label id="customer-search-wrap"><span id="customer-search-label"></span><input id="customer-search" type="search" autocomplete="off"></label>
 <table id="list"></table><p id="outstanding"></p><p id="today"></p>
 <details id="transcript"><summary id="transcript-label"></summary>
   <form id="transcript-form">
@@ -146,6 +151,13 @@ form input{box-sizing:border-box;width:100%;font:inherit;padding:8px;border:1px 
   <h2 id="history-customer" tabindex="-1" hidden></h2>
   <p id="history-balance" hidden></p>
   <button id="history-csv" type="button" hidden></button>
+  <button id="history-statement" type="button" hidden></button>
+  <section id="statement-preview" hidden>
+    <p id="statement-notice"></p>
+    <textarea id="statement-text" rows="9" readonly aria-labelledby="history-statement"></textarea>
+    <button id="statement-download" type="button"></button>
+    <button id="statement-close" type="button"></button>
+  </section>
   <button id="history-all" type="button" hidden></button>
   <button id="undo-last" type="button" hidden></button>
   <ol id="history-list"></ol>
@@ -248,6 +260,12 @@ const advanceLabels = {
   te: { short: 'ముందస్తు చెల్లింపు', afterEntry: 'నమోదు తర్వాత ముందస్తు చెల్లింపు', query: (name, amount) => name + ' ఖాతాలో ₹' + amount + ' ముందస్తు చెల్లింపు ఉంది.' }
 };
 const advance = () => advanceLabels[$('lang').value];
+const accountTools = {
+  en: { search: 'Find customer', noMatch: 'No matching customers', statement: 'Prepare customer statement', notice: 'Private preview. Copy or download it only if you want to share it.', download: 'Download statement', close: 'Close preview', heading: 'Voice Khata — Customer statement', due: 'Amount due', advance: 'Advance', credit: 'Total credit', payment: 'Total repayments', count: 'Transactions' },
+  hi: { search: 'ग्राहक खोजें', noMatch: 'कोई ग्राहक नहीं मिला', statement: 'ग्राहक का हिसाब तैयार करें', notice: 'निजी पूर्वावलोकन। साझा करना हो तभी कॉपी या डाउनलोड करें।', download: 'हिसाब डाउनलोड करें', close: 'बंद करें', heading: 'Voice Khata — ग्राहक का हिसाब', due: 'बकाया', advance: 'अग्रिम', credit: 'कुल उधार', payment: 'कुल भुगतान', count: 'लेन-देन' },
+  te: { search: 'ఖాతాదారుని వెతకండి', noMatch: 'ఖాతాదారులు దొరకలేదు', statement: 'ఖాతాదారు లెక్క సిద్ధం చేయండి', notice: 'ప్రైవేట్ ప్రివ్యూ. పంచుకోవాలనుకుంటే మాత్రమే కాపీ లేదా డౌన్‌లోడ్ చేయండి.', download: 'లెక్క డౌన్‌లోడ్ చేయండి', close: 'మూసివేయండి', heading: 'Voice Khata — ఖాతాదారు లెక్క', due: 'బాకీ', advance: 'ముందస్తు చెల్లింపు', credit: 'మొత్తం అప్పు', payment: 'మొత్తం చెల్లింపులు', count: 'లావాదేవీలు' }
+};
+const accountText = () => accountTools[$('lang').value];
 const settlementLabels = {
   en: { review: 'Review full repayment of the saved balance.', changed: 'The balance changed. No repayment was saved. Ask to settle the account again.', finish: 'Finish or discard the current transaction before settling a balance.' },
   hi: { review: 'पूरे बकाये के भुगतान की जाँच करें।', changed: 'बकाया बदल गया। भुगतान दर्ज नहीं हुआ। फिर से पूरा बकाया जमा करने को कहें।', finish: 'पूरा बकाया जमा करने से पहले मौजूदा लेन-देन पूरा करें या छोड़ें।' },
@@ -812,11 +830,16 @@ function readLedger() {
   throw Error('Unrecognized ledger data');
 }
 
-function draw() {
+function drawCustomerList(customers = KhataCore.customerBalances(entries, aliases)) {
   const list = $('list');
   list.replaceChildren();
-  const customers = KhataCore.customerBalances(entries, aliases);
+  const query = KhataCore.key($('customer-search').value);
+  const matchingAliases = new Set([...aliases].filter(([key, link]) =>
+    query && (key.includes(query) || KhataCore.key(link.alias).includes(query))).map(([, link]) => link.key));
+  let shown = 0;
   for (const [key, customer] of customers) {
+    if (query && !key.includes(query) && !KhataCore.key(customer.name).includes(query) && !matchingAliases.has(key)) continue;
+    shown++;
     const row = list.insertRow();
     const showHistory = document.createElement('button');
     showHistory.type = 'button';
@@ -834,7 +857,14 @@ function draw() {
     const label = customer.paise < 0 ? advance().short + ' ' : '';
     row.insertCell().textContent = label + '₹' + format(Math.abs(customer.paise) / 100);
   }
-  if (!customers.size) list.insertRow().insertCell().textContent = message().empty;
+  if (!shown) list.insertRow().insertCell().textContent = customers.size ? accountText().noMatch : message().empty;
+}
+
+$('customer-search').oninput = () => drawCustomerList();
+
+function draw() {
+  const customers = KhataCore.customerBalances(entries, aliases);
+  drawCustomerList(customers);
   $('outstanding').textContent = outstandingText();
   drawToday();
   $('storage').textContent = message().unreadable;
@@ -876,6 +906,9 @@ function drawHistory(customers = KhataCore.customerBalances(entries, aliases)) {
   }
   $('history-all').hidden = !customer;
   $('history-csv').hidden = !customer || practiceMode;
+  $('history-statement').hidden = !customer || practiceMode;
+  $('statement-preview').hidden = true;
+  $('statement-text').value = '';
   $('undo-last').hidden = !entries.length || Boolean(customer);
   const history = $('history-list');
   history.replaceChildren();
@@ -1787,6 +1820,50 @@ $('export-csv').onclick = () => exportTransactions();
 $('history-csv').onclick = () => {
   if (historyAccount) exportTransactions(historyAccount);
 };
+
+// Build a fresh statement from validated storage, not a stale screen.
+function prepareStatement(account) {
+  if (practiceMode || !account) return null;
+  try {
+    const { items, links } = readLedger();
+    const customer = KhataCore.customerBalances(items, links).get(account);
+    if (!customer) { refreshLedger(); say(ui().accountChanged); return null; }
+    const selected = items.filter(entry => KhataCore.accountKey(entry.key, links) === account);
+    let credit = 0, payment = 0;
+    for (const entry of selected) {
+      const paise = KhataCore.entryPaise(entry.type, entry.amount);
+      if (paise > 0) credit += paise; else payment -= paise;
+    }
+    const labels = accountText();
+    const types = receiptLabels[$('lang').value];
+    const date = new Intl.DateTimeFormat(language().v, { dateStyle: 'medium', timeStyle: 'short' });
+    const safeName = customer.name.replace(/[\r\n\u2028\u2029\p{Cf}]+/gu, ' ');
+    const money = paise => '₹' + format(paise / 100);
+    return [labels.heading, safeName, labels.count + ': ' + selected.length,
+      labels.credit + ': ' + money(credit), labels.payment + ': ' + money(payment),
+      (customer.paise < 0 ? labels.advance : labels.due) + ': ' + money(Math.abs(customer.paise)), '',
+      ...selected.map(entry => date.format(entry.ts) + ' · ' + types[entry.type] + ' · ' + money(Math.abs(KhataCore.entryPaise(entry.type, entry.amount))))
+    ].join('\n');
+  } catch { say(message().unreadable); return null; }
+}
+$('history-statement').onclick = () => {
+  const statement = prepareStatement(historyAccount);
+  if (statement === null) return;
+  $('statement-text').value = statement;
+  $('statement-preview').hidden = false;
+  $('statement-text').focus();
+};
+$('statement-close').onclick = () => {
+  $('statement-preview').hidden = true;
+  $('statement-text').value = '';
+};
+$('statement-download').onclick = () => {
+  if ($('statement-preview').hidden) return;
+  const statement = prepareStatement(historyAccount);
+  if (statement === null) return;
+  $('statement-text').value = statement;
+  downloadLedgerFile(statement, 'text/plain;charset=utf-8', 'voice-khata-statement.txt');
+};
 $('restore').onclick = () => $('backup-file').click();
 $('backup-file').onchange = async event => {
   const input = event.target;
@@ -1830,6 +1907,8 @@ function drawLanguage() {
     'manual-label': labels.manual, 'manual-name-label': labels.name, 'manual-kind-label': labels.kind,
     'manual-amount-label': labels.amount, 'history-label': labels.history, 'undo-last': counterLabels.undoLast,
     'history-all': counterLabels.historyAll, 'history-csv': counterLabels.historyCsv, 'history-more': counterLabels.historyMore,
+    'customer-search-label': accountText().search, 'history-statement': accountText().statement,
+    'statement-notice': accountText().notice, 'statement-download': accountText().download, 'statement-close': accountText().close,
     'cancel-question': counterLabels.cancelQuestion,
     'undo-confirm': counterLabels.undoConfirm, 'undo-keep': counterLabels.undoKeep,
     'data-label': labels.data, export: labels.export, 'export-csv': labels.exportCsv, restore: labels.restore,

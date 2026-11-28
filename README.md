@@ -82,6 +82,8 @@ The voice parser refuses explicit non-INR units, paise-only speech, unsupported 
 
 An open transaction review survives a second spoken or typed transaction: confirm, discard, or explicitly edit the original before starting another. If browser storage refuses a reviewed save, the original review remains available for retry without silently dropping the transaction.
 
+Find customers using the search field, including their linked spellings. Search never changes overall totals or ledger data. Open a customer's history and choose Prepare customer statement for a private, localized preview with total credit, repayments, due or advance, and only that customer's transactions. Copy it yourself or download a plain-text statement; nothing is sent automatically. The preview is cleared when the ledger changes.
+
 Amounts are tracked to the paise. Saves and backup restores that would exceed the ledger’s exact range or include fractions of a paise are refused before storage changes.
 
 Choose **Start hands-free** on a compatible browser to record a sale, record a repayment, or ask for the balance without tapping the mic between commands. A clear transaction saves and reads back the new balance. The app listens again after each reply. Say **“stop hands-free”**, tap **Stop hands-free**, or leave the tab to end the session. A listening timeout, browser audio error, or reply that fails to finish within 30 seconds also ends the session and opens the fallback controls.

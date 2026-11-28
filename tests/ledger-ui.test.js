@@ -1539,3 +1539,62 @@ test('a rejected storage write retains the exact reviewed entry for a safe retry
   assert.equal(KhataCore.balanceOf(app.entries(), 'ravi'), 374.95);
   assert.equal(app.get('review').hidden, true);
 });
+
+test('customer search supports linked script spellings without changing balances or storage', async () => {
+  const app = page();
+  await app.submit('Ravi', 'add', '500');
+  await app.submit('Meera', 'add', '200');
+  app.allowClear();
+  await app.link('रवि', 'Ravi');
+  const before = app.storage.get('khata');
+  const search = app.get('customer-search');
+  for (const query of ['rav', 'रवि']) {
+    search.value = query;
+    search.oninput();
+    assert.equal(app.get('list').children.length, 1);
+    assert.equal(app.get('list').children[0].children[0].children[0].textContent, 'Ravi');
+    assert.match(app.get('outstanding').textContent, /₹700 due/);
+  }
+  search.value = 'missing';
+  search.oninput();
+  assert.equal(app.get('list').children[0].children[0].textContent, 'No matching customers');
+  search.value = '';
+  search.oninput();
+  assert.equal(app.get('list').children.length, 2);
+  assert.equal(app.storage.get('khata'), before);
+});
+
+test('private customer statement includes only selected account and exact linked-name transactions', async () => {
+  const app = page();
+  await app.submit('Ravi', 'add', '500.25');
+  await app.submit('रवि', 'pay', '125.05');
+  await app.submit('Meera', 'add', '999');
+  app.allowClear();
+  await app.link('रवि', 'Ravi');
+  const before = app.storage.get('khata');
+  app.get('list').children[0].children[0].children[0].onclick();
+  assert.equal(app.get('history-statement').hidden, false);
+  app.get('history-statement').onclick();
+  assert.equal(app.get('statement-preview').hidden, false);
+  const statement = app.get('statement-text').value;
+  assert.match(statement, /Ravi/);
+  assert.match(statement, /Transactions: 2/);
+  assert.match(statement, /Total credit: ₹500.25/);
+  assert.match(statement, /Total repayments: ₹125.05/);
+  assert.match(statement, /Amount due: ₹375.2/);
+  assert.equal(statement.includes('Meera'), false);
+  assert.equal(statement.includes('999'), false);
+  assert.equal(app.storage.get('khata'), before);
+  const other = page(app.storage);
+  await other.submit('Ravi', 'pay', '25');
+  app.notifyStorage();
+  assert.equal(app.get('statement-preview').hidden, true);
+  app.get('history-statement').onclick();
+  assert.match(app.get('statement-text').value, /Amount due: ₹350.2/);
+  app.get('statement-close').onclick();
+  assert.equal(app.get('statement-text').value, '');
+  const practice = page(new Map(), '?practice=1');
+  await practice.submit('Ravi', 'add', '100');
+  practice.get('list').children[0].children[0].children[0].onclick();
+  assert.equal(practice.get('history-statement').hidden, true);
+});
