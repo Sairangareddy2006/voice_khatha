@@ -46,6 +46,7 @@ If a voice attempt stalls, tap **Stop listening** to open the typed and manual c
 - Balance — “Sharma ji ka kitna baaki hai?”
 - Today's totals — “aaj ka total”
 - Indian spoken amounts — “Ravi paid paune do sau in cash” (₹175), “Ravi paid saadhe teen sau” (₹350), or “रवि ने सवा सौ रुपये दिए” (₹125). Unscaled ambiguous fractions are rejected rather than guessed. Recognized trailing payment-method words do not become part of the customer name; this does not store the payment method.
+- Full repayment — “Settle balance for Ravi”, “रवि का पूरा बकाया जमा करें”, or “రవి పూర్తి బాకీ చెల్లింపు నమోదు చేయండి”. The saved due amount is shown for confirmation; zero balances and advances never produce repayments. If another tab changes the account balance before confirmation, the settlement is cancelled and must be requested again.
 - All customer balances — “total outstanding”, “सबका कितना बाकी है?” or “అందరి బాకీ ఎంత?”
 
 All-customer dues and advances are shown separately above today's totals. A customer's advance never offsets a different customer's debt. The query is read-only, including during an open transaction review.

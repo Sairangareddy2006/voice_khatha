@@ -1439,3 +1439,60 @@ test('valid corrected and legacy records still load and restore exactly', async 
   await fresh.restore(await app.backup());
   assert.deepEqual(fresh.entries(), entries);
 });
+
+test('full settlement requires review, uses the exact saved balance, and cancels on concurrent changes', async () => {
+  let active;
+  class Recognition { start() { active = this; } abort() {} }
+  const app = page(new Map(), '?practice=1', Recognition);
+  await app.submit('Ravi', 'add', '500.25');
+  await app.submit('Ravi', 'pay', '100.05');
+  const initial = app.storage.get('khata-practice');
+  app.get('mic').onclick();
+  await active.onresult({results: [[{transcript: 'Settle balance for Ravi', confidence: 0.95}]]});
+  assert.equal(app.get('review').hidden, false);
+  assert.match(app.get('review-entry').textContent, /Ravi.*₹400.2/);
+  assert.match(app.get('review-balance').textContent, /₹0/);
+  assert.equal(app.storage.get('khata-practice'), initial);
+  const other = page(app.storage, '?practice=1');
+  await other.submit('Ravi', 'pay', '50');
+  const changed = app.storage.get('khata-practice');
+  await app.speak('confirm');
+  assert.equal(app.storage.get('khata-practice'), changed);
+  assert.equal(app.get('review').hidden, true);
+  assert.match(app.get('msg').textContent, /balance changed/i);
+  await app.speak('Settle balance for Ravi');
+  assert.match(app.get('review-entry').textContent, /₹350.2/);
+  await app.speak('confirm');
+  assert.equal(KhataCore.balanceOf(app.entries(), 'ravi'), 0);
+  assert.equal(app.entries().length, 4);
+  const settled = app.storage.get('khata-practice');
+  await app.speak('Settle balance for Ravi');
+  assert.equal(app.get('review').hidden, true);
+  assert.equal(app.storage.get('khata-practice'), settled);
+  await app.speak('Settle balance for Unknown');
+  assert.equal(app.get('review').hidden, true);
+  assert.equal(app.storage.get('khata-practice'), settled);
+});
+
+test('settlement respects existing drafts, linked names, advances and localized commands', async () => {
+  const app = page();
+  await app.submit('Ravi', 'add', '500');
+  await app.submit('Meera', 'pay', '50');
+  app.allowClear();
+  await app.link('रवि', 'Ravi');
+  await app.speak('Ravi paid 100');
+  const draft = app.get('review-entry').textContent;
+  await app.speak('रवि का पूरा बकाया जमा करें');
+  assert.equal(app.get('review-entry').textContent, draft);
+  await app.speak('discard draft');
+  const before = app.storage.get('khata');
+  await app.speak('Settle balance for Meera');
+  assert.match(app.get('msg').textContent, /advance of ₹50/);
+  assert.equal(app.storage.get('khata'), before);
+  await app.speak('रवि का पूरा बकाया जमा करें');
+  assert.match(app.get('review-entry').textContent, /Ravi.*₹500/);
+  assert.equal(app.storage.get('khata'), before);
+  await app.speak('confirm');
+  assert.equal(KhataCore.balanceOf(app.entries(), 'ravi'), 0);
+  assert.equal(KhataCore.balanceOf(app.entries(), 'meera'), -50);
+});

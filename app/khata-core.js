@@ -424,6 +424,21 @@
     if (undoCommands.has(undoText)) {
       return { intent: 'undo', explicitIntent: 'undo', name: '', amount: null, invalidAmount: false };
     }
+    // Full settlement is a dedicated, amount-free command. Its amount is
+    // resolved from the saved account by the dialogue, never by this parser.
+    const settlement = phrase.match(/^(?:settle (?:the )?(?:full )?balance for (.+)|(.+) का पूरा बकाया जमा करें|(.+) పూర్తి బాకీ చెల్లింపు నమోదు చేయండి)$/u);
+    if (settlement) {
+      const name = settlement.slice(1).find(Boolean);
+      const nameTokens = tokenize(name);
+      if (question || !nameTokens.length || nameTokens.some(word =>
+        /\d/u.test(word) || currency.has(word) || isNumberWord(word) || indirectSpeech.has(word) ||
+        payment.has(word) || credit.has(word) || balance.has(word) || conjunctions.has(word) ||
+        alternatives.has(word) || unnamedCustomer.has(word)) ||
+        !nameTokens.some(word => /\p{L}/u.test(word) && !honorifics.has(word))) return blocked;
+      return { intent: 'settle', explicitIntent: 'settle',
+        name: name.replace(/(^|[ -])[a-z]/g, part => part.toUpperCase()),
+        amount: null, invalidAmount: false, multipleAmounts: false };
+    }
     const amount = amountOf(tokens, expectingAmount);
     // Treat "baki" as a balance cue in a Hinglish question, including transcripts
     // that drop "kitna". Keep it in names on writes and explicit English queries.

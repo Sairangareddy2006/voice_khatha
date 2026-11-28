@@ -410,3 +410,23 @@ test('unsupported numeric formats are blocked and ordinary incoming INR remains 
     assert.equal(p.amount, 100, text);
   }
 });
+
+test('full settlement commands are explicit, amount-free and distinct from ordinary payments', () => {
+  for (const [text, name] of [
+    ['Settle balance for Ravi', 'Ravi'],
+    ['Settle the full balance for Sharma ji', 'Sharma Ji'],
+    ['रवि का पूरा बकाया जमा करें', 'रवि'],
+    ['రవి పూర్తి బాకీ చెల్లింపు నమోదు చేయండి', 'రవి']
+  ]) {
+    const p = K.parse(text);
+    assert.equal(p.intent, 'settle', text);
+    assert.equal(p.name, name, text);
+    assert.equal(p.amount, null, text);
+    assert.equal(K.canSaveImmediately(text, name, 'pay'), false, text);
+  }
+  for (const text of ['settle balance for Ravi?', 'settle balance for Ravi and Meera',
+    'settle balance for Ravi 500', 'settle balance for him', 'settle balance for Ravi yesterday']) {
+    assert.equal(K.parse(text).intent, 'blocked', text);
+  }
+  assert.equal(K.parse('Ravi paid 500').intent, 'pay');
+});

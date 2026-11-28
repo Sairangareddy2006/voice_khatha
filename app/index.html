@@ -248,6 +248,12 @@ const advanceLabels = {
   te: { short: 'ముందస్తు చెల్లింపు', afterEntry: 'నమోదు తర్వాత ముందస్తు చెల్లింపు', query: (name, amount) => name + ' ఖాతాలో ₹' + amount + ' ముందస్తు చెల్లింపు ఉంది.' }
 };
 const advance = () => advanceLabels[$('lang').value];
+const settlementLabels = {
+  en: { review: 'Review full repayment of the saved balance.', changed: 'The balance changed. No repayment was saved. Ask to settle the account again.', finish: 'Finish or discard the current transaction before settling a balance.' },
+  hi: { review: 'पूरे बकाये के भुगतान की जाँच करें।', changed: 'बकाया बदल गया। भुगतान दर्ज नहीं हुआ। फिर से पूरा बकाया जमा करने को कहें।', finish: 'पूरा बकाया जमा करने से पहले मौजूदा लेन-देन पूरा करें या छोड़ें।' },
+  te: { review: 'మొత్తం బాకీ చెల్లింపును సరిచూడండి.', changed: 'బాకీ మారింది. చెల్లింపు నమోదు కాలేదు. మొత్తం బాకీ చెల్లింపు మళ్లీ అడగండి.', finish: 'బాకీ తీర్చే ముందు ప్రస్తుత లావాదేవీని పూర్తి చేయండి లేదా వదిలేయండి.' }
+};
+const settlementText = () => settlementLabels[$('lang').value];
 const outstandingLabels = {
   en: (due, advance) => 'All customer balances: ₹' + due + ' due · ₹' + advance + ' in advances.',
   hi: (due, advance) => 'सभी ग्राहकों का कुल बकाया ₹' + due + ' · कुल अग्रिम ₹' + advance + '।',
@@ -1040,6 +1046,15 @@ async function handle(text, { review = false, fromMic = false, sample = false } 
       if (existing.size > 1 && (p.intent === 'add' || p.intent === 'pay')) review = true;
     }
   }
+  if (p.intent === 'settle') {
+    if (draft || pending) return showCommandError(settlementText().finish, fromMic ? text : null);
+    if (!refreshLedger()) return say(message().unreadable);
+    const key = KhataCore.accountKey(p.name, aliases);
+    const customer = KhataCore.customerBalances(entries, aliases).get(key);
+    if (!customer) return showCommandError(ui().missing(p.name), fromMic ? text : null);
+    if (customer.paise <= 0) return sayBalance(customer);
+    return proposeEntry(customer.name, key, customer.paise / 100, 'pay', settlementText().review, { settlement: true });
+  }
   if (p.intent === 'outstanding') {
     return say(refreshLedger() ? outstandingText() : message().unreadable);
   }
@@ -1206,7 +1221,7 @@ $('cancel-question').onclick = () => {
   say(counter().questionCancelled);
 };
 
-function proposeEntry(name, key, amount, type, notice = '') {
+function proposeEntry(name, key, amount, type, notice = '', { settlement = false } = {}) {
   if (!refreshLedger()) return say(message().unreadable);
   editingDraft = false;
   const account = KhataCore.accountKey(key, aliases);
@@ -1219,7 +1234,8 @@ function proposeEntry(name, key, amount, type, notice = '') {
   draft = {
     name, displayName, key, account, amount, type, choices: unmatched ? choices : similarSales,
     unmatched, similarSale: similarSales.length > 0,
-    startingPaise: customer?.paise ?? null
+    startingPaise: customer?.paise ?? null,
+    settlement
   };
   draft.repeat = KhataCore.recentRepeat(entries, aliases, draft);
   drawReview();
@@ -1242,6 +1258,7 @@ function proposeEntry(name, key, amount, type, notice = '') {
 function selectDraftCustomer(text) {
   if (!draft) return say(counter().proposalMissing);
   if (editingDraft) return say(counter().finish);
+  if (draft.settlement) return say(settlementText().finish);
   if (!refreshLedger()) return say(message().unreadable);
   const index = choiceNumbers.findIndex(words => words.includes(text));
   const key = index >= 0 ? draft.choices[index]?.key : KhataCore.accountKey(text, aliases);
@@ -1278,7 +1295,7 @@ async function recordEntry(name, key, amount, type, reviewed, { automatic = fals
         (customer?.name ?? accountName(key, name, links)) !== reviewed.displayName ||
         unmatched !== reviewed.unmatched;
       if (detailsChanged || (repeat && repeat !== reviewed.repeat)) {
-        reviewAgain = detailsChanged ? 'updated' : 'repeat';
+        reviewAgain = reviewed.settlement && detailsChanged ? 'settlementChanged' : detailsChanged ? 'updated' : 'repeat';
         return false;
       }
     }
@@ -1288,7 +1305,12 @@ async function recordEntry(name, key, amount, type, reviewed, { automatic = fals
   });
   if (committed?.result === false) {
     if (reviewAgain) {
-      if (!draft) proposeEntry(name, key, amount, type, reviewAgain === 'updated' ? counter().draftChanged : '');
+      if (reviewAgain === 'settlementChanged') {
+        refreshLedger();
+        say(settlementText().changed);
+        return false;
+      }
+      if (!draft) proposeEntry(name, key, amount, type, reviewAgain === 'updated' ? counter().draftChanged : '', { settlement: Boolean(reviewed?.settlement) });
       return false;
     }
     refreshLedger();
