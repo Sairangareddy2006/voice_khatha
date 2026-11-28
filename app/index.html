@@ -1,0 +1,1896 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Voice Khata</title>
+<meta name="theme-color" content="#17392e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/voice-khata-192.png" type="image/png" sizes="192x192">
+<style>
+body{font:20px system-ui,"Noto Sans Telugu","Noto Sans Devanagari",sans-serif;max-width:480px;margin:auto;padding:12px;background:#fffaf0;color:#222}
+h1{font-size:24px;margin:4px 0}select,button{font:inherit;padding:8px;border-radius:10px;border:1px solid #bbb}
+#mic{display:block;margin:14px auto;width:120px;height:120px;border-radius:50%;background:#2e7d32;color:#fff;font-size:44px;border:0}
+#mic.on{animation:p 1s infinite}@keyframes p{50%{transform:scale(1.1)}}
+#msg{font-weight:600;min-height:52px}#heard{color:#625d53;font-size:16px;margin:8px 0 14px}#warn,#storage{background:#ffe0b2;padding:8px;border-radius:8px}
+#edit-heard{font-size:16px;margin-block-end:14px}
+#balance-options{margin-block-end:14px}#balance-options-label{font-size:16px;margin:0 0 6px}
+#balance-choice-buttons button,#review-customers button{font-size:16px;margin:0 6px 6px 0;overflow-wrap:anywhere;max-width:100%}
+#undo-review{background:#fff3d6;border:1px solid #dbb977;border-radius:12px;padding:12px 16px;margin-bottom:10px}
+#undo-description{margin:0 0 10px;overflow-wrap:anywhere}#undo-review button{margin-inline-end:6px}
+#receipt{background:#eff8ee;border:1px solid #acc8a9;border-left:5px solid #2e7d32;border-radius:12px;padding:14px 16px}
+#receipt[data-type="pay"]{background:#edf6fd;border-color:#a9c7de;border-left-color:#245c88}
+#review{background:#fff3d6;border:1px solid #dbb977;border-radius:12px;padding:12px 16px;margin-bottom:10px}
+#review p{margin:0 0 10px}#review button{margin-inline-end:6px}
+#review-form[hidden],#demo[hidden]{display:none}
+#practice-link{display:inline-block;margin-block:8px;color:#204f72;font-size:16px}
+#install-app{margin-inline-start:6px;font-size:16px}
+#practice-banner{background:#e8f1ff;border:1px solid #bed2ed;border-radius:8px;padding:8px 10px;font-size:16px}
+#receipt-name{margin:4px 0 12px;font-size:26px;line-height:1.15;overflow-wrap:anywhere}
+#receipt-kind{font-size:16px;font-weight:700}
+#receipt dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0}
+#receipt dt{font-size:15px}#receipt dd{font-weight:700;font-size:24px;margin:2px 0 0;overflow-wrap:anywhere}
+#receipt-undo{margin-top:12px}
+#receipt:not([hidden]) + #msg{position:absolute;width:1px;height:1px;min-height:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#mic:disabled{cursor:wait}
+#mic-cancel{display:block;margin:0 auto 14px}
+#mic-cancel[hidden]{display:none}
+#hands-free{display:block;margin:0 auto 12px}
+#hands-free[hidden]{display:none}
+#local-speech{font-size:16px;margin:0 0 14px}
+#speech-language-settings{font-size:16px;margin:8px 0 0}
+#speech-language{margin-top:6px}
+#local-speech-status{margin:6px 0}
+#local-reply-warning{font-size:16px;margin:0 0 14px}
+@media (prefers-reduced-motion:reduce){#mic.on{animation:none}}
+table{width:100%;table-layout:fixed;border-collapse:collapse}
+td{padding:6px;border-bottom:1px solid #ddd}td+td{width:40%;text-align:right}
+td,#history-list li,#alias-list li,#review p,#heard,#msg{overflow-wrap:anywhere}
+.customer-history{display:block;max-width:100%;min-height:32px;padding:2px 0;text-align:start;color:#245c40;background:none;border:0;text-decoration:underline;overflow-wrap:anywhere;cursor:pointer}
+#history-customer{overflow-wrap:anywhere}
+details{margin-bottom:20px}summary{cursor:pointer;font-weight:600}
+#demo{display:grid;gap:6px;margin-top:8px}
+.d{font-size:15px;padding:8px 10px;text-align:left;background:#fff}
+.d span{display:block;margin-top:2px;color:#625d53}
+#clear{font-size:14px;background:transparent}
+form{display:grid;gap:10px;margin-top:10px}
+form label{display:grid;gap:4px;font-size:16px}
+form input{box-sizing:border-box;width:100%;font:inherit;padding:8px;border:1px solid #bbb;border-radius:8px}
+#history-list{padding-inline-start:22px;font-size:16px}
+#history-list li{padding-block:5px}
+#history-list button{display:block;font-size:15px;margin-block:4px 8px}
+#edit-note{font-size:16px;margin:0}
+#alias-list{font-size:16px;padding-inline-start:22px}
+#alias-list button{font-size:15px;margin-inline-start:6px}
+#data-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#data-actions button{font-size:15px}
+</style></head><body>
+<h1>🎙️ Voice Khata</h1>
+<select id="lang" aria-label="App language"><option value="te">తెలుగు</option><option value="hi">हिन्दी</option><option value="en">English</option></select>
+<a id="practice-link" href="?practice=1">Open practice ledger</a>
+<details id="speech-language-settings" hidden>
+  <summary id="speech-language-label"></summary>
+  <select id="speech-language" aria-labelledby="speech-language-label">
+    <option id="speech-language-auto" value=""></option>
+    <option value="te" lang="te">తెలుగు</option><option value="hi" lang="hi">हिन्दी</option><option value="en" lang="en">English</option>
+  </select>
+</details>
+<button id="install-app" type="button" hidden></button>
+<p id="practice-banner" hidden></p>
+<p id="offline-banner" role="status" hidden></p>
+<p id="warn" hidden>Voice input is unavailable. Use the demo commands below, or open the app in a speech-enabled browser on localhost or HTTPS.</p>
+<p id="storage" role="alert" hidden></p>
+<button id="mic" aria-label="Speak">🎤</button>
+<button id="mic-cancel" type="button" hidden></button>
+<button id="hands-free" type="button" hidden></button>
+<p id="local-reply-warning" role="status" hidden></p>
+<details id="local-speech" hidden>
+  <summary id="local-speech-label"></summary>
+  <label><input id="local-speech-enabled" type="checkbox"> <span id="local-speech-mode"></span></label>
+  <p id="local-speech-status" role="status"></p>
+  <button id="local-speech-install" type="button" hidden></button>
+</details>
+<section id="undo-review" aria-labelledby="undo-description" hidden>
+  <p id="undo-description"></p>
+  <button id="undo-confirm" type="button"></button><button id="undo-keep" type="button"></button>
+</section>
+<section id="review" aria-label="Review entry" hidden>
+  <p id="review-entry"></p>
+  <p id="review-balance" hidden></p>
+  <p id="review-account" hidden></p>
+  <div id="review-customers" role="group" aria-labelledby="review-account" hidden></div>
+  <p id="review-repeat" role="status" hidden></p>
+  <button id="review-save"></button><button id="review-edit"></button><button id="review-cancel"></button>
+  <form id="review-form" hidden>
+    <label><span id="review-name-label"></span><input id="review-name" list="customers" required></label>
+    <label><span id="review-kind-label"></span><select id="review-kind"><option value="add"></option><option value="pay"></option></select></label>
+    <label><span id="review-amount-label"></span><input id="review-input-amount" inputmode="decimal" required></label>
+    <button id="review-apply" type="submit"></button>
+  </form>
+</section>
+<section id="receipt" aria-labelledby="receipt-name" hidden>
+  <div id="receipt-kind"></div>
+  <h2 id="receipt-name"></h2>
+  <dl>
+    <div><dt id="receipt-amount-label"></dt><dd id="receipt-amount"></dd></div>
+    <div><dt id="receipt-balance-label"></dt><dd id="receipt-balance"></dd></div>
+  </dl>
+  <button id="receipt-undo" type="button" hidden></button>
+</section>
+<div id="msg" role="status"></div>
+<button id="cancel-question" type="button" hidden></button>
+<div id="heard"></div>
+<button id="edit-heard" type="button" aria-controls="transcript" hidden></button>
+<section id="balance-options" aria-labelledby="balance-options-label" hidden>
+  <p id="balance-options-label"></p><div id="balance-choice-buttons"></div>
+</section>
+<table id="list"></table><p id="today"></p>
+<details id="transcript"><summary id="transcript-label"></summary>
+  <form id="transcript-form">
+    <label><span id="transcript-input-label"></span><input id="transcript-input" required></label>
+    <button id="transcript-submit" type="submit"></button>
+  </form>
+</details>
+<details id="manual"><summary id="manual-label"></summary>
+  <form id="entry-form">
+    <p id="edit-note" hidden></p>
+    <label><span id="manual-name-label"></span><input id="manual-name" list="customers" required></label>
+    <datalist id="customers"></datalist>
+    <label><span id="manual-kind-label"></span><select id="manual-kind"><option value="add"></option><option value="pay"></option></select></label>
+    <label><span id="manual-amount-label"></span><input id="manual-amount" inputmode="decimal" required></label>
+    <button id="manual-save" type="submit"></button>
+    <button id="edit-cancel" type="button" hidden></button>
+  </form>
+</details>
+<details id="demo-fallback"><summary>No microphone? Try demo commands</summary>
+  <p id="practice-only-caption" hidden></p>
+  <div id="demo"></div>
+</details>
+<details id="history">
+  <summary id="history-label"></summary>
+  <h2 id="history-customer" tabindex="-1" hidden></h2>
+  <p id="history-balance" hidden></p>
+  <button id="history-csv" type="button" hidden></button>
+  <button id="history-all" type="button" hidden></button>
+  <button id="undo-last" type="button" hidden></button>
+  <ol id="history-list"></ol>
+  <button id="history-more" type="button" hidden></button>
+</details>
+<details><summary id="alias-label"></summary>
+  <form id="alias-form">
+    <label><span id="alias-customer-label"></span><input id="alias-customer" list="customers" required></label>
+    <label><span id="alias-name-label"></span><input id="alias-name" required></label>
+    <button id="alias-save" type="submit"></button>
+  </form>
+  <ul id="alias-list"></ul>
+</details>
+<details><summary id="data-label"></summary><div id="data-actions">
+  <button id="export"></button><button id="export-csv" type="button" hidden></button><button id="restore"></button><button id="clear"></button>
+  <input id="backup-file" type="file" accept=".json,application/json" hidden>
+</div></details>
+<script src="khata-core.js"></script>
+<script>
+const L={
+en:{v:'en-IN',rec:(n,a,t,b)=>`${n}: ₹${a} ${t=='add'?'credit':'payment'} saved. Balance ₹${b}.`,bal:(n,b)=>`${n} owes ₹${b}.`,tot:(g,r)=>`Today: credit given ₹${g}, received ₹${r}.`,und:'Last entry removed.',askn:'Whose account?',unk:"Sorry, I didn't catch that. Please say it again.",none:'Nothing to undo.'},
+hi:{v:'hi-IN',rec:(n,a,t,b)=>`${n}: ₹${a} ${t=='add'?'उधार':'जमा'} लिख दिया। बाकी ₹${b}।`,bal:(n,b)=>`${n} का ₹${b} बाकी है।`,tot:(g,r)=>`आज उधार ₹${g}, वसूली ₹${r}।`,und:'आखिरी एंट्री हटा दी।',askn:'किसका खाता?',unk:'माफ़ कीजिए, फिर से बोलिए।',none:'हटाने के लिए कुछ नहीं है।'},
+te:{v:'te-IN',rec:(n,a,t,b)=>`${n}: ₹${a} ${t=='add'?'అప్పు':'జమ'} రాశాను. బాకీ ₹${b}.`,bal:(n,b)=>`${n} బాకీ ₹${b}.`,tot:(g,r)=>`ఈరోజు అప్పు ₹${g}, వసూలు ₹${r}.`,und:'చివరి ఎంట్రీ తీసేశాను.',askn:'ఎవరి ఖాతా?',unk:'క్షమించండి, మళ్ళీ చెప్పండి.',none:'తీసేయడానికి ఏమీ లేదు.'}};
+const teluguSale = 'శర్మ గారికి ౩౦౦ రూపాయలు అప్పు రాయండి';
+const demoPhrases = {
+  en: ['Sharma ji ne 300 ka saman liya, udhaar likh do', 'Sharma ji ka kitna baaki hai?',
+    'Sharma ji ne 100 rupaye diye', 'aaj ka total', teluguSale, 'undo',
+    'Sharma ji ne 1000 rupaye diye', 'Sharma ji ne 100 rupaye diye, doodh 40 ka hai'],
+  hi: ['शर्मा जी ने ३०० का सामान लिया, उधार लिख दो', 'शर्मा जी का कितना बकाया है?',
+    'शर्मा जी ने १०० रुपये दिए', 'आज का कुल', teluguSale, 'हटाओ',
+    'शर्मा जी ने १,००० रुपये दिए', 'शर्मा जी ने १०० रुपये दिए, दूध ४० का है'],
+  te: [teluguSale, 'శర్మ గారికి ఎంత బాకీ?', 'శర్మ గారు ౧౦౦ రూపాయలు ఇచ్చారు', 'ఈరోజు మొత్తం',
+    'Sharma ji took ₹300 credit', 'రద్దు', 'శర్మ గారు ౧,౦౦౦ రూపాయలు ఇచ్చారు', 'శర్మ గారు ౧౦౦ రూపాయలు ఇచ్చారు, పాలు ౪౦ రూపాయలు']
+};
+const sampleCustomerKeys = new Set(['sharma', 'शर्मा', 'శర్మ']);
+const demoLabels = {
+  en: ['Credit sale · ₹300', 'Check Sharma Ji’s balance', 'Repayment · ₹100', 'Today’s totals', 'Credit sale in Telugu · ₹300', 'Undo last entry', 'Fix a misheard ₹1,000 repayment', 'Try a payment interrupted by a price quote'],
+  hi: ['उधार बिक्री · ₹300', 'शर्मा जी का बकाया', 'भुगतान · ₹100', 'आज का हिसाब', 'तेलुगु में उधार बिक्री · ₹300', 'आखिरी एंट्री हटाएँ', 'गलत सुने ₹1,000 का भुगतान सुधारें', 'बीच में दाम बोले जाने वाला भुगतान आज़माएँ'],
+  te: ['అప్పు అమ్మకం · ₹300', 'శర్మ గారి బాకీ', 'చెల్లింపు · ₹100', 'ఈరోజు లెక్కలు', 'ఆంగ్లంలో అప్పు అమ్మకం · ₹300', 'చివరి ఎంట్రీ తొలగించండి', 'తప్పుగా వినిపించిన ₹1,000 చెల్లింపును సరిచేయండి', 'మధ్యలో ధర వినిపించిన చెల్లింపును ప్రయత్నించండి']
+};
+const $ = id => document.getElementById(id);
+const practiceMode = new URLSearchParams(window.location?.search).get('practice') === '1';
+const ledgerKey = practiceMode ? 'khata-practice' : 'khata';
+const ledgerLock = practiceMode ? 'voice-khata-practice' : 'voice-khata-ledger';
+const languageKey = 'voice-khata-language';
+const speechLanguageKey = 'voice-khata-speech-language';
+const languageNames = {en: 'English', hi: 'हिन्दी', te: 'తెలుగు'};
+const localSpeechKey = 'voice-khata-local-speech';
+const localSpeechLabels = {
+  en: {
+    label: 'On-device speech recognition', mode: 'Recognize microphone audio on this device',
+    recover: 'The speech service could not connect. Enable on-device recognition below, or type a command.',
+    micLanguage: 'Microphone language', sameLanguage: 'Use app language', appLanguage: 'App language',
+    install: 'Set up speech pack', checking: 'Checking the speech pack…', installing: 'Setting up the speech pack…',
+    available: 'On-device recognition is ready for this language.',
+    noReply: 'Hands-free needs an on-device reply voice for this language. Tap the microphone for each command.',
+    downloadable: 'Connect to the internet to set up the speech pack once.',
+    downloading: 'The browser is downloading the speech pack.',
+    unavailable: 'On-device recognition is unavailable for this language or browser. You can type or use manual entry.',
+    failed: 'The speech pack could not be set up. Try again or enter the transaction below.'
+  },
+  hi: {
+    label: 'डिवाइस पर बोलकर पहचान', mode: 'माइक की आवाज़ इसी डिवाइस पर पहचानें',
+    recover: 'बोलकर पहचान की सेवा से कनेक्शन नहीं हुआ। नीचे डिवाइस पर पहचान चालू करें या निर्देश लिखें।',
+    micLanguage: 'माइक की भाषा', sameLanguage: 'ऐप की भाषा इस्तेमाल करें', appLanguage: 'ऐप की भाषा',
+    install: 'भाषा पैक तैयार करें', checking: 'भाषा पैक जाँच रहे हैं…', installing: 'भाषा पैक तैयार हो रहा है…',
+    available: 'इस भाषा में डिवाइस पर पहचान तैयार है।',
+    noReply: 'हैंड्स-फ़्री के लिए इस भाषा में डिवाइस की अपनी आवाज़ चाहिए। हर निर्देश के लिए माइक दबाएँ।',
+    downloadable: 'पहली बार भाषा पैक तैयार करने के लिए इंटरनेट से जुड़ें।',
+    downloading: 'ब्राउज़र भाषा पैक डाउनलोड कर रहा है।',
+    unavailable: 'इस भाषा या ब्राउज़र में डिवाइस पर पहचान उपलब्ध नहीं है। निर्देश लिखें या लेन-देन दर्ज करें।',
+    failed: 'भाषा पैक तैयार नहीं हुआ। फिर कोशिश करें या नीचे लेन-देन दर्ज करें।'
+  },
+  te: {
+    label: 'పరికరంలోనే మాటలను గుర్తించడం', mode: 'మైక్ మాటలను ఈ పరికరంలోనే గుర్తించండి',
+    recover: 'మాటలను గుర్తించే సేవకు కనెక్ట్ కాలేదు. కింద పరికరంలోనే మాటల గుర్తింపును ప్రారంభించండి లేదా ఆదేశాన్ని టైప్ చేయండి.',
+    micLanguage: 'మైక్ భాష', sameLanguage: 'యాప్ భాషను వాడండి', appLanguage: 'యాప్ భాష',
+    install: 'భాషా ప్యాక్‌ను సిద్ధం చేయండి', checking: 'భాషా ప్యాక్‌ను తనిఖీ చేస్తున్నాం…', installing: 'భాషా ప్యాక్ సిద్ధమవుతోంది…',
+    available: 'ఈ భాషలో పరికరంలోనే మాటలను గుర్తించవచ్చు.',
+    noReply: 'హ్యాండ్స్-ఫ్రీకి ఈ భాషలో పరికరంలోని జవాబు స్వరం అవసరం. ప్రతి ఆదేశానికి మైక్ నొక్కండి.',
+    downloadable: 'భాషా ప్యాక్‌ను మొదటిసారి సిద్ధం చేయడానికి ఇంటర్నెట్‌కు కనెక్ట్ చేయండి.',
+    downloading: 'బ్రౌజర్ భాషా ప్యాక్‌ను డౌన్‌లోడ్ చేస్తోంది.',
+    unavailable: 'ఈ భాష లేదా బ్రౌజర్‌లో పరికరంలోనే మాటలను గుర్తించలేం. ఆదేశాన్ని టైప్ చేయండి లేదా లావాదేవీని నమోదు చేయండి.',
+    failed: 'భాషా ప్యాక్ సిద్ధం కాలేదు. మళ్లీ ప్రయత్నించండి లేదా కింద లావాదేవీని నమోదు చేయండి.'
+  }
+};
+const messages = {
+  en: { invalid: 'Say one positive amount with up to two decimal places.', unreadable: 'Browser storage is unavailable.', saveFailed: 'Could not save the change. Check browser storage and try again.', amountLimit: 'Could not save amounts outside the ledger’s precision limit.', empty: 'No entries yet' },
+  hi: { invalid: 'एक सही राशि बोलें, जैसे 50 रुपये या 50.25 रुपये।', unreadable: 'ब्राउज़र स्टोरेज उपलब्ध नहीं है।', saveFailed: 'बदलाव सेव नहीं हुआ। ब्राउज़र स्टोरेज जाँचें और फिर कोशिश करें।', amountLimit: 'राशि खाते की गणना सीमा से बाहर है। बदलाव सेव नहीं हुआ।', empty: 'अभी कोई एंट्री नहीं है' },
+  te: { invalid: 'ఒక సరైన మొత్తం చెప్పండి, ఉదాహరణకు 50 లేదా 50.25 రూపాయలు.', unreadable: 'బ్రౌజర్ నిల్వ అందుబాటులో లేదు.', saveFailed: 'మార్పు సేవ్ కాలేదు. బ్రౌజర్ నిల్వను చూసి మళ్లీ ప్రయత్నించండి.', amountLimit: 'లెక్కల పరిమితికి మించిన మొత్తాలను నమోదు చేయలేము.', empty: 'ఇంకా ఎంట్రీలు లేవు' }
+};
+const receiptLabels = {
+  en: { add: 'Credit sale', pay: 'Repayment', amount: 'Amount recorded', balance: 'Balance after entry', ask: name => 'How much? Say the amount for ' + name + '.' },
+  hi: { add: 'उधार बिक्री', pay: 'भुगतान', amount: 'दर्ज राशि', balance: 'अब बाकी', ask: name => name + ' के लिए कितने रुपये?' },
+  te: { add: 'అప్పు అమ్మకం', pay: 'చెల్లింపు', amount: 'నమోదు చేసిన మొత్తం', balance: 'ఇప్పుడు బాకీ', ask: name => name + ' ఖాతాకు ఎంత మొత్తం?' }
+};
+const advanceLabels = {
+  en: { short: 'Advance', afterEntry: 'Advance after entry', query: (name, amount) => name + ' has an advance of ₹' + amount + '.' },
+  hi: { short: 'अग्रिम', afterEntry: 'भुगतान के बाद अग्रिम', query: (name, amount) => name + ' का ₹' + amount + ' अग्रिम जमा है।' },
+  te: { short: 'ముందస్తు చెల్లింపు', afterEntry: 'నమోదు తర్వాత ముందస్తు చెల్లింపు', query: (name, amount) => name + ' ఖాతాలో ₹' + amount + ' ముందస్తు చెల్లింపు ఉంది.' }
+};
+const advance = () => advanceLabels[$('lang').value];
+const controls = {
+  en: {
+    manual: 'Enter a transaction', name: 'Customer', kind: 'Transaction type', amount: 'Amount (₹)', save: 'Save entry',
+    history: 'Transaction history', data: 'Ledger data', export: 'Download backup', exportCsv: 'Download transaction CSV', restore: 'Restore backup', clear: 'Clear all data',
+    confirm: 'Delete every entry from this browser? Download a backup first if you want to restore them later.',
+    invalidBackup: 'Choose a valid Voice Khata backup.', restoreFull: 'Restore requires an empty ledger.', restored: 'Backup restored.',
+    confirmRestore: (entries, links) => 'Restore ' + entries + (entries === 1 ? ' transaction' : ' transactions') +
+      ' and ' + links + (links === 1 ? ' linked name' : ' linked names') + ' from this backup?',
+    blocked: 'No change made. Say one clear command, or enter the transaction below.',
+    review: 'Check the entry. Tap Save entry or say “confirm”.', cancel: 'Discard', discarded: 'Entry discarded.',
+    fallback: 'No microphone? Enter a transaction below or try a demo command.',
+    microphonePermission: 'Allow microphone access in your browser, or type a command below.',
+    microphoneMissing: 'No microphone input. Check which microphone your browser uses, or type a command below.',
+    speechUnavailable: 'Speech recognition is unavailable. Type a command or enter a transaction below.',
+    speechNetwork: 'Speech recognition could not connect. Check your internet connection, try this page in Google Chrome, or type a command below.',
+    noSpeech: 'No speech was heard. Try the microphone again or type a command below.',
+    cancelListening: 'Stop listening', listeningStopped: 'Listening stopped. You can type a command or enter a transaction below.',
+    demo: 'No microphone? Try demo commands'
+  },
+  hi: {
+    manual: 'लेन-देन दर्ज करें', name: 'ग्राहक', kind: 'लेन-देन का प्रकार', amount: 'राशि (₹)', save: 'एंट्री सेव करें',
+    history: 'लेन-देन का इतिहास', data: 'खाते का डेटा', export: 'बैकअप डाउनलोड करें', exportCsv: 'लेन-देन CSV डाउनलोड करें', restore: 'बैकअप बहाल करें', clear: 'सभी एंट्री मिटाएँ',
+    confirm: 'इस ब्राउज़र की सभी एंट्री मिटाएँ? बाद में वापस लाने के लिए पहले बैकअप डाउनलोड करें।',
+    invalidBackup: 'Voice Khata की सही बैकअप फ़ाइल चुनें।', restoreFull: 'बैकअप बहाल करने के लिए खाता खाली होना चाहिए।', restored: 'बैकअप बहाल हो गया।',
+    confirmRestore: (entries, links) => 'इस बैकअप से ' + entries + ' लेन-देन और ' + links + ' जुड़े नाम बहाल करें?',
+    blocked: 'कोई बदलाव नहीं हुआ। एक साफ़ निर्देश बोलें या नीचे लेन-देन दर्ज करें।',
+    review: 'एंट्री जाँचें। सेव करें या “पुष्टि करें” बोलें।', cancel: 'छोड़ें', discarded: 'एंट्री छोड़ दी गई।',
+    fallback: 'माइक उपलब्ध नहीं है। नीचे लेन-देन दर्ज करें या डेमो आज़माएँ।',
+    microphonePermission: 'ब्राउज़र में माइक की अनुमति दें या नीचे निर्देश लिखें।',
+    microphoneMissing: 'माइक से आवाज़ नहीं आ रही है। ब्राउज़र में चुना गया माइक जाँचें या नीचे निर्देश लिखें।',
+    speechUnavailable: 'बोलकर निर्देश देना अभी उपलब्ध नहीं है। नीचे निर्देश लिखें या लेन-देन दर्ज करें।',
+    speechNetwork: 'बोलकर निर्देश देने के लिए कनेक्शन नहीं हो पाया। इंटरनेट जाँचें या नीचे निर्देश लिखें।',
+    noSpeech: 'कोई आवाज़ सुनाई नहीं दी। माइक फिर से आज़माएँ या नीचे निर्देश लिखें।',
+    cancelListening: 'सुनना बंद करें', listeningStopped: 'माइक बंद है। नीचे निर्देश टाइप करें या लेन-देन दर्ज करें।',
+    demo: 'माइक के बिना डेमो आज़माएँ'
+  },
+  te: {
+    manual: 'లావాదేవీ నమోదు చేయండి', name: 'ఖాతాదారు', kind: 'లావాదేవీ రకం', amount: 'మొత్తం (₹)', save: 'నమోదు చేయండి',
+    history: 'లావాదేవీల చరిత్ర', data: 'ఖాతా సమాచారం', export: 'బ్యాకప్ డౌన్‌లోడ్ చేయండి', exportCsv: 'లావాదేవీల CSV డౌన్‌లోడ్ చేయండి', restore: 'బ్యాకప్ పునరుద్ధరించండి', clear: 'అన్ని ఎంట్రీలను తొలగించండి',
+    confirm: 'ఈ బ్రౌజర్‌లోని అన్ని ఎంట్రీలను తొలగించాలా? తిరిగి పొందాలంటే ముందుగా బ్యాకప్ తీసుకోండి.',
+    invalidBackup: 'సరైన Voice Khata బ్యాకప్ ఫైల్ ఎంచుకోండి.', restoreFull: 'బ్యాకప్ పునరుద్ధరించడానికి ఖాతా ఖాళీగా ఉండాలి.', restored: 'బ్యాకప్ పునరుద్ధరించబడింది.',
+    confirmRestore: (entries, links) => 'ఈ బ్యాకప్ నుంచి ' + entries + ' లావాదేవీలు, ' + links + ' జత చేసిన పేర్లను పునరుద్ధరించాలా?',
+    blocked: 'మార్పు జరగలేదు. ఒక స్పష్టమైన ఆదేశం చెప్పండి లేదా కింద నమోదు చేయండి.',
+    review: 'ఎంట్రీని చూడండి. నమోదు చేయండి లేదా “నిర్ధారించండి” అని చెప్పండి.', cancel: 'వదిలేయండి', discarded: 'ఎంట్రీని వదిలేశాం.',
+    fallback: 'మైక్ అందుబాటులో లేదు. కింద లావాదేవీని నమోదు చేయండి లేదా డెమో ప్రయత్నించండి.',
+    microphonePermission: 'బ్రౌజర్‌లో మైక్‌కు అనుమతి ఇవ్వండి లేదా కింద ఆదేశాన్ని టైప్ చేయండి.',
+    microphoneMissing: 'మైక్ నుంచి శబ్దం రావడం లేదు. బ్రౌజర్‌లో ఎంచుకున్న మైక్‌ను చూడండి లేదా కింద ఆదేశాన్ని టైప్ చేయండి.',
+    speechUnavailable: 'మాటలను గుర్తించే సదుపాయం అందుబాటులో లేదు. కింద ఆదేశాన్ని టైప్ చేయండి లేదా లావాదేవీని నమోదు చేయండి.',
+    speechNetwork: 'మాటలను గుర్తించే సేవకు కనెక్ట్ కాలేదు. ఇంటర్నెట్ కనెక్షన్ చూసుకోండి లేదా కింద ఆదేశాన్ని టైప్ చేయండి.',
+    noSpeech: 'మాటలు వినిపించలేదు. మైక్‌ను మళ్లీ ప్రయత్నించండి లేదా కింద ఆదేశాన్ని టైప్ చేయండి.',
+    cancelListening: 'వినడం ఆపండి', listeningStopped: 'మైక్ ఆగింది. కింద ఆదేశాన్ని టైప్ చేయండి లేదా లావాదేవీని నమోదు చేయండి.',
+    demo: 'మైక్ లేకుండా డెమో ప్రయత్నించండి'
+  }
+};
+const money = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
+const format = amount => money.format(amount);
+const language = () => L[$('lang').value];
+const speechLocale = () => Object.hasOwn(L, $('speech-language').value) ? $('speech-language').value : $('lang').value;
+const confirmationWords = {
+  en: { confirm: 'confirm', repeat: 'confirm again', undo: 'confirm undo' },
+  hi: { confirm: 'पुष्टि करें', repeat: 'फिर पुष्टि करें', undo: 'हटाना पक्का करें' },
+  te: { confirm: 'నిర్ధారించండి', repeat: 'మళ్లీ నిర్ధారించండి', undo: 'తొలగింపును నిర్ధారించండి' }
+};
+const romanConfirmationWords = {
+  hi: { confirm: 'pushti karein', repeat: 'phir pushti karein', undo: 'hatana pakka karein' },
+  te: { confirm: 'nirdharinchandi', repeat: 'malli nirdharinchandi', undo: 'tolagimpunu nirdharinchandi' }
+};
+
+function confirmationCue(kind, text, readAloud = false) {
+  const appLocale = $('lang').value;
+  const micLocale = speechLocale();
+  if (appLocale === micLocale) return text;
+  const words = readAloud && appLocale === 'en' ? romanConfirmationWords[micLocale] : confirmationWords[micLocale];
+  return text.replace(confirmationWords[appLocale][kind], words[kind]);
+}
+const message = () => messages[$('lang').value];
+const control = () => controls[$('lang').value];
+const maintenance = {
+  en: {
+    greeting: 'Tap the mic to record a sale, repayment, or ask for a balance.', speak: 'Speak', review: 'Review entry',
+    edit: 'Correct entry', edited: 'Corrected', editing: 'Correcting a saved entry', saveEdit: 'Save correction', cancel: 'Cancel correction',
+    previous: 'Previous details',
+    stale: 'This entry changed in another tab. Open it again from transaction history.',
+    accountChanged: 'The linked account changed. Repeat the transaction and check the customer before saving.',
+    alias: 'Link another spelling', aliasName: 'Other spelling or script', link: 'Link names', linked: 'Names linked.',
+    unlink: 'Unlink', unlinked: 'Names unlinked.',
+    confirmUnlink: (alias, name) => 'Unlink “' + alias + '” from “' + name + '”? Their saved entries will have separate balances.',
+    invalid: 'Choose an existing customer and a different spelling with no existing links.',
+    confirm: (alias, name) => 'Link “' + alias + '” to “' + name + '”? They will share one balance, including existing entries.',
+    missing: name => 'No saved account found for ' + name + '. Check the spelling or link it to an existing customer.'
+  },
+  hi: {
+    greeting: 'उधार, भुगतान या बकाया जानने के लिए माइक दबाएँ।', speak: 'बोलें', review: 'एंट्री जाँचें',
+    edit: 'एंट्री सुधारें', edited: 'सुधारा गया', editing: 'सेव की गई एंट्री में सुधार', saveEdit: 'सुधार सेव करें', cancel: 'सुधार रद्द करें',
+    previous: 'पिछली जानकारी',
+    stale: 'यह एंट्री दूसरे टैब में बदल गई है। इसे इतिहास से फिर खोलें।',
+    accountChanged: 'जुड़ा हुआ खाता बदल गया है। लेन-देन फिर बोलें और ग्राहक जाँचें।',
+    alias: 'नाम की दूसरी वर्तनी जोड़ें', aliasName: 'दूसरी वर्तनी या लिपि', link: 'नाम जोड़ें', linked: 'नाम जुड़ गए।',
+    unlink: 'नाम अलग करें', unlinked: 'नाम अलग हो गए।',
+    confirmUnlink: (alias, name) => '“' + alias + '” को “' + name + '” से अलग करें? दोनों की एंट्री और बकाया अलग दिखेंगे।',
+    invalid: 'मौजूदा ग्राहक चुनें और एक अलग वर्तनी लिखें जिससे कोई नाम जुड़ा न हो।',
+    confirm: (alias, name) => '“' + alias + '” को “' + name + '” से जोड़ें? पुरानी एंट्री सहित दोनों का हिसाब एक होगा।',
+    missing: name => name + ' का खाता नहीं मिला। वर्तनी जाँचें या मौजूदा खाते से जोड़ें।'
+  },
+  te: {
+    greeting: 'అమ్మకం, చెల్లింపు లేదా బాకీ తెలుసుకోవడానికి మైక్ నొక్కండి.', speak: 'మాట్లాడండి', review: 'ఎంట్రీని పరిశీలించండి',
+    edit: 'ఎంట్రీని సరిచేయండి', edited: 'సరిచేశారు', editing: 'నమోదైన ఎంట్రీని సరిచేస్తున్నారు', saveEdit: 'సవరణను నమోదు చేయండి', cancel: 'సవరణను రద్దు చేయండి',
+    previous: 'మునుపటి వివరాలు',
+    stale: 'ఈ ఎంట్రీ మరో ట్యాబ్‌లో మారింది. చరిత్ర నుంచి మళ్లీ తెరవండి.',
+    accountChanged: 'జత చేసిన ఖాతా మారింది. లావాదేవీ మళ్లీ చెప్పి ఖాతాదారుని చూడండి.',
+    alias: 'మరో పేరును జత చేయండి', aliasName: 'మరో అక్షరక్రమం లేదా లిపి', link: 'పేర్లను జత చేయండి', linked: 'పేర్లు జత అయ్యాయి.',
+    unlink: 'పేరును వేరు చేయండి', unlinked: 'పేర్లు వేరు అయ్యాయి.',
+    confirmUnlink: (alias, name) => '“' + alias + '”ను “' + name + '” నుంచి వేరు చేయాలా? వాటి ఎంట్రీలు, బాకీలు విడిగా కనిపిస్తాయి.',
+    invalid: 'ఉన్న ఖాతాదారుని ఎంచుకుని, ఎవరితోనూ జత చేయని వేరే పేరును నమోదు చేయండి.',
+    confirm: (alias, name) => '“' + alias + '”ను “' + name + '”కు జత చేయాలా? పాత ఎంట్రీలు కూడా ఒకే ఖాతాలో కనిపిస్తాయి.',
+    missing: name => name + ' ఖాతా కనిపించలేదు. పేరు చూసుకోండి లేదా ఉన్న ఖాతాకు జత చేయండి.'
+  }
+};
+const ui = () => maintenance[$('lang').value];
+const counterText = {
+  en: {
+    edit: 'Edit proposal', apply: 'Review changes', finish: 'Review your changes before saving.',
+    balanceAfterSave: 'Balance after save', advanceAfterSave: 'Advance after save',
+    draftChanged: 'The customer’s account changed in another tab. Review the updated entry before saving.',
+    newRepaymentAccount: 'This name has no saved account. Choose an existing customer below, or save to create a new account.',
+    similarSaleAccount: 'Check this name. Choose a similar account below, or save to create a new account.',
+    chooseCustomer: 'Say “use customer” followed by the number or saved name.',
+    chooseBalance: 'Choose a customer to check their balance.',
+    balanceTable: 'Customer balances',
+    install: 'Install Voice Khata',
+    handsFreeStart: 'Start hands-free', handsFreeStop: 'Stop hands-free', handsFreeEnded: 'Hands-free session ended.',
+    handsFreeAudio: 'Could not play the reply. Tap the microphone to continue.',
+    handsFreeConfirm: 'Say confirm.',
+    historyFor: 'Transactions for', historyAll: 'Show all transactions', historyBalance: 'Current balance',
+    historyCsv: 'Download this account’s CSV',
+    historyMore: 'Show older transactions',
+    historyUndo: 'Open all transactions before undoing a saved entry.',
+    customerMissing: 'That customer is not on the list or in the ledger. Try again or edit the proposal.',
+    proposalMissing: 'Start a transaction before choosing a customer.',
+    repeatWarning: 'An identical entry was saved recently. If this is a separate transaction, tap Save another entry or say “confirm again”.',
+    saveAnother: 'Save another entry',
+    undoLast: 'Undo last entry', undoPrompt: entry => 'Undo ' + entry + '?',
+    undoConfirm: 'Remove entry', undoKeep: 'Keep entry', undoKept: 'Entry kept.',
+    spokenUndo: 'Say confirm undo or choose a button.',
+    transcript: 'Type or dictate a command', command: 'Command', submit: 'Run command',
+    editHeard: 'Edit heard command',
+    enter: 'Open practice ledger', leave: 'Return to shop ledger', banner: 'Practice ledger. Entries here are separate from your shop ledger.',
+    sample: 'Open the practice ledger above to try sample commands.',
+    reset: 'Reset practice ledger', confirmReset: 'Remove all entries from this practice ledger?',
+    amounts: 'More than one amount was heard. Say the transaction again with one amount, or enter it manually.',
+    specifyType: 'Say credit sale or repayment along with the customer and amount.',
+    conflictingFollowup: 'That sounds like another transaction. Say the customer, amount, and transaction type together.',
+    cancelQuestion: 'Cancel question', questionCancelled: 'Question cancelled.',
+    draftKept: 'Your draft is still open. Review it, correct it, or discard it.',
+    namedBalance: 'Say the customer’s name with the balance question.',
+    askType: (name, amount) => name + ' · ₹' + amount + '. Credit sale or repayment?',
+    offline: 'No internet connection. You can still type a command or enter a transaction. The microphone may need internet.'
+  },
+  hi: {
+    edit: 'प्रस्ताव सुधारें', apply: 'बदलाव जाँचें', finish: 'सेव करने से पहले बदलाव जाँचें।',
+    balanceAfterSave: 'सेव करने के बाद बकाया', advanceAfterSave: 'सेव करने के बाद अग्रिम',
+    draftChanged: 'दूसरे टैब में ग्राहक का खाता बदल गया। सेव करने से पहले नई जानकारी जाँचें।',
+    newRepaymentAccount: 'इस नाम का खाता नहीं मिला। नीचे मौजूदा ग्राहक चुनें या नया खाता बनाने के लिए सेव करें।',
+    similarSaleAccount: 'नाम जाँचें। नीचे मिलता-जुलता खाता चुनें या नया खाता बनाने के लिए सेव करें।',
+    chooseCustomer: '“खाता चुनें” बोलें, फिर सूची का नंबर या सेव किया हुआ नाम बोलें।',
+    chooseBalance: 'बकाया देखने के लिए ग्राहक चुनें।',
+    balanceTable: 'ग्राहकों का बकाया',
+    install: 'Voice Khata इंस्टॉल करें',
+    handsFreeStart: 'हैंड्स-फ़्री शुरू करें', handsFreeStop: 'हैंड्स-फ़्री बंद करें', handsFreeEnded: 'हैंड्स-फ़्री सत्र बंद है।',
+    handsFreeAudio: 'जवाब सुनाया नहीं जा सका। जारी रखने के लिए माइक दबाएँ।',
+    handsFreeConfirm: 'पुष्टि करें बोलें।',
+    historyFor: 'इस ग्राहक के लेन-देन', historyAll: 'सभी लेन-देन दिखाएँ', historyBalance: 'अभी बकाया',
+    historyCsv: 'इस खाते का CSV डाउनलोड करें',
+    historyMore: 'पुराने लेन-देन दिखाएँ',
+    historyUndo: 'सेव की गई एंट्री हटाने से पहले सभी लेन-देन खोलें।',
+    customerMissing: 'वह ग्राहक सूची में या खाते में नहीं मिला। फिर बोलें या प्रस्ताव सुधारें।',
+    proposalMissing: 'ग्राहक चुनने से पहले लेन-देन शुरू करें।',
+    repeatWarning: 'ऐसी ही एक एंट्री अभी सेव हुई है। अलग लेन-देन हो तो दूसरी एंट्री सेव करें या “फिर पुष्टि करें” बोलें।',
+    saveAnother: 'दूसरी एंट्री सेव करें',
+    undoLast: 'आखिरी एंट्री हटाएँ', undoPrompt: entry => 'यह एंट्री हटाएँ? ' + entry,
+    undoConfirm: 'एंट्री हटाएँ', undoKeep: 'एंट्री रखें', undoKept: 'एंट्री रखी गई।',
+    spokenUndo: 'हटाना पक्का करें बोलें या बटन चुनें।',
+    transcript: 'निर्देश लिखें या बोलकर लिखाएँ', command: 'निर्देश', submit: 'निर्देश चलाएँ',
+    editHeard: 'सुना गया निर्देश सुधारें',
+    enter: 'अभ्यास खाता खोलें', leave: 'दुकान के खाते में लौटें', banner: 'अभ्यास खाता। यहाँ की एंट्री दुकान के खाते से अलग हैं।',
+    sample: 'उदाहरण आज़माने के लिए ऊपर अभ्यास खाता खोलें।',
+    reset: 'अभ्यास खाता खाली करें', confirmReset: 'अभ्यास खाते की सभी एंट्री हटाएँ?',
+    amounts: 'एक से ज़्यादा राशियाँ सुनाई दीं। एक राशि के साथ फिर बोलें या हाथ से दर्ज करें।',
+    specifyType: 'ग्राहक और राशि के साथ उधार बिक्री या भुगतान बोलें।',
+    conflictingFollowup: 'यह दूसरा लेन-देन लगता है। ग्राहक, राशि और लेन-देन का प्रकार साथ में बोलें।',
+    cancelQuestion: 'सवाल रद्द करें', questionCancelled: 'सवाल रद्द कर दिया गया।',
+    draftKept: 'एंट्री अभी खुली है। इसे जाँचें, सुधारें या छोड़ दें।',
+    namedBalance: 'बकाया पूछते समय ग्राहक का नाम भी बोलें।',
+    askType: (name, amount) => name + ' · ₹' + amount + '। उधार बिक्री या भुगतान?',
+    offline: 'इंटरनेट कनेक्शन नहीं है। निर्देश लिखें या लेन-देन दर्ज करें। माइक को इंटरनेट की ज़रूरत हो सकती है।'
+  },
+  te: {
+    edit: 'ప్రతిపాదనను మార్చండి', apply: 'మార్పులు చూడండి', finish: 'నమోదు చేసే ముందు మార్పులు చూడండి.',
+    balanceAfterSave: 'నమోదు తర్వాత బాకీ', advanceAfterSave: 'నమోదు తర్వాత ముందస్తు చెల్లింపు',
+    draftChanged: 'మరో ట్యాబ్‌లో ఖాతాదారు ఖాతా మారింది. నమోదు చేసే ముందు కొత్త వివరాలు చూడండి.',
+    newRepaymentAccount: 'ఈ పేరుతో ఖాతా లేదు. కింద ఉన్న ఖాతాదారుని ఎంచుకోండి లేదా కొత్త ఖాతాగా నమోదు చేయండి.',
+    similarSaleAccount: 'పేరును సరిచూడండి. కింద దగ్గరగా ఉన్న పేరును ఎంచుకోండి లేదా కొత్త ఖాతాగా నమోదు చేయండి.',
+    chooseCustomer: '“ఖాతా ఎంచుకోండి” అని, తర్వాత జాబితా సంఖ్య లేదా నమోదైన పేరు చెప్పండి.',
+    chooseBalance: 'బాకీ చూడటానికి ఖాతాదారుని ఎంచుకోండి.',
+    balanceTable: 'ఖాతాదారుల బాకీలు',
+    install: 'Voice Khata ఇన్‌స్టాల్ చేయండి',
+    handsFreeStart: 'హ్యాండ్స్-ఫ్రీ ప్రారంభించండి', handsFreeStop: 'హ్యాండ్స్-ఫ్రీ ఆపండి', handsFreeEnded: 'హ్యాండ్స్-ఫ్రీ ముగిసింది.',
+    handsFreeAudio: 'జవాబును వినిపించలేకపోయాం. కొనసాగించడానికి మైక్‌ను నొక్కండి.',
+    handsFreeConfirm: 'నిర్ధారించండి అని చెప్పండి.',
+    historyFor: 'ఈ ఖాతాదారు లావాదేవీలు', historyAll: 'అన్ని లావాదేవీలు చూపండి', historyBalance: 'ఇప్పటి బాకీ',
+    historyCsv: 'ఈ ఖాతా CSV డౌన్‌లోడ్ చేయండి',
+    historyMore: 'పాత లావాదేవీలు చూపండి',
+    historyUndo: 'నమోదైన ఎంట్రీని తీసేయడానికి ముందు అన్ని లావాదేవీలను తెరవండి.',
+    customerMissing: 'ఆ ఖాతాదారు జాబితాలో లేదా ఖాతాపుస్తకంలో లేరు. మళ్లీ చెప్పండి లేదా ప్రతిపాదనను మార్చండి.',
+    proposalMissing: 'ఖాతాదారుని ఎంచుకునే ముందు లావాదేవీని ప్రారంభించండి.',
+    repeatWarning: 'ఇలాంటి ఎంట్రీ ఇంతకుముందే నమోదైంది. ఇది వేరే లావాదేవీ అయితే మరో ఎంట్రీ నమోదు చేయండి లేదా “మళ్లీ నిర్ధారించండి” అని చెప్పండి.',
+    saveAnother: 'మరో ఎంట్రీ నమోదు చేయండి',
+    undoLast: 'చివరి ఎంట్రీని తీసేయండి', undoPrompt: entry => 'ఈ ఎంట్రీని తీసేయాలా? ' + entry,
+    undoConfirm: 'ఎంట్రీని తొలగించండి', undoKeep: 'ఎంట్రీని ఉంచండి', undoKept: 'ఎంట్రీ అలాగే ఉంది.',
+    spokenUndo: 'తొలగింపును నిర్ధారించండి అని చెప్పండి లేదా బటన్ ఎంచుకోండి.',
+    transcript: 'ఆదేశాన్ని టైప్ చేయండి లేదా చెప్పి టైప్ చేయించండి', command: 'ఆదేశం', submit: 'ఆదేశాన్ని అమలు చేయండి',
+    editHeard: 'విన్న ఆదేశాన్ని మార్చండి',
+    enter: 'అభ్యాస ఖాతా తెరవండి', leave: 'దుకాణం ఖాతాకు తిరిగి వెళ్లండి', banner: 'అభ్యాస ఖాతా. ఈ ఎంట్రీలు మీ దుకాణం ఖాతాకు వేరు.',
+    sample: 'ఉదాహరణల కోసం పైన ఉన్న అభ్యాస ఖాతా తెరవండి.',
+    reset: 'అభ్యాస ఖాతా ఖాళీ చేయండి', confirmReset: 'అభ్యాస ఖాతాలోని అన్ని ఎంట్రీలను తొలగించాలా?',
+    amounts: 'ఒకటి కంటే ఎక్కువ మొత్తాలు వినిపించాయి. ఒకే మొత్తంతో మళ్లీ చెప్పండి లేదా మీరే నమోదు చేయండి.',
+    specifyType: 'ఖాతాదారు, మొత్తంతో పాటు అప్పు అమ్మకం లేదా చెల్లింపు అని చెప్పండి.',
+    conflictingFollowup: 'ఇది వేరే లావాదేవీలా ఉంది. ఖాతాదారు, మొత్తం, లావాదేవీ రకం కలిపి చెప్పండి.',
+    cancelQuestion: 'ప్రశ్నను రద్దు చేయండి', questionCancelled: 'ప్రశ్న రద్దయింది.',
+    draftKept: 'ఎంట్రీ ఇంకా తెరిచి ఉంది. దాన్ని చూసి, సరిచేయండి లేదా వదిలేయండి.',
+    namedBalance: 'బాకీ అడిగేటప్పుడు ఖాతాదారు పేరు కూడా చెప్పండి.',
+    askType: (name, amount) => name + ' · ₹' + amount + '. అప్పు అమ్మకమా లేదా చెల్లింపా?',
+    offline: 'ఇంటర్నెట్ కనెక్షన్ లేదు. ఆదేశాన్ని టైప్ చేయవచ్చు లేదా లావాదేవీ నమోదు చేయవచ్చు. మైక్‌కు ఇంటర్నెట్ అవసరం కావచ్చు.'
+  }
+};
+const counter = () => counterText[$('lang').value];
+let entries = [];
+let aliases = new Map();
+let pending = null;
+let undoReview = null;
+let balanceChoices = [];
+let receipt = null;
+let draft = null;
+let editingDraft = false;
+let editing = null;
+let historyAccount = null;
+const historyPageSize = 25;
+let historyLimit = historyPageSize;
+const confirmationVocabulary = [...Object.values(confirmationWords), ...Object.values(romanConfirmationWords)];
+const reviewCommands = new Set([...confirmationVocabulary.map(words => words.confirm), 'confirm entry', 'कन्फर्म', 'कंफर्म']);
+const repeatCommands = new Set(confirmationVocabulary.map(words => words.repeat));
+const confirmUndoCommands = new Set(confirmationVocabulary.map(words => words.undo));
+const discardDraftCommands = new Set(['discard', 'discard draft', 'इसे छोड़ दो', 'इज छोड़ दो', 'వదిలేయండి']);
+const keepUndoCommands = new Set(['keep entry', 'cancel undo', 'एंट्री रखें', 'ఎంట్రీని ఉంచండి']);
+const typeReplies = new Map([
+  ['credit', 'add'], ['credit sale', 'add'], ['उधार', 'add'], ['उधार बिक्री', 'add'],
+  ['అప్పు', 'add'], ['అప్పు అమ్మకం', 'add'],
+  ['repayment', 'pay'], ['payment', 'pay'], ['भुगतान', 'pay'], ['जमा', 'pay'], ['చెల్లింపు', 'pay'], ['జమ', 'pay']
+]);
+const choiceNumbers = [
+  ['1', 'one', '१', 'एक', '౧', 'ఒకటి'],
+  ['2', 'two', '२', 'दो', '౨', 'రెండు'],
+  ['3', 'three', '३', 'तीन', '౩', 'మూడు']
+];
+
+function drawReview() {
+  $('review').hidden = !draft;
+  $('review-form').hidden = !editingDraft;
+  $('review-save').disabled = editingDraft;
+  $('review-edit').hidden = editingDraft;
+  const repeated = !editingDraft && Boolean(draft?.repeat);
+  $('review-repeat').textContent = repeated ? confirmationCue('repeat', counter().repeatWarning) : '';
+  $('review-repeat').hidden = !repeated;
+  $('review-save').textContent = repeated ? counter().saveAnother : control().save;
+  const warning = $('review-account');
+  const unmatched = Boolean(draft?.unmatched);
+  const similar = Boolean(draft?.similarSale);
+  warning.hidden = !unmatched && !similar;
+  warning.textContent = unmatched ? counter().newRepaymentAccount : similar ? counter().similarSaleAccount : '';
+  const choices = $('review-customers');
+  choices.hidden = !draft?.choices.length || editingDraft;
+  choices.replaceChildren();
+  if (!choices.hidden) {
+    for (const [index, choice] of draft.choices.entries()) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = customerChoiceLabel(choice, index);
+      button.onclick = () => {
+        if (editingDraft || !draft?.choices.includes(choice)) return;
+        selectDraftCustomer(String(index + 1));
+        if (draft.account === choice.key && !draft.unmatched) $('review-save').focus();
+      };
+      choices.append(button);
+    }
+  }
+  const preview = $('review-balance');
+  preview.hidden = true;
+  preview.textContent = '';
+  if (!draft) return;
+  const kind = receiptLabels[$('lang').value][draft.type];
+  $('review-entry').textContent = draft.displayName + ' · ' + kind + ' · ₹' + format(draft.amount);
+  if (editingDraft || KhataCore.accountKey(draft.key, aliases) !== draft.account || !$('storage').hidden) return;
+  const paise = (draft.startingPaise ?? 0) + KhataCore.entryPaise(draft.type, draft.amount);
+  const label = paise < 0 ? counter().advanceAfterSave : counter().balanceAfterSave;
+  preview.textContent = label + ' ₹' + format(Math.abs(paise) / 100);
+  preview.hidden = false;
+}
+
+function takeDraft() {
+  const entry = draft;
+  draft = null;
+  editingDraft = false;
+  drawReview();
+  return entry;
+}
+
+function saveDraft() {
+  if (editingDraft) return say(counter().finish);
+  const entry = takeDraft();
+  if (entry) return recordEntry(entry.name, entry.key, entry.amount, entry.type, entry);
+}
+
+function drawReceipt() {
+  const card = $('receipt');
+  card.hidden = !receipt;
+  if (!receipt) return;
+  const labels = receiptLabels[$('lang').value];
+  card.dataset.type = receipt.type;
+  $('receipt-name').textContent = receipt.name;
+  $('receipt-kind').textContent = labels[receipt.type];
+  $('receipt-amount-label').textContent = labels.amount;
+  $('receipt-balance-label').textContent = receipt.balance < 0 ? advance().afterEntry : labels.balance;
+  $('receipt-amount').textContent = '₹' + format(receipt.amount);
+  $('receipt-balance').textContent = '₹' + format(Math.abs(receipt.balance));
+  const undo = $('receipt-undo');
+  undo.hidden = !receipt.undo;
+  undo.textContent = counter().undoLast;
+}
+
+function say(text, transaction = null, spokenText = text, { keepRecovery = false } = {}) {
+  $('local-reply-warning').hidden = true;
+  if (!keepRecovery) {
+    closeUndoReview();
+    $('edit-heard').hidden = true;
+    $('edit-heard').onclick = null;
+    balanceChoices = [];
+    $('balance-options').hidden = true;
+  }
+  if (handsFree) abortListening();
+  clearTimeout(readbackTimeout);
+  const reply = ++speechGeneration;
+  receipt = transaction;
+  drawReceipt();
+  $('msg').textContent = text;
+  $('cancel-question').hidden = !pending;
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(spokenText);
+  utterance.lang = language().v;
+  const failReadback = () => {
+    if (!handsFree || reply !== speechGeneration) return;
+    if (localSpeechOnly || storedLocalSpeech()) return showLocalReplyWarning();
+    offerDemo(counter().handsFreeAudio);
+  };
+  if (handsFree) {
+    utterance.rate = 1.15;
+    utterance.onend = () => {
+      if (!handsFree || reply !== speechGeneration) return;
+      clearTimeout(readbackTimeout);
+      setTimeout(() => {
+        if (handsFree && reply === speechGeneration && !document.hidden) listen();
+      }, 250);
+    };
+    utterance.onerror = failReadback;
+    readbackTimeout = setTimeout(failReadback, 30_000);
+  }
+  try {
+    if (localSpeechOnly || storedLocalSpeech()) {
+      const voice = localReplyVoice();
+      if (voice) utterance.voice = voice;
+      if (utterance.voice?.localService !== true) {
+        if (handsFree) showLocalReplyWarning();
+        return;
+      }
+      utterance.lang = voice.lang;
+    }
+    window.speechSynthesis.speak(utterance);
+  } catch {
+    failReadback();
+  }
+}
+
+function showCommandError(feedback, transcript, readback = feedback) {
+  say(feedback, null, readback);
+  if (!transcript) return;
+  const edit = $('edit-heard');
+  edit.hidden = false;
+  edit.onclick = () => {
+    setHandsFree(false);
+    abortListening();
+    ++speechGeneration;
+    window.speechSynthesis?.cancel();
+    edit.hidden = true;
+    edit.onclick = null;
+    $('transcript').open = true;
+    const input = $('transcript-input');
+    input.value = transcript;
+    input.focus();
+  };
+}
+
+function sayBalance(customer) {
+  const amount = format(Math.abs(customer.paise) / 100);
+  say(customer.paise < 0 ? advance().query(customer.name, amount) : language().bal(customer.name, amount));
+}
+
+function lookupBalance(name, transcript) {
+  if (!refreshLedger()) return say(message().unreadable);
+  const customers = KhataCore.customerBalances(entries, aliases);
+  const account = customers.get(KhataCore.accountKey(name, aliases));
+  return account ? sayBalance(account) : offerBalanceChoices(name, customers, transcript);
+}
+
+function differsByOneNameEdit(left, right) {
+  const [shorter, longer] = left.length <= right.length ? [left, right] : [right, left];
+  if (shorter.length < 4 || longer.length - shorter.length > 1 || shorter === longer) return false;
+  let index = 0;
+  while (index < shorter.length && shorter[index] === longer[index]) index++;
+  const substitution = shorter.length === longer.length ? 1 : 0;
+  return shorter.slice(index + substitution) === longer.slice(index + 1);
+}
+
+function customerChoices(name, customers) {
+  const heard = KhataCore.key(name);
+  const prefix = KhataCore.key(name.split(/\s+/)[0]);
+  const recent = [...new Set(entries.map(entry => KhataCore.accountKey(entry.key, aliases)).reverse())];
+  const choices = recent.map(key => ({
+    key, name: customers.get(key).name,
+    score: differsByOneNameEdit(heard, key) ? 2 : Number(prefix.length > 1 && key.startsWith(prefix))
+  }));
+  return choices.sort((a, b) => b.score - a.score).slice(0, 3);
+}
+
+const customerChoiceLabel = (choice, index) => (index + 1) + '. ' + choice.name;
+
+function offerBalanceChoices(name, customers, transcript) {
+  const choices = customerChoices(name, customers);
+  const feedback = ui().missing(name);
+  const names = choices.map(customerChoiceLabel);
+  showCommandError(feedback, transcript, choices.length
+    ? [feedback, names.join('. ') + '.', counter().chooseCustomer].join(' ')
+    : feedback);
+  balanceChoices = choices;
+  if (!choices.length) return;
+  const buttons = $('balance-choice-buttons');
+  buttons.replaceChildren();
+  for (const [index, choice] of choices.entries()) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = names[index];
+    button.onclick = () => {
+      if (balanceChoices.includes(choice)) selectBalanceCustomer(choice.key);
+    };
+    buttons.append(button);
+  }
+  $('balance-options').hidden = false;
+}
+
+function selectBalanceCustomer(key) {
+  if (!refreshLedger()) return say(message().unreadable);
+  const customer = KhataCore.customerBalances(entries, aliases).get(key);
+  if (!customer) return say(counter().customerMissing, null, undefined, { keepRecovery: true });
+  sayBalance(customer);
+}
+
+function validDetails(item) {
+  return Boolean(item && typeof item.name === 'string' &&
+    (item.type === 'add' || item.type === 'pay') && typeof item.amount === 'number' &&
+    item.amount >= 0 && Number.isSafeInteger(Math.round(item.amount * 100)));
+}
+
+function validEntry(item) {
+  return Boolean(validDetails(item) && typeof item.key === 'string' && KhataCore.key(item.key) &&
+    (item.previous === undefined || validDetails(item.previous)) &&
+    Number.isFinite(item.ts) && Number.isFinite(new Date(item.ts).getTime()));
+}
+
+function readAliases(links) {
+  if (!Array.isArray(links)) throw Error('Invalid aliases');
+  const result = new Map();
+  for (const link of links) {
+    if (!link || typeof link.alias !== 'string' || typeof link.name !== 'string' ||
+      typeof link.key !== 'string' || !link.key || KhataCore.key(link.name) !== link.key) throw Error('Invalid alias');
+    const aliasKey = KhataCore.key(link.alias);
+    if (!aliasKey || aliasKey === link.key || result.has(aliasKey)) throw Error('Duplicate or circular alias');
+    result.set(aliasKey, { alias: link.alias, name: link.name, key: link.key });
+  }
+  for (const link of result.values()) {
+    if (result.has(link.key)) throw Error('Alias chains are invalid');
+  }
+  return result;
+}
+
+const snapshot = (items, links) => ({ version: 2, entries: items, aliases: Array.from(links.values()) });
+const emptyLedger = () => ({ items: [], links: new Map() });
+const accountName = (key, fallback, links = aliases) => links.get(KhataCore.key(key))?.name ?? fallback;
+let dayRollover;
+
+function drawToday(now = new Date()) {
+  const totals = KhataCore.todayTotal(entries, now);
+  const display = $('today');
+  const summary = language().tot(format(totals.given), format(totals.received));
+  if (display.textContent === summary) return;
+  if (display.textContent && $('msg').textContent === display.textContent) $('msg').textContent = summary;
+  display.textContent = summary;
+}
+
+function scheduleDayRollover() {
+  const now = new Date();
+  drawToday(now);
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  window.clearTimeout(dayRollover);
+  dayRollover = window.setTimeout(scheduleDayRollover, midnight - now);
+}
+
+function readLedger() {
+  const saved = localStorage.getItem(ledgerKey);
+  if (saved === null) return emptyLedger();
+  const data = JSON.parse(saved);
+  if (data?.version === 2) {
+    if (!Array.isArray(data.entries) || !data.entries.every(validEntry)) throw Error('Invalid ledger entries');
+    return { items: data.entries, links: readAliases(data.aliases) };
+  }
+  if (Array.isArray(data) && data.every(validEntry)) return { items: data, links: new Map() };
+  throw Error('Unrecognized ledger data');
+}
+
+function draw() {
+  const list = $('list');
+  list.replaceChildren();
+  const customers = KhataCore.customerBalances(entries, aliases);
+  for (const [key, customer] of customers) {
+    const row = list.insertRow();
+    const showHistory = document.createElement('button');
+    showHistory.type = 'button';
+    showHistory.className = 'customer-history';
+    showHistory.textContent = customer.name;
+    showHistory.setAttribute('aria-label', counter().historyFor + ' · ' + customer.name);
+    showHistory.onclick = () => {
+      historyAccount = key;
+      historyLimit = historyPageSize;
+      $('history').open = true;
+      drawHistory(customers);
+      $('history-customer').focus();
+    };
+    row.insertCell().append(showHistory);
+    const label = customer.paise < 0 ? advance().short + ' ' : '';
+    row.insertCell().textContent = label + '₹' + format(Math.abs(customer.paise) / 100);
+  }
+  if (!customers.size) list.insertRow().insertCell().textContent = message().empty;
+  drawToday();
+  $('storage').textContent = message().unreadable;
+  const names = $('customers');
+  names.replaceChildren();
+  for (const customer of customers.values()) {
+    const option = document.createElement('option');
+    option.value = customer.name;
+    names.append(option);
+  }
+  const aliasList = $('alias-list');
+  aliasList.replaceChildren();
+  for (const [key, link] of aliases) {
+    const item = document.createElement('li');
+    const pair = link.alias + ' → ' + link.name;
+    item.textContent = pair + ' ';
+    const unlink = document.createElement('button');
+    unlink.textContent = ui().unlink;
+    unlink.setAttribute('aria-label', ui().unlink + ' · ' + pair);
+    unlink.onclick = () => unlinkAlias(key, link);
+    item.append(unlink);
+    aliasList.append(item);
+  }
+  drawHistory(customers);
+}
+
+function drawHistory(customers = KhataCore.customerBalances(entries, aliases)) {
+  const customer = customers.get(historyAccount);
+  if (historyAccount && !customer) {
+    historyAccount = null;
+    historyLimit = historyPageSize;
+  }
+  $('history-customer').hidden = !customer;
+  $('history-customer').textContent = customer ? counter().historyFor + ' · ' + customer.name : '';
+  $('history-balance').hidden = !customer;
+  if (customer) {
+    const balanceLabel = customer.paise < 0 ? advance().short : counter().historyBalance;
+    $('history-balance').textContent = balanceLabel + ' ₹' + format(Math.abs(customer.paise) / 100);
+  }
+  $('history-all').hidden = !customer;
+  $('history-csv').hidden = !customer || practiceMode;
+  $('undo-last').hidden = !entries.length || Boolean(customer);
+  const history = $('history-list');
+  history.replaceChildren();
+  const date = new Intl.DateTimeFormat(language().v, { dateStyle: 'medium', timeStyle: 'short' });
+  const labels = receiptLabels[$('lang').value];
+  let hasOlder = false;
+  for (let index = entries.length - 1; index >= 0; index--) {
+    const entry = entries[index];
+    if (historyAccount && KhataCore.accountKey(entry.key, aliases) !== historyAccount) continue;
+    if (history.children.length >= historyLimit) {
+      hasOlder = true;
+      break;
+    }
+    const item = document.createElement('li');
+    const description = document.createElement('span');
+    description.textContent = date.format(entry.ts) + ' · ' + entry.name + ' · ' + labels[entry.type] + ' · ₹' + format(entry.amount);
+    if (entry.editedAt) description.textContent += ' · ' + ui().edited;
+    item.append(description);
+    if (entry.previous) {
+      const previous = document.createElement('small');
+      previous.textContent = ' · ' + ui().previous + ' · ' + entry.previous.name + ' · ' +
+        labels[entry.previous.type] + ' · ₹' + format(entry.previous.amount);
+      item.append(previous);
+    }
+    const edit = document.createElement('button');
+    edit.textContent = ui().edit;
+    edit.setAttribute('aria-label', ui().edit + ' · ' + description.textContent);
+    edit.onclick = () => openCorrection(entry, index);
+    item.append(edit);
+    history.append(item);
+  }
+  $('history-more').hidden = !hasOlder;
+  if (!entries.length) {
+    const item = document.createElement('li');
+    item.textContent = message().empty;
+    history.append(item);
+  }
+}
+
+$('history-all').onclick = () => {
+  historyAccount = null;
+  historyLimit = historyPageSize;
+  drawHistory();
+  $('history-label').focus();
+};
+
+$('history-more').onclick = () => {
+  const previousLimit = historyLimit;
+  historyLimit += historyPageSize;
+  drawHistory();
+  const nextRow = $('history-list').children[previousLimit];
+  if (nextRow) {
+    nextRow.tabIndex = -1;
+    nextRow.focus();
+  }
+};
+
+function refreshLedger() {
+  let readable = true;
+  try {
+    const saved = readLedger();
+    entries = saved.items;
+    aliases = saved.links;
+    $('storage').hidden = true;
+  } catch {
+    $('storage').hidden = false;
+    readable = false;
+  }
+  draw();
+  drawReview();
+  return readable;
+}
+
+async function updateLedger(change, { reset = false } = {}) {
+  const update = () => {
+    const { items, links } = reset ? emptyLedger() : readLedger();
+    const originalCount = items.length;
+    const result = change(items, links);
+    if (result === false) return { result };
+    if (items.length >= originalCount && !KhataCore.ledgerAmountsFit(items)) return { amountLimit: true };
+    localStorage.setItem(ledgerKey, JSON.stringify(snapshot(items, links)));
+    entries = items;
+    aliases = links;
+    return { result };
+  };
+  let committed;
+  try {
+    committed = navigator.locks ? await navigator.locks.request(ledgerLock, update) : update();
+  } catch {
+    say(message().saveFailed);
+    return null;
+  }
+  if (committed?.amountLimit) {
+    say(message().amountLimit);
+    return null;
+  }
+  $('storage').hidden = true;
+  draw();
+  drawReview();
+  return committed;
+}
+
+async function handle(text, { review = false, fromMic = false, sample = false } = {}) {
+  $('heard').textContent = '“' + text + '”';
+  const l = language();
+  const command = text.trim().toLowerCase().replace(/[.।!]$/, '');
+  if (undoReview) {
+    if (confirmUndoCommands.has(command)) return confirmUndoReview();
+    if (keepUndoCommands.has(command)) return say(counter().undoKept);
+    if (reviewCommands.has(command)) {
+      const instruction = counter().spokenUndo;
+      return say(confirmationCue('undo', instruction), null, confirmationCue('undo', instruction, true), { keepRecovery: true });
+    }
+    closeUndoReview();
+  }
+  const selection = review && command.match(/^(?:use customer|खाता चुनें|ఖాతా ఎంచుకోండి)(?:\s+(.*))?$/u);
+  if (selection) {
+    const value = selection[1] ?? '';
+    if (!balanceChoices.length) return selectDraftCustomer(value);
+    const index = choiceNumbers.findIndex(words => words.includes(value));
+    const choice = index >= 0 ? balanceChoices[index] : balanceChoices.find(item =>
+      KhataCore.key(item.name) === KhataCore.key(value));
+    return selectBalanceCustomer(choice?.key);
+  }
+  if (draft && review) {
+    if (discardDraftCommands.has(command)) {
+      takeDraft();
+      return say(control().discarded);
+    }
+    if (reviewCommands.has(command)) {
+      if (!draft.repeat || editingDraft) return saveDraft();
+      const instruction = counter().repeatWarning;
+      return say(confirmationCue('repeat', instruction), null, confirmationCue('repeat', instruction, true));
+    }
+    if (draft.repeat && repeatCommands.has(command)) return saveDraft();
+  }
+  if (draft && review) {
+    const amount = KhataCore.revisedAmount(text);
+    if (amount !== undefined) {
+      if (editingDraft) return say(counter().finish);
+      if (amount === null) return say(message().invalid);
+      return proposeEntry(draft.name, draft.key, amount, draft.type);
+    }
+  }
+  const hadQuestion = Boolean(pending);
+  const expectingAmount = Boolean(pending?.name && pending.amount === null);
+  const p = KhataCore.parse(text, {
+    expectingAmount,
+    expectingName: Boolean(pending?.intent && !pending.name)
+  });
+  if (p.intent === 'blocked') {
+    if (draft) return showCommandError(counter().draftKept, fromMic ? text : null);
+    pending = null;
+    return say(control().blocked);
+  }
+  if (p.multipleAmounts) {
+    if (draft) return showCommandError(counter().draftKept, fromMic ? text : null);
+    pending = null;
+    return say(counter().amounts);
+  }
+  if (practiceMode && sample && sampleCustomerKeys.has(KhataCore.key(p.name))) {
+    if (!refreshLedger()) return say(message().unreadable);
+    const customers = KhataCore.customerBalances(entries, aliases);
+    if (!customers.has(KhataCore.accountKey(p.name, aliases))) {
+      const existing = new Set([...sampleCustomerKeys].map(key => KhataCore.accountKey(key, aliases))
+        .filter(key => customers.has(key)));
+      if (existing.size === 1) p.name = customers.get(existing.values().next().value).name;
+      if (existing.size > 1 && (p.intent === 'add' || p.intent === 'pay')) review = true;
+    }
+  }
+  if (p.intent === 'total') {
+    return say(refreshLedger() ? $('today').textContent : message().unreadable);
+  }
+  if (p.intent === 'balance' && p.name) return lookupBalance(p.name, fromMic ? text : null);
+  if (p.intent === 'balance' && (draft || pending)) return say(counter().namedBalance);
+  if (draft && p.intent !== 'undo' && (editingDraft || !p.explicitIntent ||
+    (p.intent !== 'add' && p.intent !== 'pay') || !p.name || p.amount === null)) {
+    return showCommandError(counter().draftKept, fromMic ? text : null);
+  }
+  if (expectingAmount && p.intent === 'unknown') {
+    return say(receiptLabels[$('lang').value].ask(pending.name));
+  }
+  const chosenType = review && pending?.intent === null && typeReplies.get(command);
+  if (chosenType) {
+    if (!refreshLedger()) return say(message().unreadable);
+    const account = KhataCore.accountKey(pending.name, aliases);
+    if (account !== pending.account || !KhataCore.customerBalances(entries, aliases).has(account)) {
+      pending = null;
+      return say(ui().accountChanged);
+    }
+    p.intent = chosenType;
+    p.name = pending.name;
+    p.amount = pending.amount;
+  } else if (pending?.intent && !p.explicitIntent) {
+    const differentCustomer = pending.name && p.name &&
+      KhataCore.accountKey(pending.name, aliases) !== KhataCore.accountKey(p.name, aliases);
+    const differentAmount = pending.amount !== null && p.amount !== null &&
+      KhataCore.entryPaise('add', pending.amount) !== KhataCore.entryPaise('add', p.amount);
+    if (differentCustomer || differentAmount || (pending.amount !== null && p.invalidAmount)) {
+      pending = null;
+      return say(counter().conflictingFollowup);
+    }
+    p.intent = pending.intent;
+    p.name = pending.name || p.name;
+    p.amount = pending.amount ?? p.amount;
+  } else if (review && p.intent === 'add' && !p.explicitIntent) {
+    pending = null;
+    if (p.invalidAmount) return say(message().invalid);
+    if (!p.name || p.amount === null) return say(counter().specifyType);
+    if (!refreshLedger()) return say(message().unreadable);
+    const account = KhataCore.accountKey(p.name, aliases);
+    const customer = KhataCore.customerBalances(entries, aliases).get(account);
+    if (!customer) return say(counter().specifyType);
+    pending = { intent: null, account, name: customer.name, amount: p.amount };
+    return say(counter().askType(customer.name, format(p.amount)));
+  }
+  pending = null;
+
+  if (p.intent === 'undo') {
+    if (draft) {
+      takeDraft();
+      return say(control().discarded);
+    }
+    if (hadQuestion) return say(counter().questionCancelled);
+    if (historyAccount && $('history').open) return say(counter().historyUndo);
+    return review ? openUndoReview() : undoLatest();
+  }
+  if (p.intent === 'unknown') return showCommandError(l.unk, fromMic ? text : null);
+
+  const key = KhataCore.key(p.name);
+  if (!key) {
+    pending = p;
+    return say(l.askn);
+  }
+  if (p.intent === 'balance') return lookupBalance(p.name, fromMic ? text : null);
+  if (p.amount === null) {
+    pending = p;
+    return say(p.invalidAmount ? message().invalid : receiptLabels[$('lang').value].ask(p.name));
+  }
+
+  if (review) {
+    if (fromMic && !hadQuestion && !draft && p.explicitIntent && KhataCore.canSaveImmediately(text, p.name, p.intent)) {
+      return recordEntry(p.name, key, p.amount, p.intent, null, { automatic: true });
+    }
+    return proposeEntry(p.name, key, p.amount, p.intent);
+  }
+  takeDraft();
+  await recordEntry(p.name, key, p.amount, p.intent);
+}
+
+async function undoLatest(expected) {
+  const committed = await updateLedger((next, links) => {
+    if (expected && !matchesUndoTarget(next, links, expected)) return false;
+    return next.pop();
+  });
+  if (committed?.result === false) {
+    refreshLedger();
+    return say(ui().stale);
+  }
+  if (committed) say(committed.result ? language().und : language().none);
+}
+
+function matchesUndoTarget(items, links, expected) {
+  const latest = items.at(-1);
+  return latest && items.length === expected.count && JSON.stringify(latest) === expected.entry &&
+    KhataCore.accountKey(latest.key, links) === expected.account;
+}
+
+function undoTarget(items = entries, links = aliases) {
+  const entry = items.at(-1);
+  if (!entry) return null;
+  const type = receiptLabels[$('lang').value][entry.type];
+  return {
+    count: items.length,
+    entry: JSON.stringify(entry),
+    account: KhataCore.accountKey(entry.key, links),
+    description: accountName(entry.key, entry.name, links) + ' · ' + type + ' · ₹' + format(entry.amount)
+  };
+}
+
+function closeUndoReview() {
+  undoReview = null;
+  $('undo-review').hidden = true;
+}
+
+function openUndoReview(expected) {
+  if (!refreshLedger()) return say(message().unreadable);
+  if (expected && !matchesUndoTarget(entries, aliases, expected)) return say(ui().stale);
+  const target = undoTarget();
+  if (!target) return say(language().none);
+  const labels = counter();
+  const prompt = labels.undoPrompt(target.description);
+  say(confirmationCue('undo', labels.spokenUndo), null, prompt + ' ' + confirmationCue('undo', labels.spokenUndo, true));
+  undoReview = target;
+  $('undo-description').textContent = prompt;
+  $('undo-review').hidden = false;
+}
+
+function confirmUndoReview() {
+  if (!undoReview) return;
+  const target = undoReview;
+  closeUndoReview();
+  return undoLatest(target);
+}
+
+$('undo-confirm').onclick = confirmUndoReview;
+$('receipt-undo').onclick = () => {
+  if (receipt?.undo) openUndoReview(receipt.undo);
+};
+$('undo-keep').onclick = () => {
+  if (undoReview) say(counter().undoKept);
+};
+
+$('undo-last').onclick = async () => {
+  const button = $('undo-last');
+  if (historyAccount || button.disabled || !refreshLedger()) return;
+  const expected = undoTarget();
+  if (!expected || !window.confirm(counter().undoPrompt(expected.description))) return;
+  pending = null;
+  button.disabled = true;
+  try {
+    await undoLatest(expected);
+  } finally {
+    button.disabled = false;
+  }
+};
+
+$('cancel-question').onclick = () => {
+  if (!pending) return;
+  pending = null;
+  say(counter().questionCancelled);
+};
+
+function proposeEntry(name, key, amount, type, notice = '') {
+  if (!refreshLedger()) return say(message().unreadable);
+  editingDraft = false;
+  const account = KhataCore.accountKey(key, aliases);
+  const customers = KhataCore.customerBalances(entries, aliases);
+  const customer = customers.get(account);
+  const unmatched = type === 'pay' && entries.length > 0 && !customer;
+  const choices = customer ? [] : customerChoices(name, customers);
+  const similarSales = type === 'add' ? choices.filter(choice => choice.score === 2) : [];
+  const displayName = customer?.name ?? accountName(key, name);
+  draft = {
+    name, displayName, key, account, amount, type, choices: unmatched ? choices : similarSales,
+    unmatched, similarSale: similarSales.length > 0,
+    startingPaise: customer?.paise ?? null
+  };
+  draft.repeat = KhataCore.recentRepeat(entries, aliases, draft);
+  drawReview();
+  const kind = receiptLabels[$('lang').value][type];
+  const details = handsFree
+    ? displayName + ', ' + kind + ' ₹' + format(amount)
+    : $('review-entry').textContent.replaceAll(' · ', '. ');
+  const balance = $('review-balance').textContent;
+  const instruction = draft.repeat ? counter().repeatWarning : control().review;
+  const spokenInstruction = handsFree && !draft.repeat ? counter().handsFreeConfirm : instruction;
+  const reviewKind = draft.repeat ? 'repeat' : 'confirm';
+  const suggested = draft.choices.length
+    ? draft.choices.map(customerChoiceLabel).join('. ') + '. ' + counter().chooseCustomer : '';
+  const review = [balance && balance + '.', $('review-account').textContent, suggested,
+    confirmationCue(reviewKind, spokenInstruction, true)]
+    .filter(Boolean).join(' ');
+  say(notice || (draft.repeat ? '' : confirmationCue(reviewKind, instruction)), null, [notice, details + '.', review].filter(Boolean).join(' '));
+}
+
+function selectDraftCustomer(text) {
+  if (!draft) return say(counter().proposalMissing);
+  if (editingDraft) return say(counter().finish);
+  if (!refreshLedger()) return say(message().unreadable);
+  const index = choiceNumbers.findIndex(words => words.includes(text));
+  const key = index >= 0 ? draft.choices[index]?.key : KhataCore.accountKey(text, aliases);
+  const customer = KhataCore.customerBalances(entries, aliases).get(key);
+  if (!customer) return say(counter().customerMissing);
+  return proposeEntry(customer.name, key, draft.amount, draft.type);
+}
+
+async function recordEntry(name, key, amount, type, reviewed, { automatic = false } = {}) {
+  let reviewAgain;
+  const committed = await updateLedger((next, links) => {
+    const now = Date.now();
+    const account = KhataCore.accountKey(key, links);
+    if (automatic) {
+      const customers = KhataCore.customerBalances(next, links);
+      const customer = customers.get(account);
+      const repeat = KhataCore.recentRepeat(next, links, { account, amount, type }, now);
+      const repaymentNeedsReview = type === 'pay' &&
+        (!customer || KhataCore.entryPaise('add', amount) > customer.paise);
+      const newSaleNeedsReview = type === 'add' && !customer &&
+        (!KhataCore.isSimpleSpokenName(name) ||
+          [...customers.keys()].some(savedKey => differsByOneNameEdit(key, savedKey)));
+      if (repeat || repaymentNeedsReview || newSaleNeedsReview) {
+        reviewAgain = 'automatic';
+        return false;
+      }
+    }
+    if (reviewed) {
+      if (account !== reviewed.account) return false;
+      const repeat = KhataCore.recentRepeat(next, links, reviewed, now);
+      const customer = KhataCore.customerBalances(next, links).get(account);
+      const unmatched = type === 'pay' && next.length > 0 && !customer;
+      const detailsChanged = (customer?.paise ?? null) !== reviewed.startingPaise ||
+        (customer?.name ?? accountName(key, name, links)) !== reviewed.displayName ||
+        unmatched !== reviewed.unmatched;
+      if (detailsChanged || (repeat && repeat !== reviewed.repeat)) {
+        reviewAgain = detailsChanged ? 'updated' : 'repeat';
+        return false;
+      }
+    }
+    next.push({ name, key, amount, type, ts: now });
+    const customer = KhataCore.customerBalances(next, links).get(account);
+    return { name: customer.name, balance: customer.paise / 100, undo: undoTarget(next, links) };
+  });
+  if (committed?.result === false) {
+    if (reviewAgain) {
+      if (!draft) proposeEntry(name, key, amount, type, reviewAgain === 'updated' ? counter().draftChanged : '');
+      return false;
+    }
+    refreshLedger();
+    say(ui().accountChanged);
+  }
+  return showSaved(committed, type, amount);
+}
+
+function showSaved(committed, type, amount) {
+  if (!committed?.result) return false;
+  const { name, balance, undo } = committed.result;
+  const saved = balance < 0
+    ? name + ' · ' + receiptLabels[$('lang').value][type] + ' ₹' + format(amount) + '. ' + advance().afterEntry + ' ₹' + format(-balance) + '.'
+    : language().rec(name, format(amount), type, format(balance));
+  say(saved, { name, type, amount, balance, undo });
+  return true;
+}
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const mic = $('mic');
+const cancelMic = $('mic-cancel');
+const handsFreeButton = $('hands-free');
+let activeRecognition;
+let listeningTimeout;
+let readbackTimeout;
+let handsFree = false;
+let speechGeneration = 0;
+const voiceAvailable = Boolean(SR && window.isSecureContext);
+const handsFreeAvailable = voiceAvailable && Boolean(window.speechSynthesis && window.SpeechSynthesisUtterance);
+const supportsLocalSpeech = voiceAvailable && 'processLocally' in SR.prototype &&
+  typeof SR.available === 'function' && typeof SR.install === 'function';
+let localSpeechOnly = false;
+let localSpeechState = 'unavailable';
+let localSpeechRequest = 0;
+const localSpeechText = () => localSpeechLabels[$('lang').value];
+const speechPackOptions = () => ({ langs: [L[speechLocale()].v], processLocally: true });
+const canSetUpSpeech = new Set(['downloadable', 'downloading', 'failed']);
+const stopCommands = new Set(['stop hands-free', 'stop hands free', 'stop listening', 'माइक बंद करें', 'మైక్ ఆపండి']);
+handsFreeButton.hidden = !handsFreeAvailable;
+$('warn').hidden = voiceAvailable;
+const fallback = $('demo-fallback');
+fallback.open = !voiceAvailable;
+$('manual').open = !voiceAvailable;
+$('transcript').open = !voiceAvailable;
+
+function drawLocalSpeech() {
+  const labels = localSpeechText();
+  $('local-speech').hidden = !supportsLocalSpeech && !localSpeechOnly;
+  $('local-speech-enabled').checked = localSpeechOnly;
+  $('local-speech-label').textContent = labels.label;
+  $('local-speech-mode').textContent = labels.mode;
+  $('local-speech-status').textContent = localSpeechOnly
+    ? labels[localSpeechState] + ' · ' + languageNames[speechLocale()] : '';
+  $('local-speech-install').textContent = labels.install;
+  $('local-speech-install').hidden = !localSpeechOnly || !canSetUpSpeech.has(localSpeechState);
+  $('local-speech-install').disabled = navigator.onLine === false;
+}
+
+async function updateSpeechPack(setUp = false) {
+  const request = ++localSpeechRequest;
+  if (!localSpeechOnly || !supportsLocalSpeech) {
+    localSpeechState = 'unavailable';
+    drawLocalSpeech();
+    return;
+  }
+  const options = speechPackOptions();
+  localReplyVoice();
+  localSpeechState = setUp ? 'installing' : 'checking';
+  drawLocalSpeech();
+  let status = 'failed';
+  try {
+    if (!setUp || await SR.install(options)) status = await SR.available(options);
+  } catch {
+    // The browser may block pack access or fail to download it.
+  }
+  if (request !== localSpeechRequest) return;
+  localSpeechState = ['unavailable', 'downloadable', 'downloading', 'available'].includes(status) ? status : 'failed';
+  drawLocalSpeech();
+}
+
+function stopVoiceForChange() {
+  setHandsFree(false);
+  abortListening();
+  ++speechGeneration;
+  window.speechSynthesis?.cancel();
+  $('local-reply-warning').hidden = true;
+}
+
+function enforceLocalSpeech() {
+  if (localSpeechOnly) return;
+  stopVoiceForChange();
+  localSpeechOnly = true;
+  $('local-speech').open = true;
+  return updateSpeechPack();
+}
+
+function storedLocalSpeech() {
+  try {
+    return localStorage.getItem(localSpeechKey) === 'on';
+  } catch {
+    return false;
+  }
+}
+
+function localReplyVoice() {
+  const locale = language().v.toLowerCase();
+  const base = locale.split('-')[0];
+  const voices = (window.speechSynthesis?.getVoices?.() ?? []).filter(voice => voice.localService === true);
+  return voices.find(voice => voice.lang.toLowerCase() === locale) ??
+    voices.find(voice => voice.lang.toLowerCase().split('-')[0] === base);
+}
+
+function showLocalReplyWarning() {
+  setHandsFree(false);
+  $('local-reply-warning').hidden = false;
+}
+
+window.speechSynthesis?.addEventListener?.('voiceschanged', () => {
+  const warning = $('local-reply-warning');
+  if (!warning.hidden && localReplyVoice()) warning.hidden = true;
+});
+
+$('local-speech-enabled').onchange = () => {
+  stopVoiceForChange();
+  localSpeechOnly = $('local-speech-enabled').checked;
+  try {
+    localStorage.setItem(localSpeechKey, localSpeechOnly ? 'on' : 'off');
+  } catch {
+    // The current tab can still use the selected mode.
+  }
+  return updateSpeechPack();
+};
+$('local-speech-install').onclick = () => {
+  if (localSpeechOnly && canSetUpSpeech.has(localSpeechState) && navigator.onLine !== false) return updateSpeechPack(true);
+};
+
+function offerDemo(text) {
+  setHandsFree(false);
+  fallback.open = true;
+  $('transcript').open = true;
+  $('manual').open = true;
+  // A microphone failure supplies no new transcript to replace the last one.
+  say(text, null, undefined, { keepRecovery: true });
+}
+function finishListening(recognition) {
+  if (recognition !== activeRecognition) return false;
+  activeRecognition = null;
+  clearTimeout(listeningTimeout);
+  mic.classList.remove('on');
+  mic.disabled = false;
+  if (document.activeElement === cancelMic) mic.focus();
+  cancelMic.hidden = true;
+  return true;
+}
+function abortListening() {
+  if (!activeRecognition) return;
+  const recognition = activeRecognition;
+  finishListening(recognition);
+  recognition.abort();
+}
+function cancelListening() {
+  abortListening();
+  offerDemo(control().listeningStopped);
+}
+cancelMic.onclick = cancelListening;
+function setHandsFree(enabled) {
+  handsFree = enabled;
+  if (!enabled) clearTimeout(readbackTimeout);
+  handsFreeButton.textContent = enabled ? counter().handsFreeStop : counter().handsFreeStart;
+}
+handsFreeButton.onclick = () => {
+  if (!handsFreeAvailable) return;
+  if (handsFree) {
+    setHandsFree(false);
+    abortListening();
+    return say(counter().handsFreeEnded);
+  }
+  if ((localSpeechOnly || storedLocalSpeech()) && !localReplyVoice()) return showLocalReplyWarning();
+  $('local-reply-warning').hidden = true;
+  setHandsFree(true);
+  listen();
+};
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return scheduleDayRollover();
+  if (!handsFree) return;
+  setHandsFree(false);
+  abortListening();
+  ++speechGeneration;
+  window.speechSynthesis.cancel();
+});
+mic.onclick = listen;
+function listen() {
+  if (!voiceAvailable) return offerDemo($('warn').textContent);
+  if (!localSpeechOnly && storedLocalSpeech()) enforceLocalSpeech();
+  if (activeRecognition) return;
+  const local = localSpeechOnly;
+  if (local && (!supportsLocalSpeech || localSpeechState !== 'available')) {
+    $('local-speech').open = true;
+    return offerDemo(localSpeechText()[localSpeechState]);
+  }
+  let recognition;
+  try {
+    recognition = new SR();
+    recognition.lang = L[speechLocale()].v;
+    if (local) {
+      recognition.processLocally = true;
+      if (recognition.processLocally !== true) return offerDemo(localSpeechText().unavailable);
+      recognition.interimResults = true;
+    }
+    recognition.onresult = event => {
+      const result = event.results[event.resultIndex ?? 0];
+      if (local && !result?.isFinal) return;
+      if (!finishListening(recognition)) return;
+      const transcript = result?.[0]?.transcript;
+      if (!transcript) return offerDemo(control().noSpeech);
+      if (handsFree && stopCommands.has(transcript.trim().toLowerCase().replace(/[.।!]$/, ''))) {
+        setHandsFree(false);
+        return say(counter().handsFreeEnded);
+      }
+      return handle(transcript, { review: true, fromMic: true });
+    };
+    recognition.onerror = event => {
+      if (!finishListening(recognition)) return;
+      if (!local && supportsLocalSpeech && event.error === 'network') {
+        $('speech-language-settings').open = true;
+        $('local-speech').open = true;
+        return offerDemo(localSpeechText().recover);
+      }
+      const feedback = control();
+      const reasons = {
+        'not-allowed': feedback.microphonePermission,
+        'audio-capture': feedback.microphoneMissing,
+        'service-not-allowed': feedback.speechUnavailable,
+        network: feedback.speechNetwork,
+        'no-speech': feedback.noSpeech
+      };
+      if (local && ['language-not-supported', 'service-not-allowed'].includes(event.error)) {
+        $('local-speech').open = true;
+        updateSpeechPack();
+        return offerDemo(localSpeechText().unavailable);
+      }
+      offerDemo(Object.hasOwn(reasons, event.error) ? reasons[event.error] : language().unk);
+    };
+    recognition.onend = () => {
+      if (finishListening(recognition)) offerDemo(language().unk);
+    };
+    clearTimeout(readbackTimeout);
+    ++speechGeneration;
+    window.speechSynthesis?.cancel();
+    activeRecognition = recognition;
+    const focused = document.activeElement === mic;
+    mic.disabled = true;
+    mic.classList.add('on');
+    cancelMic.hidden = false;
+    if (focused) cancelMic.focus();
+    listeningTimeout = setTimeout(cancelListening, 12000);
+    if (!local && storedLocalSpeech()) {
+      finishListening(recognition);
+      enforceLocalSpeech();
+      return offerDemo(localSpeechText()[localSpeechState]);
+    }
+    recognition.start();
+  } catch {
+    if (recognition && recognition === activeRecognition) finishListening(recognition);
+    offerDemo(language().unk);
+  }
+}
+
+demoLabels.en.forEach((_, index) => {
+  const button = document.createElement('button');
+  button.className = 'd';
+  const label = document.createElement('strong');
+  button.append(label);
+  const example = document.createElement('span');
+  button.append(example);
+  button.onclick = () => {
+    if (practiceMode) return handle(demoPhrases[$('lang').value][index], { review: index >= 6, sample: true });
+  };
+  $('demo').append(button);
+});
+$('clear').onclick = async () => {
+  if (!window.confirm(practiceMode ? counter().confirmReset : control().confirm)) return;
+  pending = null;
+  takeDraft();
+  const committed = await updateLedger(() => {}, { reset: true });
+  if (committed) {
+    if (editing) closeCorrection();
+    say(message().empty);
+  }
+};
+$('review-save').onclick = saveDraft;
+$('review-edit').onclick = () => {
+  if (!draft) return;
+  editingDraft = true;
+  $('review-name').value = draft.name;
+  $('review-kind').value = draft.type;
+  $('review-input-amount').value = String(draft.amount);
+  drawReview();
+  $('review-name').focus();
+};
+$('review-form').onsubmit = event => {
+  event.preventDefault();
+  if (!draft || !editingDraft) return;
+  const name = $('review-name').value.trim().replace(/\s+/g, ' ');
+  const key = KhataCore.key(name);
+  const amount = KhataCore.readAmount($('review-input-amount').value);
+  if (!key) return say(language().askn);
+  if (amount === null) return say(message().invalid);
+  proposeEntry(name, key, amount, $('review-kind').value);
+};
+$('transcript-form').onsubmit = event => {
+  event.preventDefault();
+  return handle($('transcript-input').value, { review: true });
+};
+$('review-cancel').onclick = () => {
+  takeDraft();
+  say(control().discarded);
+};
+function drawCorrection() {
+  $('edit-note').hidden = !editing;
+  $('edit-note').textContent = ui().editing;
+  $('edit-cancel').hidden = !editing;
+  $('manual-save').textContent = editing ? ui().saveEdit : control().save;
+}
+
+function openCorrection(entry, index) {
+  editing = { index, original: JSON.stringify(entry), aliases };
+  $('manual').open = true;
+  $('manual-name').value = entry.name;
+  $('manual-kind').value = entry.type;
+  $('manual-amount').value = String(entry.amount);
+  drawCorrection();
+  $('manual-name').focus();
+}
+
+function closeCorrection() {
+  editing = null;
+  $('manual-amount').value = '';
+  drawCorrection();
+}
+$('edit-cancel').onclick = closeCorrection;
+
+async function correctEntry(edit, name, key, amount, type) {
+  const committed = await updateLedger((next, links) => {
+    const original = next[edit.index];
+    if (JSON.stringify(original) !== edit.original) return false;
+    for (const accountKey of [original.key, key]) {
+      if (KhataCore.accountKey(accountKey, edit.aliases) !== KhataCore.accountKey(accountKey, links)) return false;
+    }
+    const previous = { name: original.name, amount: original.amount, type: original.type };
+    next[edit.index] = { ...original, name, key, amount, type, previous, editedAt: Date.now() };
+    return { name: accountName(key, name, links), balance: KhataCore.balanceOf(next, key, links) };
+  });
+  if (committed?.result === false) {
+    refreshLedger();
+    say(ui().stale);
+  }
+  return showSaved(committed, type, amount);
+}
+
+$('entry-form').onsubmit = async event => {
+  event.preventDefault();
+  const save = $('manual-save');
+  if (save.disabled) return;
+  const name = $('manual-name').value.trim().replace(/\s+/g, ' ');
+  const key = KhataCore.key(name);
+  const amount = KhataCore.readAmount($('manual-amount').value);
+  if (!key) return say(language().askn);
+  if (amount === null) return say(message().invalid);
+  pending = null;
+  takeDraft();
+  $('heard').textContent = '';
+  save.disabled = true;
+  const edit = editing;
+  try {
+    const type = $('manual-kind').value;
+    const saved = edit ? await correctEntry(edit, name, key, amount, type) : await recordEntry(name, key, amount, type);
+    if (saved && editing === edit) closeCorrection();
+  } finally {
+    save.disabled = false;
+  }
+};
+
+function hasLinks(key, links) {
+  return links.has(key) || Array.from(links.values()).some(link => link.key === key);
+}
+
+$('alias-form').onsubmit = async event => {
+  event.preventDefault();
+  const alias = $('alias-name').value.trim().replace(/\s+/g, ' ');
+  const aliasKey = KhataCore.key(alias);
+  const targetKey = KhataCore.key($('alias-customer').value);
+  if (!refreshLedger()) return say(message().unreadable);
+  const account = KhataCore.customerBalances(entries, aliases).get(targetKey);
+  if (!account || KhataCore.key(account.name) !== targetKey || !aliasKey ||
+    aliasKey === targetKey || hasLinks(aliasKey, aliases)) return say(ui().invalid);
+  if (!window.confirm(ui().confirm(alias, account.name))) return;
+  const committed = await updateLedger((next, links) => {
+    const current = KhataCore.customerBalances(next, links).get(targetKey);
+    if (current?.name !== account.name || hasLinks(aliasKey, links)) return false;
+    links.set(aliasKey, { alias, key: targetKey, name: current.name });
+    return true;
+  });
+  if (!committed) return;
+  if (committed.result) $('alias-name').value = '';
+  say(committed.result ? ui().linked : ui().invalid);
+};
+
+async function unlinkAlias(key, link) {
+  if (!window.confirm(ui().confirmUnlink(link.alias, link.name))) return;
+  const committed = await updateLedger((_next, links) => {
+    const current = links.get(key);
+    if (current?.key !== link.key || current.alias !== link.alias) return false;
+    return links.delete(key);
+  });
+  if (committed?.result === false) refreshLedger();
+  if (committed) say(committed.result ? ui().unlinked : ui().accountChanged);
+}
+
+function downloadLedgerFile(contents, type, filename) {
+  const url = URL.createObjectURL(new Blob([contents], { type }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+$('export').onclick = () => {
+  try {
+    const { items, links } = readLedger();
+    downloadLedgerFile(JSON.stringify(snapshot(items, links), null, 2), 'application/json', 'voice-khata-backup.json');
+  } catch {
+    say(message().unreadable);
+  }
+};
+function exportTransactions(account = null) {
+  if (practiceMode) return;
+  try {
+    const { items, links } = readLedger();
+    const selected = account === null ? items : items.filter(entry => KhataCore.accountKey(entry.key, links) === account);
+    if (account !== null && !selected.length) {
+      refreshLedger();
+      return say(ui().accountChanged);
+    }
+    const filename = account === null ? 'voice-khata-transactions.csv' : 'voice-khata-customer.csv';
+    downloadLedgerFile('\ufeff' + KhataCore.transactionCsv(selected, links), 'text/csv;charset=utf-8', filename);
+  } catch {
+    say(message().unreadable);
+  }
+}
+$('export-csv').onclick = () => exportTransactions();
+$('history-csv').onclick = () => {
+  if (historyAccount) exportTransactions(historyAccount);
+};
+$('restore').onclick = () => $('backup-file').click();
+$('backup-file').onchange = async event => {
+  const input = event.target;
+  const file = input.files[0];
+  input.value = '';
+  if (!file) return;
+  let backup;
+  let links;
+  try {
+    backup = JSON.parse(await file.text());
+    if (![1, 2].includes(backup?.version) || !Array.isArray(backup.entries) || !backup.entries.every(entry =>
+      validEntry(entry) && KhataCore.key(entry.name) === KhataCore.key(entry.key)) ||
+      !KhataCore.ledgerAmountsFit(backup.entries)) {
+      return say(control().invalidBackup);
+    }
+    links = backup.version === 2 ? readAliases(backup.aliases) : new Map();
+  } catch {
+    return say(control().invalidBackup);
+  }
+  if (!refreshLedger()) return say(message().unreadable);
+  if (entries.length || aliases.size) return say(control().restoreFull);
+  if (!window.confirm(control().confirmRestore(backup.entries.length, links.size))) return;
+  const committed = await updateLedger((next, currentLinks) => {
+    if (next.length || currentLinks.size) return false;
+    for (const entry of backup.entries) next.push(entry);
+    for (const [key, link] of links) currentLinks.set(key, link);
+    return true;
+  });
+  if (committed) {
+    if (committed.result) {
+      pending = null;
+      takeDraft();
+      if (editing) closeCorrection();
+    }
+    say(committed.result ? control().restored : control().restoreFull);
+  }
+};
+function drawLanguage() {
+  const labels = control();
+  const text = ui();
+  const counterLabels = counter();
+  const fields = {
+    'manual-label': labels.manual, 'manual-name-label': labels.name, 'manual-kind-label': labels.kind,
+    'manual-amount-label': labels.amount, 'history-label': labels.history, 'undo-last': counterLabels.undoLast,
+    'history-all': counterLabels.historyAll, 'history-csv': counterLabels.historyCsv, 'history-more': counterLabels.historyMore,
+    'cancel-question': counterLabels.cancelQuestion,
+    'undo-confirm': counterLabels.undoConfirm, 'undo-keep': counterLabels.undoKeep,
+    'data-label': labels.data, export: labels.export, 'export-csv': labels.exportCsv, restore: labels.restore,
+    clear: practiceMode ? counterLabels.reset : labels.clear,
+    'review-save': labels.save, 'review-cancel': labels.cancel, 'edit-cancel': text.cancel,
+    'mic-cancel': labels.cancelListening,
+    'alias-label': text.alias, 'alias-customer-label': labels.name, 'alias-name-label': text.aliasName, 'alias-save': text.link,
+    'review-edit': counterLabels.edit, 'review-apply': counterLabels.apply,
+    'review-name-label': labels.name, 'review-kind-label': labels.kind, 'review-amount-label': labels.amount,
+    'transcript-label': counterLabels.transcript, 'transcript-input-label': counterLabels.command, 'transcript-submit': counterLabels.submit,
+    'edit-heard': counterLabels.editHeard,
+    'balance-options-label': counterLabels.chooseBalance,
+    'local-reply-warning': localSpeechText().noReply,
+    'practice-link': practiceMode ? counterLabels.leave : counterLabels.enter,
+    'install-app': counterLabels.install,
+    'hands-free': handsFree ? counterLabels.handsFreeStop : counterLabels.handsFreeStart,
+    'practice-banner': counterLabels.banner, 'practice-only-caption': counterLabels.sample
+  };
+  for (const [id, text] of Object.entries(fields)) $(id).textContent = text;
+  const locale = $('lang').value;
+  document.documentElement.lang = locale;
+  mic.setAttribute('aria-label', text.speak);
+  const speechLabels = localSpeechText();
+  $('lang').setAttribute('aria-label', speechLabels.appLanguage);
+  $('speech-language-settings').hidden = !voiceAvailable;
+  $('speech-language-label').textContent = speechLabels.micLanguage + ' · ' + languageNames[speechLocale()];
+  $('speech-language-auto').textContent = speechLabels.sameLanguage;
+  $('review').setAttribute('aria-label', text.review);
+  $('list').setAttribute('aria-label', counterLabels.balanceTable);
+  $('practice-link').href = practiceMode ? '?' : '?practice=1';
+  $('practice-banner').hidden = !practiceMode;
+  $('practice-only-caption').hidden = practiceMode;
+  $('demo').hidden = !practiceMode;
+  $('export').hidden = practiceMode;
+  $('export-csv').hidden = practiceMode;
+  $('restore').hidden = practiceMode;
+  fallback.querySelector('summary').textContent = labels.demo;
+  $('warn').textContent = labels.fallback;
+  for (const [index, button] of Array.from($('demo').children).entries()) {
+    button.children[0].textContent = demoLabels[locale][index];
+    button.children[1].textContent = demoPhrases[locale][index];
+    button.children[1].lang = index === 4 ? (locale === 'te' ? 'en' : 'te') : locale;
+  }
+  if (!$('msg').textContent || Object.values(maintenance).some(locale => locale.greeting === $('msg').textContent)) {
+    $('msg').textContent = text.greeting;
+  }
+  const types = receiptLabels[$('lang').value];
+  for (const select of [$('manual-kind'), $('review-kind')]) {
+    select.options[0].textContent = types.add;
+    select.options[1].textContent = types.pay;
+  }
+  drawConnectivity();
+  draw();
+  drawReceipt();
+  drawReview();
+  drawCorrection();
+}
+function drawConnectivity() {
+  $('offline-banner').hidden = navigator.onLine !== false;
+  $('offline-banner').textContent = counter().offline;
+  if (navigator.onLine === false) $('transcript').open = true;
+  drawLocalSpeech();
+}
+try {
+  const savedLanguage = localStorage.getItem(languageKey);
+  if (Object.hasOwn(L, savedLanguage)) $('lang').value = savedLanguage;
+  const savedSpeechLanguage = localStorage.getItem(speechLanguageKey);
+  if (Object.hasOwn(L, savedSpeechLanguage)) $('speech-language').value = savedSpeechLanguage;
+} catch {
+  // The language picker still works when browser storage is unavailable.
+}
+localSpeechOnly = storedLocalSpeech();
+$('lang').onchange = () => {
+  stopVoiceForChange();
+  try {
+    localStorage.setItem(languageKey, $('lang').value);
+  } catch {
+    // Keep the selected language for this page even without storage.
+  }
+  drawLanguage();
+  if (localSpeechOnly) return updateSpeechPack();
+};
+$('speech-language').onchange = () => {
+  stopVoiceForChange();
+  try {
+    localStorage.setItem(speechLanguageKey, $('speech-language').value);
+  } catch {
+    // Keep the selected microphone language for this page.
+  }
+  drawLanguage();
+  if (localSpeechOnly) return updateSpeechPack();
+};
+let installPrompt;
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  if (practiceMode) return;
+  installPrompt = event;
+  $('install-app').hidden = false;
+});
+window.addEventListener('appinstalled', () => {
+  installPrompt = null;
+  $('install-app').hidden = true;
+});
+$('install-app').onclick = async () => {
+  if (!installPrompt) return;
+  const prompt = installPrompt;
+  installPrompt = null;
+  $('install-app').hidden = true;
+  await prompt.prompt().catch(() => {});
+};
+window.addEventListener('offline', drawConnectivity);
+window.addEventListener('online', drawConnectivity);
+window.addEventListener('focus', scheduleDayRollover);
+window.addEventListener('storage', event => {
+  if (event.key === ledgerKey || event.key === null) refreshLedger();
+  if (event.key === localSpeechKey && event.newValue === 'on') return enforceLocalSpeech();
+});
+refreshLedger();
+drawLanguage();
+if (localSpeechOnly) {
+  $('local-speech').open = true;
+  updateSpeechPack();
+}
+scheduleDayRollover();
+if (window.isSecureContext && navigator.serviceWorker) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {
+    // The ledger still works when this browser cannot cache the app.
+  });
+}
+</script></body></html>

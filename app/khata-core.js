@@ -1,0 +1,491 @@
+(function (g) {
+  const words = text => new Set(text.split(' '));
+  const quantities = new Map();
+  const quantitiesFor = (value, text) => {
+    for (const word of words(text)) quantities.set(word, value);
+  };
+  quantitiesFor(1, 'one ek एक ఒక ఒకటి okati');
+  quantitiesFor(2, 'two రెండు rendu');
+  quantitiesFor(3, 'three teen तीन మూడు moodu');
+  quantitiesFor(4, 'four char chaar चार నాలుగు nalugu');
+  quantitiesFor(5, 'five paanch पांच पाँच ఐదు aidu');
+  quantitiesFor(6, 'six chhe छह ఆరు aaru');
+  quantitiesFor(7, 'seven saat सात ఏడు edu');
+  quantitiesFor(8, 'eight aath आठ ఎనిమిది enimidi');
+  quantitiesFor(9, 'nine nau नौ తొమ్మిది tommidi');
+  quantitiesFor(10, 'ten పది padi');
+  ['eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen',
+    'seventeen', 'eighteen', 'nineteen'].forEach((word, i) => quantities.set(word, i + 11));
+  quantitiesFor(15, 'pandrah पंद्रह పదిహేను');
+  quantitiesFor(20, 'twenty bees बीस ఇరవై iravai');
+  quantitiesFor(25, 'pachis pachchis पच्चीस');
+  quantitiesFor(30, 'thirty tees तीस ముప్పై muppai');
+  quantitiesFor(40, 'forty chalis chaalis चालीस నలభై nalabhai');
+  quantitiesFor(50, 'fifty pachas pachaas पचास యాభై yabhai');
+  quantitiesFor(60, 'sixty saath साठ అరవై aravai');
+  quantitiesFor(70, 'seventy sattar सत्तर డెబ్బై debbai');
+  quantitiesFor(75, 'pachattar पचहत्तर');
+  quantitiesFor(80, 'eighty assi अस्सी ఎనభై enabhai');
+  quantitiesFor(90, 'ninety nabbe नब्बे తొంభై tombhai');
+  quantitiesFor(1.5, 'dedh डेढ़');
+  quantitiesFor(2.5, 'dhai ढाई');
+
+  const ambiguous = new Map([['do', 2], ['दो', 2], ['das', 10], ['दस', 10]]);
+  const scales = new Map();
+  for (const [value, text] of [
+    [100, 'hundred sau सौ వంద వందలు వందల vanda vandalu vandala'],
+    [1000, 'thousand hazaar hazar हज़ार हजार వేయి వెయ్యి వేలు వేల veyyi velu vela'],
+    [100000, 'lakh lakhs लाख లక్ష లక్షలు లక్షల laksha lakshalu'],
+    [10000000, 'crore crores करोड़ కోటి కోట్లు కోట్ల koti kotlu']
+  ]) {
+    for (const word of words(text)) scales.set(word, value);
+  }
+  const conjunctions = words('and और');
+  const alternatives = words('or ya या లేదా మరియు');
+  const honorifics = words('ji garu గారు जी జీ');
+  const currency = words('₹ rupaye rupay rupees rupee rs inr రూపాయలు రూపాయి rupayalu रुपये रुपए रुपया रूपये');
+  const undo = words('undo cancel galat thappu radhu రద్దు తప్పు रद्द गलत हटाओ');
+  const undoCommands = new Set(['undo', 'undo last entry', 'undo the last entry', 'cancel last entry', 'రద్దు', 'रद्द', 'हटाओ']);
+  const negation = words("not no never don't didn't doesn't hasn't haven't isn't wasn't weren't won't wouldn't cannot can't nahi nahin mat नहीं नही मत లేదు ఇవ్వలేదు కట్టలేదు వద్దు కాదు ledu vaddu");
+  const uncertain = words('if maybe suppose perhaps might will would shayad अगर शायद ఒకవేళ');
+  const payment = words('paid pay payment repay repaid repayment jama diya diye chukaya ichadu icchadu ichindi kattadu kattindi జమ ఇచ్చాడు ఇచ్చారు ఇచ్చింది కట్టాడు కట్టారు కట్టింది जमा दिया दिए दिये चुकाया भुगतान');
+  const balance = words('baaki balance bakaya bakki outstanding kitna entha enta much owe బాకీ ఎంత బ్యాలెన్స్ बाकी बकाया कितना बैलेंस');
+  const bakiEnding = words('kitna kitni hai hain');
+  const accountGenitive = words('ke के');
+  const accountParticle = words('ka me mein का में मे');
+  const hindiAccount = words('khate खाते');
+  const writeCredit = words('likh likho लिख लिखो');
+  const queryEnding = words('batao bataye बताओ बताइए बताएं ఉంది ఉన్నది');
+  const returnedMoney = words('wapas vaapas vapas वापस वापिस');
+  const returnedAction = words('kiye kiya किए किया किये diya diye दिया दिए दिये');
+  const payerMarker = words('ne ने');
+  const refundDirection = words('ko को i main maine hum ham humne hamne मैं मैंने मैने हमने हम');
+  const teluguRecipient = words('కి కు');
+  const teluguCreditWrite = words('రాయి రాయండి');
+  const uncertainReturn = words('na naa न ना kya क्या');
+  const questionParticle = words('kya क्या కదా కాదా');
+  const teluguQuestionVerb = words('ఇచ్చారా ఇచ్చాడా ఇచ్చిందా కట్టారా కట్టాడా కట్టిందా తీసుకున్నారా తీసుకున్నాడా తీసుకుందా');
+  const hindiNegativeMarker = words('na naa न ना');
+  const indirectSpeech = words('said says told asked asks mentioned thinks agreed suggested requested claims apparently wants wanted want plan plans intended needs should could can must yesterday tomorrow earlier later last previous kal beeta pichle kaha bola boli poocha puucha chahiye chahta chahti कल बीते पिछले कहा बोला बोली पूछा चाहिए चाहता चाहती నిన్న రేపు అన్నాడు అన్నారు చెప్పాడు చెప్పారు అడిగాడు అడిగారు కావాలి');
+  const unnamedCustomer = words('i we me us he she they it you him her them customer someone somebody main maine hum ham woh who मैं मैंने हम वह उसने कोई ग्राहक నేను మేము మీరు అతను ఆమె తను వాళ్లు');
+  const completedSale = words('took bought liya liye likh likho raayi rayi rayandi tisukunnadu लिया लिए लिख लिखो रాయి రాయండి తీసుకున్నాడు తీసుకున్నారు తీసుకుంది');
+  const completedRepayment = words('paid repaid gave diya diye jama chukaya ichadu icchadu ichindi kattadu kattindi दिया दिए दिये जमा चुकाया ఇచ్చాడు ఇచ్చారు ఇచ్చింది కట్టాడు కట్టారు కట్టింది జమ');
+  const total = words('total summary మొత్తం टोटल कुल');
+  const today = words('today aaj ivala iroju ఈరోజు ఇవాళ आज');
+  const credit = words('udhaar udhar likh likho liya liye le lo add credit took owes appu raayi rayi rayandi tisukunnadu అప్పు రాయి రాయండి తీసుకున్నాడు తీసుకున్నారు తీసుకుంది ఉద్దెర उधार उधर लिखो लिख लिया ले');
+  const gave = words('gave');
+  const filler = words('ne ka ki ke ko se me mein ye hai hain tha saman samaan saamaan sauda cheez item items for from of the a an to i is how what do does did was it them record give given got back please entry account now or ya లేదా या kiye kiya kar karo kare కి కు ను ని గారికి గారుకు ఖాతా किए किया ने का की के को से में है हैं था सामान मुझे कर करो खाता');
+  const ignored = [undo, payment, balance, total, today, credit, gave, filler, currency, conjunctions];
+  const negative = words('- ( minus negative माइनस ऋण మైనస్');
+  const bareNumber = /^[+-]?(?:\d[\d,.]*|\.\d+)$/;
+  const positiveNumber = /^\+?(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})(?:\.\d{1,2})?$/;
+  const toPaise = amount => Math.round(amount * 100);
+  const entryPaise = (type, amount) => (type === 'add' ? 1 : -1) * toPaise(amount);
+  const normalizeDigits = text => text.replace(/[౦-౯०-९]/g, digit =>
+    '౦౧౨౩౪౫౬౭౮౯०१२३४५६७८९'.indexOf(digit) % 10);
+  const isNumberWord = word => quantities.has(word) || scales.has(word) || ambiguous.has(word);
+  const startsAmount = word => /\d/.test(word) || isNumberWord(word.toLowerCase());
+  const normalizeMoney = text => normalizeDigits(text)
+    .replace(/(?<=\d)\/[-−–](?=$|[\s.,!?।॥:;()"“”])/g, ' ')
+    .replace(/−/g, '-')
+    .replace(/(?<![\p{L}\p{M}\p{N}_])(?:rs\.?|inr)(?=\s*(?:[+–—-]\s*)?(\d|\.\d|[\p{L}\p{M}]+))/giu,
+      (marker, next) => startsAmount(next) ? ' ' + marker + ' ' : marker)
+    .replace(/[–—](?=\s*(?:(?:₹|rs\.?|inr)\s*)*(\d|\.\d|[\p{L}\p{M}]+))/giu,
+      (dash, next) => startsAmount(next) ? '-' : dash);
+  // Leave enough precision for converting a paise total to rupees for display.
+  const maxExactPaise = 2 ** 52 - 1;
+  const validAmount = amount => amount > 0 && Number.isSafeInteger(toPaise(amount)) && toPaise(amount) <= maxExactPaise;
+
+  function literalAmount(text) {
+    if (!positiveNumber.test(text)) return NaN;
+    const plain = text.replace(/[+,]/g, '');
+    const amount = Number(plain);
+    const [whole, fraction = ''] = plain.split('.');
+    const exactPaise = Number(whole + fraction.padEnd(2, '0'));
+    return validAmount(amount) && toPaise(amount) === exactPaise ? amount : NaN;
+  }
+
+  function readAmount(input) {
+    const text = normalizeMoney(input).trim().replace(/^(?:₹|rs\.?|inr)\s*/i, '').replace(/^\./, '0.');
+    const amount = literalAmount(text);
+    return Number.isNaN(amount) ? null : amount;
+  }
+
+  function tokenize(text) {
+    return normalizeMoney(text.toLowerCase().normalize())
+      .replace(/[’]/g, "'").replace(/'s(?=\W|$)/g, '')
+      .replace(/(?:[\u200c\u200d]|(?<=్))(కి|కు)(?=\s|\p{P}|$)/gu, ' $1')
+      .replace(/[\u200c\u200d]/g, '')
+      .replace(/(?:గారి(కి)|గారు(కు))(?=\s|\p{P}|$)/gu, (_match, ki, ku) => 'గారు ' + (ki ?? ku))
+      .replace(/₹/g, ' ₹ ')
+      .replace(/\(/g, ' ( ')
+      .replace(/(?<![\p{L}\p{M}\p{N}_])-(?=([\p{L}\p{M}]+))/gu, (dash, word) =>
+        isNumberWord(word) || currency.has(word) ? '- ' : dash)
+      .replace(/(?<=\d),(?!\d)|(?<!\d),|\.(?![\d.])|[!?।॥:;)"“”]/g, ' ')
+      .replace(/(?<!\d)[.–—](?!\d)/g, ' ')
+      .replace(/(?<![\d.])\.(?=\d)/g, '0.')
+      .replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)-(?=[a-z]+\b)/g, '$1 ')
+      .trim().split(/\s+/).filter(Boolean);
+  }
+
+  function queryNameNoise(tokens) {
+    const noise = new Set();
+    for (const [i, word] of tokens.entries()) {
+      if ((i === 0 || i === tokens.length - 1) && questionParticle.has(word)) noise.add(i);
+      if (accountPhraseAt(tokens, i)) {
+        noise.add(i + 1);
+        noise.add(i + 2);
+      }
+      if (word === 'ఖాతాలో' && balance.has(tokens[i + 1])) {
+        noise.add(i);
+        if (tokens[i - 1] === 'గారి') noise.add(i - 1);
+      }
+      if (i === tokens.length - 1 && queryEnding.has(word) &&
+        (balance.has(tokens[i - 1]) || total.has(tokens[i - 1]))) noise.add(i);
+    }
+    return noise;
+  }
+
+  function accountPhraseAt(tokens, i) {
+    return accountGenitive.has(tokens[i]) && hindiAccount.has(tokens[i + 1]) && accountParticle.has(tokens[i + 2]);
+  }
+
+  function explicitLedgerInstruction(tokens, nameTokens, intent) {
+    const recipient = tokens.length - nameTokens.length - 1;
+    if (recipient < 3 || tokens[recipient] !== 'for' ||
+      !nameTokens.every((word, index) => word === tokens[recipient + 1 + index])) return false;
+    const verb = tokens[0];
+    if (verb !== 'record' && !(verb === 'add' && intent === 'add')) return false;
+    const label = intent === 'add' ? 'credit' : 'repayment';
+    const details = tokens.slice(1, recipient);
+    if (details[0] === 'a') details.shift();
+    if (details[0] === label) {
+      details.shift();
+      if (details[0] === 'of') details.shift();
+    } else if (details.at(-1) === label) {
+      details.pop();
+    } else {
+      return false;
+    }
+    return containsOnlyAmount(details);
+  }
+
+  function containsOnlyAmount(tokens) {
+    const amount = amountOf(tokens, true);
+    return amount.value !== null &&
+      tokens.every((word, index) => amount.used.has(index) || currency.has(word));
+  }
+
+  function incomingPayment(tokens) {
+    const received = tokens[0] === 'i' || tokens[0] === 'we' ? 1 : 0;
+    if (tokens[received] === 'received') {
+      const from = tokens.indexOf('from', received + 1);
+      if (from > received + 1 && from < tokens.length - 1 && containsOnlyAmount(tokens.slice(received + 1, from))) {
+        return [from + 1, tokens.length];
+      }
+    }
+    const ending = tokens.at(-1);
+    if (ending === 'mile' || ending === 'मिले' || ending === 'माइल') {
+      const from = tokens.findIndex(word => word === 'se' || word === 'से');
+      const amount = tokens.slice(from + 1, -1);
+      // Chrome can write "माइल" for "मिले". Require an explicit currency cue for that form.
+      if (from > 0 && (ending !== 'माइल' || (tokens[from] === 'से' && amount.some(word => currency.has(word)))) &&
+        containsOnlyAmount(amount)) return [0, from];
+    }
+    return null;
+  }
+
+  function canSaveImmediately(text, name, intent) {
+    const tokens = tokenize(text);
+    const nameTokens = tokenize(name);
+    if (!nameTokens.some(word => /\p{L}/u.test(word) && !honorifics.has(word)) ||
+      tokens.some(word => indirectSpeech.has(word) || balance.has(word) || total.has(word) || word === 'owes')) {
+      return false;
+    }
+    if (explicitLedgerInstruction(tokens, nameTokens, intent)) return true;
+    const payer = intent === 'pay' && incomingPayment(tokens);
+    if (payer && payer[1] - payer[0] === nameTokens.length &&
+      nameTokens.every((word, index) => word === tokens[payer[0] + index])) return true;
+    const start = today.has(tokens[0]) ? 1 : 0;
+    let actionStart = start + nameTokens.length;
+    if (intent === 'add' && accountPhraseAt(tokens, actionStart) &&
+      tokens.slice(actionStart + 3).some(word => writeCredit.has(word))) actionStart += 3;
+    const action = tokens.slice(actionStart);
+    const next = action[0];
+    const hasAction = intent === 'add'
+      ? action.some(word => completedSale.has(word))
+      : action.some(word => completedRepayment.has(word) || returnedMoney.has(word));
+    return Boolean(next) &&
+      nameTokens.every((word, index) => word === tokens[start + index]) &&
+      hasAction &&
+      (payerMarker.has(next) || credit.has(next) || payment.has(next) || gave.has(next) ||
+        (intent === 'add' && teluguRecipient.has(next) && action.some(word => teluguCreditWrite.has(word))) ||
+        currency.has(next) || startsAmount(next));
+  }
+
+  function isSimpleSpokenName(name) {
+    const tokens = tokenize(name);
+    return /\p{L}/u.test(tokens[0] ?? '') && !unnamedCustomer.has(tokens[0]) &&
+      (tokens.length === 1 || (tokens.length === 2 && honorifics.has(tokens[1])));
+  }
+
+  function amountOf(tokens, expectingAmount) {
+    const parts = tokens.map((word, i) => {
+      if (bareNumber.test(word)) {
+        return { value: literalAmount(word), literal: true };
+      }
+      if (scales.has(word)) return { scale: scales.get(word) };
+      if (quantities.has(word)) return { value: quantities.get(word) };
+      if (ambiguous.has(word) && (scales.has(tokens[i + 1]) || currency.has(tokens[i + 1]) ||
+        (expectingAmount && tokens.length === 1))) return { value: ambiguous.get(word) };
+      return null;
+    });
+    const used = new Set();
+    let subtotal = 0;
+    let group = 0;
+    let current = null;
+    let lastScale = Infinity;
+    let lastPart = null;
+    let ended = false;
+    let multipleAmounts = false;
+    let invalid = false;
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i];
+      if (!part) {
+        if (negative.has(tokens[i])) {
+          let next = i + 1;
+          while (currency.has(tokens[next])) next++;
+          if (parts[next]) {
+            used.add(i);
+            invalid = true;
+            continue;
+          }
+        }
+        if (used.size && conjunctions.has(tokens[i]) && parts[i + 1]) continue;
+        ended ||= used.size > 0;
+        continue;
+      }
+      used.add(i);
+      if (ended) {
+        invalid = true;
+        multipleAmounts = true;
+      }
+      if (part.scale) {
+        if (part.scale === 100) {
+          if (group) invalid = true;
+          group = (current ?? 1) * 100;
+        } else {
+          if (part.scale >= lastScale) invalid = true;
+          subtotal += (group + (current ?? (group ? 0 : 1))) * part.scale;
+          group = 0;
+          lastScale = part.scale;
+        }
+        current = null;
+      } else if (current === null) {
+        current = part.value;
+        if (group && current >= 100) invalid = true;
+      } else if (!lastPart.literal && !part.literal && current >= 20 &&
+        current % 10 === 0 && part.value < 10) {
+        current += part.value;
+      } else {
+        invalid = true;
+      }
+      lastPart = part;
+    }
+
+    const value = subtotal + group + (current ?? 0);
+    invalid ||= used.size > 0 && !validAmount(value);
+    return { value: used.size && !invalid ? value : null, used, invalid, multipleAmounts };
+  }
+
+  function revisedAmount(text) {
+    const match = text.trim().match(/^(?:(?:change|correct|set)\s+(?:the\s+)?amount\s+to|(?<hindi>राशि\s+बदलकर)|మొత్తం\s+మార్చి)\s+(?<amountText>.+)$/iu);
+    if (!match) return undefined;
+    const { hindi, amountText } = match.groups;
+    const tokens = tokenize(amountText);
+    if (hindi) {
+      if (tokens.at(-2) === 'कर' && tokens.at(-1) === 'दो') tokens.splice(-2);
+      // Treat "सो" as "सौ" only for a standalone amount in this Hindi correction.
+      if (tokens[0] === 'सो' && tokens.slice(1).every(word => currency.has(word))) tokens[0] = 'सौ';
+    }
+    const amount = amountOf(tokens, true);
+    if (tokens.some((word, i) => {
+      if (amount.used.has(i) || currency.has(word)) return false;
+      return !conjunctions.has(word) || !amount.used.has(i - 1) || !amount.used.has(i + 1);
+    })) return null;
+    return amount.value;
+  }
+
+  function parse(text, { expectingAmount = false, expectingName = false } = {}) {
+    const tokens = tokenize(text);
+    const has = group => tokens.some(word => group.has(word));
+    const phrase = tokens.filter(word => word !== '(').join(' ');
+    const undoText = phrase.replace(/^please | please$/g, '');
+    const hasRefundDirection = has(refundDirection) || has(teluguRecipient);
+    const amountBefore = i => i > 0 && (currency.has(tokens[i - 1]) || startsAmount(tokens[i - 1]));
+    const returnIndex = tokens.findIndex((word, i) => {
+      if (!returnedMoney.has(word)) return false;
+      const next = tokens[i + 1];
+      const after = tokens[i + 2];
+      return returnedAction.has(next) ||
+        ((next === 'kar' || next === 'कर') && returnedAction.has(after)) ||
+        ((next === 'ki' && after === 'hai') || (next === 'की' && after === 'है')) ||
+        (hasRefundDirection && amountBefore(i));
+    });
+    const returned = returnIndex >= 0;
+    const payer = returned ? tokens.findIndex((word, i) => i < returnIndex && payerMarker.has(word)) : -1;
+    const unsafeReturn = returned && (payer < 1 || hasRefundDirection || has(uncertainReturn) ||
+      !amountBefore(returnIndex));
+    const incoming = incomingPayment(tokens);
+    const paid = has(payment) || returned || incoming;
+    const conflictingActions = paid && has(credit);
+    const statedPayer = tokens.findIndex(word => payerMarker.has(word));
+    const hindiNegation = tokens.some((word, i) => {
+      if (!hindiNegativeMarker.has(word)) return false;
+      const next = tokens[i + 1];
+      return [undo, payment, credit].some(group => group.has(next)) ||
+        (statedPayer > 0 && i > statedPayer && Boolean(next) && (currency.has(next) || startsAmount(next)));
+    });
+    const question = /[?？]/.test(text) || /^(did|does|has|have|was|can|is|should|could|what|why|when|who|how) /.test(phrase) ||
+      questionParticle.has(tokens[0]) || questionParticle.has(tokens.at(-1)) || has(teluguQuestionVerb);
+    const blocked = { intent: 'blocked', explicitIntent: 'blocked', name: '', amount: null, invalidAmount: false };
+    if (has(negation) || hindiNegation || has(uncertain) || unsafeReturn || conflictingActions ||
+      (has(undo) && (question || !undoCommands.has(undoText)))) {
+      return blocked;
+    }
+    if (undoCommands.has(undoText)) {
+      return { intent: 'undo', explicitIntent: 'undo', name: '', amount: null, invalidAmount: false };
+    }
+    const amount = amountOf(tokens, expectingAmount);
+    // Treat "baki" as a balance cue in a Hinglish question, including transcripts
+    // that drop "kitna". Keep it in names on writes and explicit English queries.
+    const bakiIndex = !amount.used.size && !paid && !has(credit) && !has(gave) && !has(total) &&
+      (!expectingName || tokens.includes('kitna') || tokens.includes('kitni')) &&
+      (!has(balance) || tokens.includes('kitna'))
+      ? tokens.findIndex((word, i) => i > 0 && word === 'baki' && tokens.slice(i + 1).every(tail => bakiEnding.has(tail)))
+      : -1;
+    const canRead = amount.value === null && !amount.invalid;
+    const balanceQuery = canRead && (has(balance) || bakiIndex >= 0);
+    const dailyQuery = canRead && has(total) && has(today);
+    const queryNoise = balanceQuery || dailyQuery ? queryNameNoise(tokens) : null;
+    const hasDailyName = dailyQuery && tokens.some((word, i) => word !== '(' &&
+      !queryNoise.has(i) && !ignored.some(group => group.has(word)) && !honorifics.has(word));
+    let explicitIntent = null;
+    if (dailyQuery && !hasDailyName) explicitIntent = 'total';
+    else if (balanceQuery) explicitIntent = 'balance';
+    else if (has(total) && canRead) explicitIntent = 'total';
+    else if (paid) explicitIntent = 'pay';
+    else if (has(credit)) explicitIntent = 'add';
+    else if (has(gave)) explicitIntent = 'pay';
+    else if (has(today) && !amount.used.size) explicitIntent = 'total';
+
+    const intent = explicitIntent || (amount.used.size ? 'add' : 'unknown');
+    if ((question && (intent === 'add' || intent === 'pay')) ||
+      (intent === 'pay' && hasRefundDirection && !incoming)) return blocked;
+    const compound = tokens.some((word, i) => alternatives.has(word) ||
+      (conjunctions.has(word) && !(amount.used.has(i - 1) && amount.used.has(i + 1))));
+    if (compound && !amount.invalid && (intent === 'add' || intent === 'pay' || intent === 'unknown')) return blocked;
+    // A recognizer can write "समन" for "सामान" inside the quoted-price clause.
+    const goodsIndex = intent === 'add' && amount.value !== null ? tokens.findIndex((word, i) =>
+      word === 'समन' && tokens[i - 1] === 'का' && tokens[i + 1] === 'लिया' &&
+      (amount.used.has(i - 2) || (currency.has(tokens[i - 2]) && amount.used.has(i - 3)))) : -1;
+    const accountIndex = intent === 'add' && has(writeCredit)
+      ? tokens.findIndex((_, i) => accountPhraseAt(tokens, i)) : -1;
+    const nameWords = tokens.filter((word, i) => (bakiIndex < 0 || i < bakiIndex) &&
+      (!incoming || (i >= incoming[0] && i < incoming[1])) &&
+      i !== goodsIndex && i !== returnIndex && !queryNoise?.has(i) && word !== '(' &&
+      !(accountIndex >= 0 && i >= accountIndex && i <= accountIndex + 2) &&
+      !amount.used.has(i) && !ignored.some(group => group.has(word)) &&
+      !(word === 'दो' && tokens[i - 1] === 'लिख'));
+    const name = nameWords.some(word => !honorifics.has(word))
+      ? nameWords.join(' ').replace(/(^|[ -])[a-z]/g, part => part.toUpperCase())
+      : '';
+    return {
+      intent,
+      name,
+      amount: amount.value,
+      explicitIntent,
+      invalidAmount: amount.invalid,
+      multipleAmounts: amount.multipleAmounts
+    };
+  }
+
+  const key = name => name.toLowerCase().normalize().replace(/[\u200c\u200d]/g, '')
+    .split(/\s+/).filter(word => !honorifics.has(word)).join('');
+
+  const accountKey = (name, aliases) => {
+    const normalized = key(name);
+    return aliases?.get(normalized)?.key ?? normalized;
+  };
+
+  function recentRepeat(entries, aliases, proposed, now = Date.now()) {
+    const amount = toPaise(proposed.amount);
+    const index = entries.findLastIndex(entry => {
+      const age = now - entry.ts;
+      return age >= 0 && age < 60_000 && entry.type === proposed.type &&
+        toPaise(entry.amount) === amount && accountKey(entry.key, aliases) === proposed.account;
+    });
+    return index < 0 ? null : index + ':' + entries[index].ts;
+  }
+
+  function customerBalances(entries, aliases) {
+    const customers = new Map();
+    for (const entry of entries) {
+      const alias = aliases?.get(key(entry.key));
+      const customerKey = alias?.key ?? key(entry.key);
+      let customer = customers.get(customerKey);
+      if (!customer) {
+        customer = { name: alias?.name ?? entry.name, paise: 0 };
+        customers.set(customerKey, customer);
+      }
+      customer.paise += entryPaise(entry.type, entry.amount);
+    }
+    return customers;
+  }
+
+  function ledgerAmountsFit(entries) {
+    let remaining = maxExactPaise;
+    for (const entry of entries) {
+      const paise = toPaise(entry.amount);
+      if (!Number.isSafeInteger(paise) || paise < 0 ||
+        (entry.amount !== 0 && literalAmount(String(entry.amount)) !== entry.amount) || paise > remaining) return false;
+      remaining -= paise;
+    }
+    return true;
+  }
+
+  function balanceOf(entries, customerKey, aliases) {
+    return (customerBalances(entries, aliases).get(accountKey(customerKey, aliases))?.paise ?? 0) / 100;
+  }
+
+  function todayTotal(entries, now = new Date()) {
+    const today = now.toDateString();
+    let given = 0;
+    let received = 0;
+    for (const entry of entries) {
+      if (new Date(entry.ts).toDateString() !== today) continue;
+      if (entry.type === 'add') given += toPaise(entry.amount);
+      if (entry.type === 'pay') received += toPaise(entry.amount);
+    }
+    return { given: given / 100, received: received / 100 };
+  }
+
+  function transactionCsv(entries, aliases) {
+    const customers = customerBalances(entries, aliases);
+    const rows = ['Timestamp (UTC),Customer,Transaction type,Amount (INR)'];
+    for (const entry of entries) {
+      const customer = customers.get(accountKey(entry.key, aliases));
+      const name = customer.name;
+      // A visible label keeps formula-like names literal in spreadsheet imports.
+      const literal = /^[\s\p{Cf}']*[=+@\-＝＋＠－]/u.test(name) ? 'Customer: ' + name : name;
+      const escaped = '"' + literal.replaceAll('"', '""') + '"';
+      const paise = toPaise(entry.amount);
+      const amount = Math.floor(paise / 100) + '.' + String(paise % 100).padStart(2, '0');
+      rows.push([new Date(entry.ts).toISOString(), escaped, entry.type === 'add' ? 'Credit sale' : 'Repayment', amount].join(','));
+    }
+    return rows.join('\r\n') + '\r\n';
+  }
+
+  g.KhataCore = { parse, canSaveImmediately, isSimpleSpokenName, readAmount, revisedAmount, key, accountKey, recentRepeat, balanceOf, customerBalances, ledgerAmountsFit, todayTotal, entryPaise, transactionCsv };
+  if (typeof module !== 'undefined') module.exports = g.KhataCore;
+})(typeof window !== 'undefined' ? window : globalThis);

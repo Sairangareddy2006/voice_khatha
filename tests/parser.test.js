@@ -1,0 +1,278 @@
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+const K = require('../app/khata-core.js');
+
+const commands = [
+  ['Sharma ji ne 300 ka saman liya, udhaar likh do', 'add', 'sharma', 300],
+  ['Sharma ji ka kitna baaki hai?', 'balance', 'sharma', null],
+  ['Sharma ji ne 300 ka saamaan liya, udhaar likh do', 'add', 'sharma', 300],
+  ['शर्मा जी ने ३०० का सामान लिया, उधार लिख दो', 'add', 'शर्मा', 300],
+  ['शर्मा जी ने 100 रूपये दिये', 'pay', 'शर्मा', 100],
+  ['शर्मा जी का कितना बकाया है?', 'balance', 'शर्मा', null],
+  ['शर्मा जी ने दो सौ रुपये दिये', 'pay', 'शर्मा', 200],
+  ['aaj ka total', 'total', '', null],
+  ['శర్మ గారికి 300 అప్పు రాయి', 'add', 'శర్మ', 300],
+  ['Ramesh ne do sau rupaye diye', 'pay', 'ramesh', 200],
+  ['Das ji ne 50 rupaye udhaar liya', 'add', 'das', 50],
+  ['undo', 'undo', '', null],
+  ['రమేష్ కి ఎంత బాకీ', 'balance', 'రమేష్', null],
+  ['रमेश ने 500 जमा किए', 'pay', 'रमेश', 500],
+  ['Ravi paid 150 rupees today', 'pay', 'ravi', 150],
+  ['record a repayment of ₹1,25,000.50 for Ravi', 'pay', 'ravi', 125000.5],
+  ['add credit for Priya: Rs. 12.35', 'add', 'priya', 12.35],
+  ['how much does Ravi owe?', 'balance', 'ravi', null],
+  ['what is Ravi’s balance today?', 'balance', 'ravi', null],
+  ['what is today’s total?', 'total', '', null],
+  ['Ravi paid two hundred and fifteen rupees', 'pay', 'ravi', 215],
+  ['Ravi paid two hundred and five thousand', 'pay', 'ravi', 205000],
+  ['Ravi paid one hundred thousand', 'pay', 'ravi', 100000],
+  ['Ravi paid one lakh twenty-five thousand two hundred', 'pay', 'ravi', 125200],
+  ['undo the last entry please', 'undo', '', null],
+  ['Ravi repaid twenty-five', 'pay', 'ravi', 25],
+  ['रवि ने डेढ़ सौ रुपये दिए', 'pay', 'रवि', 150],
+  ['आज रवि ने १,२५,००० रुपये जमा किए', 'pay', 'रवि', 125000],
+  ['రమేష్ గారికి మూడు వందల యాభై రూపాయలు అప్పు రాయండి', 'add', 'రమేష్', 350],
+  ['రమేష్ గారికి ౨౫౦ రూపాయలు credit రాయి', 'add', 'రమేష్', 250],
+  ['Ramesh garu rendu vandala rupayalu kattadu', 'pay', 'ramesh', 200],
+  ['రమేష్‌కి ఎంత బాకీ', 'balance', 'రమేష్', null],
+  ['Sharma जी ने 40 जमा किए', 'pay', 'sharma', 40],
+  ['add credit for Sri Anil Kumar 20', 'add', 'srianilkumar', 20],
+  ['paid 200', 'pay', '', 200],
+  ['add credit for Ravi', 'add', 'ravi', null]
+];
+
+for (const transcript of [
+  'do not undo', "don’t undo", 'Ravi said undo', 'undo and add 50 for Ravi',
+  'Sharma ji did not pay 100 rupees', 'Did Ravi pay 100?', 'Ravi paid 100 and took 200 credit',
+  'रवि ने १०० रुपये नहीं दिए', 'రమేష్ ౧౦౦ ఇవ్వలేదు', 'not 100',
+  'Ravi won’t pay 100 rupees', 'Ravi paid 100 rupees?', 'Ravi ne 100 rupaye na diye',
+  'undo?', 'Maybe add 100 for Ravi', 'Ravi will pay 100', 'Ravi and Priya paid 100', 'Ravi or Priya paid 100'
+]) {
+  test('blocks ' + transcript, () => {
+    const result = K.parse(transcript, { expectingAmount: true });
+    assert.equal(result.intent, 'blocked');
+    assert.equal(result.explicitIntent, 'blocked');
+    assert.equal(result.amount, null);
+  });
+}
+
+for (const [transcript, intent, key, amount] of commands) {
+  test(transcript, () => {
+    const parsed = K.parse(transcript);
+    assert.equal(parsed.intent, intent);
+    assert.equal(K.key(parsed.name), key);
+    assert.equal(parsed.amount, amount);
+    assert.equal(parsed.invalidAmount, false);
+  });
+}
+
+for (const amount of ['0.00', '-100', '-₹100', 'minus one hundred', '12.345', '1,00', '10 20', '10 or 20', 'one hundred one hundred']) {
+  test('rejects invalid amount ' + amount, () => {
+    const parsed = K.parse('Ravi paid ' + amount + ' rupees');
+    assert.equal(parsed.intent, 'pay');
+    assert.equal(parsed.name, 'Ravi');
+    assert.equal(parsed.amount, null);
+    assert.equal(parsed.invalidAmount, true);
+  });
+}
+
+test('reads amounts in follow-ups and keeps currency formatting out of the customer name', () => {
+  assert.equal(K.parse('दस', { expectingAmount: true }).amount, 10);
+  assert.equal(K.parse('Das ji').name, 'Das Ji');
+  assert.equal(K.parse('Das ji').amount, null);
+  assert.equal(K.parse('credit 50 for ji').name, '');
+  for (const [transcript, intent, amount] of [
+    ['Sharma ji ne Rs.300 ka saman liya, udhaar likh do', 'add', 300],
+    ['Sharma ji ne 100/- rupaye diye', 'pay', 100],
+    ['Sharma ji ne INR100 diye', 'pay', 100],
+    ['Sharma ji paid Rs.१००.५०', 'pay', 100.5],
+    ['Sharma ji repaid ₹300/−.', 'pay', 300]
+  ]) {
+    const result = K.parse(transcript);
+    assert.equal(result.intent, intent, transcript);
+    assert.equal(result.amount, amount, transcript);
+    assert.equal(result.name, 'Sharma Ji', transcript);
+  }
+  for (const invalid of [
+    '–100', '— 100', '– one hundred', '– do sau', 'Rs.–100', 'Rs– 100',
+    '−Rs.100', '–one hundred', '-one hundred', '—Rs. one hundred', 'INR−one hundred', 'Rs- one hundred',
+    '(₹100)', '(₹ one hundred)', '(₹ Rs.100)', '−₹ Rs.100',
+    'one hundred and ₹200', 'one hundred and ₹20', 'one hundred and Rs.20',
+    'Rs.12.345', '100/-.50'
+  ]) {
+    const result = K.parse('Ravi paid ' + invalid);
+    assert.equal(result.name, 'Ravi', invalid);
+    assert.equal(result.amount, null, invalid);
+    assert.equal(result.invalidAmount, true, invalid);
+  }
+  assert.equal(K.readAmount('Rs. १,२५,०००.५०'), 125000.5);
+  assert.equal(K.readAmount('₹300/-'), 300);
+  assert.equal(K.readAmount('−INR100'), null);
+  assert.equal(K.readAmount('100/-.50'), null);
+  for (const text of ['Sharma Ji Baki', 'Sharma ji ka kitna baki hai?', 'Sharma ji baki kitni hai?']) {
+    const result = K.parse(text);
+    assert.equal(result.intent, 'balance', text);
+    assert.equal(result.name, 'Sharma Ji', text);
+  }
+  assert.equal(K.parse('Ravi Baki paid ₹100').name, 'Ravi Baki');
+  assert.equal(K.parse('balance for Ravi Baki?').name, 'Ravi Baki');
+  assert.equal(K.parse('Ravi Baki', { expectingName: true }).name, 'Ravi Baki');
+  const localHindiSale = K.parse('शर्मा जी ने 300 का समन लिया उधर लिख दो');
+  assert.equal(localHindiSale.intent, 'add');
+  assert.equal(localHindiSale.amount, 300);
+  assert.equal(localHindiSale.name, 'शर्मा जी');
+  assert.equal(K.parse('समन जी ने 300 रुपए का समन लिया उधर लिख दो').name, 'समन जी');
+  assert.equal(K.parse('समन जी ने ₹100 दिये').name, 'समन जी');
+  assert.equal(K.revisedAmount('राशि बदलकर सौ कर दो।'), 100);
+  assert.equal(K.revisedAmount('राशि बदलकर सो कर दो'), 100);
+  assert.equal(K.revisedAmount('राशि बदलकर सो रुपये कर दो'), 100);
+  assert.equal(K.revisedAmount('राशि बदलकर नहीं सो कर दो'), null);
+  assert.equal(K.revisedAmount('राशि बदलकर सो और ₹200 कर दो'), null);
+  assert.equal(K.revisedAmount('राशि बदलकर सौ और कर दो'), null);
+  assert.equal(K.revisedAmount('राशि बदलकर दो सौ और पचास कर दो'), 250);
+  assert.equal(K.parse('सो जी ने ₹100 दिये').name, 'सो जी');
+});
+
+test('balances and daily totals use integer paise and the local day', () => {
+  const now = new Date(2026, 10, 27, 12);
+  const entries = [
+    { key: 'a', type: 'add', amount: 300, ts: +new Date(2026, 10, 26, 23, 59) },
+    { key: 'a', type: 'pay', amount: 100, ts: +new Date(2026, 10, 27) },
+    { key: 'b', type: 'add', amount: 0.1, ts: +now },
+    { key: 'b', type: 'add', amount: 0.2, ts: +new Date(2026, 10, 27, 23, 59) },
+    { key: 'b', type: 'pay', amount: 0.1, ts: +now },
+    { key: 'c', type: 'add', amount: 45, ts: +new Date(2026, 10, 28) }
+  ];
+  assert.equal(K.balanceOf(entries, 'a'), 200);
+  assert.equal(K.balanceOf(entries, 'b'), 0.2);
+  assert.equal(K.balanceOf(entries, 'missing'), 0);
+  assert.deepEqual(K.todayTotal(entries, now), { given: 0.3, received: 100.1 });
+});
+
+test('separates natural account questions and daily totals without stripping name words on writes', () => {
+  const queries = [
+    ['Sharma ji ke khate mein kitna baki hai', 'balance', 'sharma'],
+    ['शर्मा जी के खाते में कितना बकाया है', 'balance', 'शर्मा'],
+    ['शर्मा जी के खाते मे कितना बकाया है', 'balance', 'शर्मा'],
+    ['Sharma ji ke khate ka balance batao', 'balance', 'sharma'],
+    ['శర్మ గారి ఖాతాలో ఎంత బాకీ ఉంది', 'balance', 'శర్మ'],
+    ['aaj ka total kitna hai', 'total', ''],
+    ['आज का टोटल कितना है', 'total', ''],
+    ['ఈరోజు మొత్తం ఎంత', 'total', ''],
+    ['What is Ravi’s total balance today?', 'balance', 'ravi'],
+    ['Balance for Ravi Batao?', 'balance', 'ravibatao'],
+    ['Khate ji paid 100', 'pay', 'khate']
+  ];
+  for (const [transcript, intent, key] of queries) {
+    const parsed = K.parse(transcript);
+    assert.equal(parsed.intent, intent, transcript);
+    assert.equal(K.key(parsed.name), key, transcript);
+    if (intent !== 'pay') assert.equal(parsed.amount, null, transcript);
+  }
+});
+
+test('recognizes a completed return of money without guessing when the speaker hesitates', () => {
+  for (const [text, key] of [
+    ['शर्मा जी ने सौ रुपये वापस किए', 'शर्मा'],
+    ['शर्मा जी ने ₹100 वापस कर दिए', 'शर्मा'],
+    ['शर्मा जी ने ₹100 वापस की है', 'शर्मा'],
+    ['Sharma ji ne 100 rupaye wapas kiye', 'sharma'],
+    ['Sharma ji ne 100 vaapas kiye', 'sharma'],
+    ['Wapas ji paid 100', 'wapas']
+  ]) {
+    const result = K.parse(text);
+    assert.equal(result.explicitIntent, 'pay', text);
+    assert.equal(K.key(result.name), key, text);
+    assert.equal(result.amount, 100, text);
+  }
+  for (const text of [
+    'शर्मा जी ने सौ रुपये वापस नहीं किए',
+    'शर्मा जी ने सौ रुपये वापस किए?',
+    'क्या शर्मा जी ने 100 रुपये वापस किए',
+    'Sharma ji ne 100 wapas kiye kya',
+    'शर्मा जी ने ना सौ रुपये वापस किए',
+    'Sharma ji ko 100 rupaye wapas kiye',
+    'शर्मा जी को ₹100 वापस किए',
+    'मैंने शर्मा जी को ₹100 वापस कर दिए',
+    'मैने शर्मा जी को ₹100 वापस के लिए',
+    'Hum ne 100 rupaye wapas kiye',
+    'Ham ne ₹100 wapas kiye',
+    'शर्मा जी ने रवि को ₹100 वापस किए',
+    'शर्मा जी ने सामान वापस किया',
+    'Sharma ji ne 100 rupaye wapas kiye, Ravi took credit 50'
+  ]) assert.equal(K.parse(text).intent, 'blocked', text);
+});
+
+test('keeps punctuation-free Hindi and Telugu transaction questions and negations from creating writes', () => {
+  for (const text of [
+    'क्या शर्मा जी ने 100 रुपये दिए',
+    'शर्मा जी ने 100 रुपये दिए क्या',
+    'kya Sharma ji ne 100 rupaye diye',
+    'Sharma ji ne 100 rupaye diye kya',
+    'శర్మ గారు 100 రూపాయలు ఇచ్చారా',
+    'రవి 200 అప్పు తీసుకున్నారా',
+    'శర్మ గారికి ౧౦౦ రూపాయలు ఇచ్చారు',
+    'రమేష్‌కి 100 రూపాయలు ఇచ్చారు',
+    'రమేష్ కు 100 రూపాయలు ఇచ్చారు',
+    'शर्मा जी ने ना ₹100 दिये',
+    'शर्मा जी ने ₹100 ना दिये',
+    'Sharma ji ne na 100 rupaye diye'
+  ]) assert.equal(K.parse(text).intent, 'blocked', text);
+  const balance = K.parse('क्या शर्मा जी का कितना बकाया है');
+  assert.equal(balance.intent, 'balance');
+  assert.equal(K.key(balance.name), 'शर्मा');
+  assert.equal(K.parse('क्या आज का टोटल कितना है').intent, 'total');
+  assert.equal(K.parse('Ravi naidu paid 100').intent, 'pay');
+  for (const text of [
+    'शर्मा जी के खाते में ₹500 उधर लिख दो',
+    'Sharma ji ke khate mein 500 udhaar likh do',
+    '₹500 उधार शर्मा जी के खाते में लिख दो'
+  ]) {
+    const sale = K.parse(text);
+    assert.equal(sale.intent, 'add', text);
+    assert.match(K.key(sale.name), /^(sharma|शर्मा)$/, text);
+    assert.equal(sale.amount, 500, text);
+  }
+  assert.equal(K.parse('Khate ji took ₹500').name, 'Khate Ji');
+  assert.equal(K.parse('शर्मा जी से ₹100 मिले').intent, 'pay');
+  assert.equal(K.parse('शर्मा जी से ₹100 माइल').explicitIntent, 'pay');
+  assert.equal(K.parse('शर्मा जी से 100 माइल').explicitIntent, null);
+  assert.equal(K.readAmount('90071992547409.90'), null);
+  assert.equal(K.parse('Sharma paid ₹90071992547409.90').invalidAmount, true);
+  assert.equal(K.readAmount('0.29'), 0.29);
+  assert.equal(K.ledgerAmountsFit([{ amount: 0.003 }]), false);
+  assert.equal(K.ledgerAmountsFit([{ amount: 0 }]), true);
+  assert.equal(K.ledgerAmountsFit([{ amount: 30000000000000 }]), true);
+  assert.equal(K.ledgerAmountsFit([{ amount: 30000000000000 }, { amount: 30000000000000 }]), false);
+  const sale = K.parse('రమేష్ గారికి ౩౦౦ రూపాయలు అప్పు రాయండి');
+  assert.equal(K.key(sale.name), 'రమేష్');
+  assert.equal(sale.intent, 'add');
+  assert.equal(K.parse('శర్మ గారు ౧౦౦ రూపాయలు ఇచ్చారు').intent, 'pay');
+});
+
+test('recent match compares exact paise and linked accounts without counting old entries', () => {
+  const now = 100_000;
+  const aliases = new Map([['शर्मा', { key: 'sharma', name: 'Sharma Ji' }]]);
+  const proposed = { account: 'sharma', type: 'pay', amount: 100.05 };
+  const row = { key: 'शर्मा', type: 'pay', amount: 100.05 };
+  const entries = [
+    { ...row, ts: now - 60_000 },
+    { ...row, amount: 100.04, ts: now - 500 },
+    { ...row, ts: now + 100 }
+  ];
+  assert.equal(K.recentRepeat(entries, aliases, proposed, now), null);
+  entries.push({ ...row, ts: now - 100 });
+  assert.equal(K.recentRepeat(entries, aliases, proposed, now), '3:99900');
+});
+
+test('groups legacy keys and customer names that match object properties', () => {
+  const entries = [
+    { name: 'రమేష్', key: 'రమేష్‌', type: 'add', amount: 20 },
+    { name: 'రమేష్', key: 'రమేష్', type: 'pay', amount: 5 },
+    { name: 'Constructor', key: 'constructor', type: 'add', amount: 12 },
+    { name: 'Proto', key: '__proto__', type: 'pay', amount: 3 }
+  ];
+  assert.equal(K.balanceOf(entries, 'రమేష్'), 15);
+  assert.equal(K.customerBalances(entries).get('constructor').paise, 1200);
+  assert.equal(K.balanceOf(entries, '__proto__'), -3);
+});

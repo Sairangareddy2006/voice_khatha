@@ -1,0 +1,114 @@
+# Voice Khata
+
+Voice-first udhaar (credit) ledger for kirana shopkeepers. Speak in Telugu, Hindi, English or a mix of these languages.
+
+## Run locally
+
+Run these commands from the project directory with Docker running.
+
+```sh
+docker compose config --quiet
+docker compose up --build
+```
+
+If Docker is unavailable, run Python's static server from the project directory. Both methods use port 3000, so stop the first server before starting the other.
+
+On Windows:
+
+```powershell
+py -3 -m http.server 3000 --bind 127.0.0.1 --directory app
+```
+
+On macOS or Linux:
+
+```sh
+python3 -m http.server 3000 --bind 127.0.0.1 --directory app
+```
+
+Open the [practice ledger](http://localhost:3000/?practice=1) to try the demo with fictional entries. Open the [shop ledger](http://localhost:3000/) for your own entries. Use the same address and browser profile to see previously saved data. Voice input requires a compatible browser, localhost or HTTPS, and microphone permission. The demo buttons work without a microphone.
+
+The top selector sets the app language and spoken replies. Open **Microphone language** to use a different language for recognition, such as Hindi with English controls. The review shows which phrase to say in the microphone language. **Use app language** restores the default. On-device setup uses the selected microphone language.
+
+If a voice attempt stalls, tap **Stop listening** to open the typed and manual controls. Voice attempts also stop after 12 seconds. A stopped attempt cannot add an entry or replace an open proposal.
+
+## Example commands
+
+- Credit — “Sharma ji ne 300 ka saman liya, udhaar likh do”
+- Repayment — “Sharma ji ne 100 rupaye diye”
+- Credit to an account — “शर्मा जी के खाते में पाँच सौ रुपये उधार लिख दो”
+- English credit and repayment — “Add ₹500 credit for Sharma ji” and “Record a repayment of ₹100 for Sharma ji”
+- Incoming repayment — “I received ₹100 from Sharma ji” or “शर्मा जी से सौ रुपये मिले”
+- Telugu repayment — “శర్మ గారు వంద రూపాయలు ఇచ్చారు”
+- Balance — “Sharma ji ka kitna baaki hai?”
+- Today's totals — “aaj ka total”
+
+Today's totals follow the device's local date and update at midnight or when you return to the ledger. Customer balances and saved history carry over.
+- Undo the latest entry — “undo”
+
+A clear microphone command such as **“Sharma ji took ₹500”** saves immediately and shows a receipt. A possible duplicate, a close spelling or a longer unsaved name on a new credit sale, an unmatched repayment name, or a repayment greater than the balance opens a review. When asked for missing details, speak the answer and check the resulting proposal. Use **Edit proposal** or say **“change amount to 100”** to correct a draft. Tap **Save entry** or say the displayed confirmation phrase to save a reviewed draft. To drop the draft, tap **Discard** or say **“discard draft”**, **“इसे छोड़ दो”**, or **“వదిలేయండి”**.
+
+While a proposal is open, you can ask for a customer's saved balance or today's totals and then return to the same proposal. An unrelated price or an ambiguous command leaves the proposal open. If the app was waiting for an amount, you can answer the amount question after checking a saved balance.
+
+If you say only an existing customer’s name and an amount, Voice Khata asks whether it was a credit sale or a repayment. Say **“credit sale”** or **“repayment”** to open the review.
+
+If a follow-up names a different customer or changes a known amount, say the complete transaction again. The app clears the earlier question so it cannot mix the two entries.
+
+While the app is waiting for an answer, say **“undo”** or choose **Cancel question** to abandon the unfinished transaction. Saved entries stay in place. Use **Transaction history → Undo last entry** to remove a saved entry deliberately.
+
+The review shows the balance the proposed entry would leave. If the repayment is larger than the amount due, the preview, saved receipt, customer row, and balance query show the excess as an advance. A draft affects the ledger only after confirmation.
+
+If another tab changes the customer’s balance while a proposal is open, confirmation opens a fresh review before any entry is saved.
+
+If a repayment transcript uses a name that does not match a saved account, the review shows up to three choices. A close spelling such as **Sarma** for **Sharma** appears before unrelated recent accounts. Tap a choice or say **“use customer one”**. Check the revised proposal and save it separately. Link alternate spellings under **Link another spelling** to make future transactions and balance queries use the same account.
+
+A spoken or typed proposal that matches a saved entry from the last minute shows a warning. For a separate transaction, choose **Save another entry** or say **“confirm again”**. To undo a saved entry without the microphone, open **Transaction history → Undo last entry** and check the customer, type, and amount in the confirmation.
+
+Tap **Undo last entry** on a new receipt, or say or type **“undo”** to review the entry to remove. Use **“confirm undo”** or tap **Remove entry** to remove it. Tap **Keep entry** to cancel. If another tab has since changed the latest entry, the receipt’s Undo leaves the ledger unchanged.
+
+After a saved sale or repayment, the confirmation shows the customer, entry type, amount, and resulting balance. If browser voice input is unavailable, open **Type or dictate a command** to use the same parser and review. The command box accepts text from device dictation, including Wispr Flow where it is installed. **Enter a transaction** also works with explicit fields.
+
+Typed and dictated amounts can use formats such as `Rs.300`, `INR 300`, `₹300/-`, and Hindi or Telugu digits. Check the amount in the review before saving.
+
+Amounts are tracked to the paise. Saves and backup restores that would exceed the ledger’s exact range or include fractions of a paise are refused before storage changes.
+
+Choose **Start hands-free** on a compatible browser to record a sale, record a repayment, or ask for the balance without tapping the mic between commands. A clear transaction saves and reads back the new balance. The app listens again after each reply. Say **“stop hands-free”**, tap **Stop hands-free**, or leave the tab to end the session. A listening timeout, browser audio error, or reply that fails to finish within 30 seconds also ends the session and opens the fallback controls.
+
+If the browser blocks the microphone, cannot capture audio, hears no speech, or cannot connect to recognition, the app explains the issue and opens typed and manual entry. Demo buttons are available in the practice ledger.
+
+In a browser with local speech support, open **On-device speech recognition**, select **Recognize microphone audio on this device**, and choose **Set up speech pack** if prompted. Setup can require internet access. Pack support depends on the browser and language. If the selected pack is unavailable, use typed or manual entry or explicitly turn off on-device recognition. Enabling the setting stops standard listening in other open Voice Khata tabs on the same origin and profile. Turn it off explicitly in any open tab where you want standard recognition again. On-device mode also uses local voices for replies. If a local reply voice is missing, read the reply on screen and use the microphone one command at a time.
+
+If a balance query names a customer the ledger cannot find, tap a suggested customer or say **“use customer one”** after tapping the mic. This only reads the selected balance. You can also tap **Edit heard command** after a missed balance query or an unrecognized command, correct the transcript, and choose **Run command**.
+
+Open **Practice ledger** at `?practice=1` to try samples on a separate ledger. After installation on HTTPS or localhost, the page and parser are cached together. The app uses that pair until a complete update installs. Typed and manual entry work in the cached app. Browser microphone recognition may still need internet.
+
+The sample buttons show and run their example phrases in the selected language. When a single fictional Sharma account already exists, switching languages can continue the same sample journey. Customer spellings in the shop ledger still require deliberate linking.
+
+The browser remembers the selected language across refreshes, including when moving between your practice and shop ledgers.
+
+On Chrome or another browser that offers app installation, open the shop ledger on localhost or HTTPS and choose **Install Voice Khata** when it appears. You can also use your browser’s install menu. The launcher opens the shop ledger at the same site origin, with the same browser storage and offline fallback. [Chrome installation guidance](https://developer.chrome.com/docs/modern-web-guidance/guides/pwa/install-web-app)
+
+Use **Link another spelling** to put two spellings or scripts on the same account. Confirm the customer before linking. **Unlink** restores separate balances without deleting entries.
+
+Open **Transaction history** to check saved entries and choose **Correct entry** beside an older mistake. A correction keeps the original date and shows the previous details. Under **Ledger data**, download a JSON backup or restore one into an empty ledger. Review the transaction and linked-name counts in the restore prompt before confirming. The file includes customer names, links and transactions. Keep it somewhere you control.
+
+Tap a name in **Customer balances** to see that account’s current balance and transactions, including entries under linked spellings. In the shop ledger, **Download this account’s CSV** exports only those transactions. Choose **Show all transactions** to return to the full history and undo the latest saved entry.
+
+The history opens with the latest 25 entries. Select **Show older transactions** to see earlier entries and correct them in place.
+
+In the shop ledger, **Ledger data → Download transaction CSV** exports the UTC timestamp, customer account, transaction type, and amount for each entry. Use the CSV for bookkeeping and the JSON backup for restoring Voice Khata.
+
+The [presenter script and judge Q&A](PITCH.md) include the three-minute demo, expected screens, and rehearsals. The [public-source benchmark](BENCHMARK.md) records the hackathon search and the code inspected.
+
+## How it works
+
+`app/index.html` handles the interface, browser speech recognition and synthesis, and the ledger in localStorage. `app/khata-core.js` parses transcripts and calculates balances and daily totals. Docker serves the `app/` directory through Nginx. The app needs no package installation, paid API, API key or `.env` file.
+
+## Tests
+
+```sh
+node --test
+```
+
+## Limits
+
+The browser recognises speech using the selected language and may send audio to its speech service. Mixed-language recognition depends on the browser's transcript. Check the receipt and use Undo if it misheard the customer or amount. Ledger entries stay in the current browser profile and site origin. Clearing site data removes them. Voice Khata has no automatic sync or backup.
