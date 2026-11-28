@@ -556,7 +556,7 @@ function drawReview() {
       button.onclick = () => {
         if (editingDraft || !draft?.choices.includes(choice)) return;
         selectDraftCustomer(String(index + 1));
-        if (draft.account === choice.key && !draft.unmatched) $('review-save').focus();
+        if (draft?.account === choice.key && !draft.unmatched) $('review-save').focus();
       };
       choices.append(button);
     }
@@ -1063,8 +1063,9 @@ async function handle(text, { review = false, fromMic = false, sample = false } 
   }
   if (p.intent === 'balance' && p.name) return lookupBalance(p.name, fromMic ? text : null);
   if (p.intent === 'balance' && (draft || pending)) return say(counter().namedBalance);
-  if (draft && p.intent !== 'undo' && (editingDraft || !p.explicitIntent ||
-    (p.intent !== 'add' && p.intent !== 'pay') || !p.name || p.amount === null)) {
+  // Even a complete second command must not silently replace a pending review.
+  // Use explicit correction, discard or confirm to resolve the first entry.
+  if (draft && p.intent !== 'undo') {
     return showCommandError(counter().draftKept, fromMic ? text : null);
   }
   if (expectingAmount && p.intent === 'unknown') {
@@ -1303,6 +1304,13 @@ async function recordEntry(name, key, amount, type, reviewed, { automatic = fals
     const customer = KhataCore.customerBalances(next, links).get(account);
     return { name: customer.name, balance: customer.paise / 100, undo: undoTarget(next, links) };
   });
+  if (!committed && reviewed && !draft) {
+    // A rejected storage write must not erase the transaction the user reviewed.
+    draft = reviewed;
+    editingDraft = false;
+    drawReview();
+    return false;
+  }
   if (committed?.result === false) {
     if (reviewAgain) {
       if (reviewAgain === 'settlementChanged') {

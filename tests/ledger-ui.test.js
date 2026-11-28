@@ -1496,3 +1496,46 @@ test('settlement respects existing drafts, linked names, advances and localized 
   assert.equal(KhataCore.balanceOf(app.entries(), 'ravi'), 0);
   assert.equal(KhataCore.balanceOf(app.entries(), 'meera'), -50);
 });
+
+test('a complete unrelated transaction cannot replace an open financial review', async () => {
+  const app = page();
+  await app.submit('Ravi', 'add', '500');
+  await app.speak('Ravi paid 100');
+  const original = app.get('review-entry').textContent;
+  const before = app.storage.get('khata');
+  for (const text of ['Meera took 600', 'Ravi paid 250', 'रमेश ने 500 रुपये दिए', 'రమేష్ కి 300 రూపాయలు అప్పు రాయి']) {
+    await app.speak(text);
+    assert.equal(app.get('review-entry').textContent, original);
+    assert.equal(app.storage.get('khata'), before);
+  }
+  await app.speak('change amount to 75');
+  await app.speak('confirm');
+  assert.equal(KhataCore.balanceOf(app.entries(), 'ravi'), 425);
+  assert.equal(app.entries().length, 2);
+});
+
+test('a rejected storage write retains the exact reviewed entry for a safe retry', async () => {
+  class FailingStorage extends Map {
+    set(key, value) {
+      if (this.fail && key === 'khata') throw Error('Quota exceeded');
+      return super.set(key, value);
+    }
+  }
+  const storage = new FailingStorage();
+  const app = page(storage);
+  await app.submit('Ravi', 'add', '500');
+  await app.speak('Ravi paid 125.05');
+  const original = app.get('review-entry').textContent;
+  const before = storage.get('khata');
+  storage.fail = true;
+  await app.speak('confirm');
+  assert.equal(app.get('review').hidden, false);
+  assert.equal(app.get('review-entry').textContent, original);
+  assert.equal(storage.get('khata'), before);
+  assert.match(app.get('msg').textContent, /Could not save/);
+  storage.fail = false;
+  await app.speak('confirm');
+  assert.equal(app.entries().length, 2);
+  assert.equal(KhataCore.balanceOf(app.entries(), 'ravi'), 374.95);
+  assert.equal(app.get('review').hidden, true);
+});
