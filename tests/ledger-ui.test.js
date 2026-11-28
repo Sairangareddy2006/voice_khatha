@@ -1677,3 +1677,53 @@ test('natural payment context stays on the intended customer without creating ot
   assert.equal(app.storage.get('khata-practice'), saved);
   assert.equal(app.get('review').hidden, true);
 });
+
+test('replayable journal retains repeated corrections, undo and links through backup restore', async () => {
+  const app = page();
+  await app.submit('Ravi','add','500.25');
+  app.correct(0); await app.submit('Ravi','add','450');
+  app.correct(0); await app.submit('Ravi','add','425');
+  app.allowClear(); await app.link('रवि','Ravi');
+  await app.submit('रवि','pay','100'); await app.handle('undo');
+  const stored = JSON.parse(app.storage.get('khata'));
+  assert.equal(stored.version,3);
+  assert.deepEqual(stored.journal.events.map(e=>e.kind),['add','correct','correct','link','add','undo']);
+  assert.equal(stored.journal.events[1].before.amount,500.25);
+  assert.equal(stored.journal.events[2].before.amount,450);
+  assert.equal(stored.journal.events.at(-1).before.amount,100);
+  assert.equal(app.entries().length,1);
+  assert.equal(KhataCore.balanceOf(app.entries(),'ravi'),425);
+  assert.match(app.get('audit-list').children[0].textContent,/Undone.*₹100/);
+  assert.match(app.get('audit-summary').textContent,/Recorded changes: 6/);
+  const fresh = page(); fresh.allowClear(); await fresh.restore(await app.backup());
+  assert.deepEqual(JSON.parse(fresh.storage.get('khata')),stored);
+  await fresh.speak('रवि balance'); assert.match(fresh.get('msg').textContent,/₹425/);
+  await fresh.get('alias-list').children[0].children[0].onclick();
+  assert.equal(JSON.parse(fresh.storage.get('khata')).journal.events.at(-1).kind,'unlink');
+});
+test('legacy migration and corrupted replay preserve original storage', async () => {
+  const original=[{name:'Ravi',key:'ravi',amount:100,type:'add',ts:1234567890000}];
+  const app=page(new Map([['khata',JSON.stringify({version:2,entries:original,aliases:[]})]]));
+  assert.match(app.get('audit-summary').textContent,/Starting records: 1/);
+  await app.submit('Ravi','pay','25');
+  const good=JSON.parse(app.storage.get('khata'));
+  assert.deepEqual(good.journal.baseline.entries,original);
+  assert.equal(good.journal.events.length,1);
+  for(const corrupt of [
+    {...good,entries:[{...good.entries[0],amount:999},good.entries[1]]},
+    {...good,journal:{...good.journal,events:[]}},
+    {...good,journal:{...good.journal,events:[{...good.journal.events[0],index:99}]}}
+  ]){
+    const raw=JSON.stringify(corrupt),storage=new Map([['khata',raw]]),broken=page(storage);
+    assert.equal(broken.get('storage').hidden,false);
+    await broken.submit('Ravi','pay','10'); assert.equal(storage.get('khata'),raw);
+    const fresh=page();fresh.allowClear();await fresh.restore(raw);assert.equal(fresh.storage.has('khata'),false);
+  }
+});
+test('undo history cannot be silently replaced by a backup in an apparently empty ledger', async () => {
+  const app=page();await app.submit('Ravi','add','100');await app.handle('undo');
+  assert.equal(app.entries().length,0);
+  const old=app.storage.get('khata'),other=page();await other.submit('Meera','add','50');
+  app.allowClear();await app.restore(await other.backup());assert.equal(app.storage.get('khata'),old);
+  await app.get('clear').onclick();await app.restore(await other.backup());assert.equal(app.entries()[0].name,'Meera');
+});

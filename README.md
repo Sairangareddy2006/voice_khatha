@@ -90,6 +90,8 @@ Under Voice transaction safety, enable Confirm every spoken transaction to requi
 
 Payment phrasing such as “Ravi paid only ₹100 with UPI today” is interpreted without putting payment-method or amount-emphasis words into the name. Explicit tax, discount and unsupported date qualifiers are refused rather than guessed. A deterministic 2,000-entry stress test compares paise balances and aggregate dues/advances with an independent BigInt reference.
 
+The Change history panel preserves saves, undo operations, every correction and alias link/unlink. Version 3 backups include a replayable journal; older version 1/2 backups and legacy storage become a starting snapshot on migration. The app rejects a ledger that does not match journal replay. This detects inconsistent records, not deliberate rewriting of both ledger and journal. Clear/reset deliberately deletes the history too; export a backup before clearing or upgrading. Older builds cannot read version 3 data, so do not downgrade a browser profile after migration. Journal size grows with the number of changes; storage limits still apply.
+
 Amounts are tracked to the paise. Saves and backup restores that would exceed the ledger’s exact range or include fractions of a paise are refused before storage changes.
 
 Choose **Start hands-free** on a compatible browser to record a sale, record a repayment, or ask for the balance without tapping the mic between commands. A clear transaction saves and reads back the new balance. The app listens again after each reply. Say **“stop hands-free”**, tap **Stop hands-free**, or leave the tab to end the session. A listening timeout, browser audio error, or reply that fails to finish within 30 seconds also ends the session and opens the fallback controls.

@@ -60,7 +60,8 @@ form input{box-sizing:border-box;width:100%;font:inherit;padding:8px;border:1px 
 #history-list li{padding-block:5px}
 #history-list button{display:block;font-size:15px;margin-block:4px 8px}
 #edit-note{font-size:16px;margin:0}
-#alias-list{font-size:16px;padding-inline-start:22px}
+#alias-list,#audit-list{font-size:16px;padding-inline-start:22px}
+#audit-list li{padding-block:5px;overflow-wrap:anywhere}#audit-summary{font-size:16px}
 #alias-list button{font-size:15px;margin-inline-start:6px}
 #data-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 #data-actions button{font-size:15px}
@@ -176,6 +177,9 @@ form input{box-sizing:border-box;width:100%;font:inherit;padding:8px;border:1px 
     <button id="alias-save" type="submit"></button>
   </form>
   <ul id="alias-list"></ul>
+</details>
+<details id="audit-history"><summary id="audit-label"></summary>
+  <p id="audit-summary"></p><ol id="audit-list"></ol><button id="audit-more" type="button" hidden></button>
 </details>
 <details><summary id="data-label"></summary><div id="data-actions">
   <button id="export"></button><button id="export-csv" type="button" hidden></button><button id="restore"></button><button id="clear"></button>
@@ -315,8 +319,8 @@ const controls = {
   en: {
     manual: 'Enter a transaction', name: 'Customer', kind: 'Transaction type', amount: 'Amount (₹)', save: 'Save entry',
     history: 'Transaction history', data: 'Ledger data', export: 'Download backup', exportCsv: 'Download transaction CSV', restore: 'Restore backup', clear: 'Clear all data',
-    confirm: 'Delete every entry from this browser? Download a backup first if you want to restore them later.',
-    invalidBackup: 'Choose a valid Voice Khata backup.', restoreFull: 'Restore requires an empty ledger.', restored: 'Backup restored.',
+    confirm: 'Delete every entry and its change history from this browser? Download a backup first if you want to restore them later.',
+    invalidBackup: 'Choose a valid Voice Khata backup.', restoreFull: 'Restore requires an empty ledger with no change history.', restored: 'Backup restored.',
     confirmRestore: (entries, links) => 'Restore ' + entries + (entries === 1 ? ' transaction' : ' transactions') +
       ' and ' + links + (links === 1 ? ' linked name' : ' linked names') + ' from this backup?',
     blocked: 'No change made. Say one clear command, or enter the transaction below.',
@@ -334,7 +338,7 @@ const controls = {
   hi: {
     manual: 'लेन-देन दर्ज करें', name: 'ग्राहक', kind: 'लेन-देन का प्रकार', amount: 'राशि (₹)', save: 'एंट्री सेव करें',
     history: 'लेन-देन का इतिहास', data: 'खाते का डेटा', export: 'बैकअप डाउनलोड करें', exportCsv: 'लेन-देन CSV डाउनलोड करें', restore: 'बैकअप बहाल करें', clear: 'सभी एंट्री मिटाएँ',
-    confirm: 'इस ब्राउज़र की सभी एंट्री मिटाएँ? बाद में वापस लाने के लिए पहले बैकअप डाउनलोड करें।',
+    confirm: 'इस ब्राउज़र की सभी एंट्री और बदलावों का इतिहास मिटाएँ? बाद में वापस लाने के लिए पहले बैकअप डाउनलोड करें।',
     invalidBackup: 'Voice Khata की सही बैकअप फ़ाइल चुनें।', restoreFull: 'बैकअप बहाल करने के लिए खाता खाली होना चाहिए।', restored: 'बैकअप बहाल हो गया।',
     confirmRestore: (entries, links) => 'इस बैकअप से ' + entries + ' लेन-देन और ' + links + ' जुड़े नाम बहाल करें?',
     blocked: 'कोई बदलाव नहीं हुआ। एक साफ़ निर्देश बोलें या नीचे लेन-देन दर्ज करें।',
@@ -352,7 +356,7 @@ const controls = {
   te: {
     manual: 'లావాదేవీ నమోదు చేయండి', name: 'ఖాతాదారు', kind: 'లావాదేవీ రకం', amount: 'మొత్తం (₹)', save: 'నమోదు చేయండి',
     history: 'లావాదేవీల చరిత్ర', data: 'ఖాతా సమాచారం', export: 'బ్యాకప్ డౌన్‌లోడ్ చేయండి', exportCsv: 'లావాదేవీల CSV డౌన్‌లోడ్ చేయండి', restore: 'బ్యాకప్ పునరుద్ధరించండి', clear: 'అన్ని ఎంట్రీలను తొలగించండి',
-    confirm: 'ఈ బ్రౌజర్‌లోని అన్ని ఎంట్రీలను తొలగించాలా? తిరిగి పొందాలంటే ముందుగా బ్యాకప్ తీసుకోండి.',
+    confirm: 'ఈ బ్రౌజర్‌లోని అన్ని ఎంట్రీలు, మార్పుల చరిత్రను తొలగించాలా? తిరిగి పొందాలంటే ముందుగా బ్యాకప్ తీసుకోండి.',
     invalidBackup: 'సరైన Voice Khata బ్యాకప్ ఫైల్ ఎంచుకోండి.', restoreFull: 'బ్యాకప్ పునరుద్ధరించడానికి ఖాతా ఖాళీగా ఉండాలి.', restored: 'బ్యాకప్ పునరుద్ధరించబడింది.',
     confirmRestore: (entries, links) => 'ఈ బ్యాకప్ నుంచి ' + entries + ' లావాదేవీలు, ' + links + ' జత చేసిన పేర్లను పునరుద్ధరించాలా?',
     blocked: 'మార్పు జరగలేదు. ఒక స్పష్టమైన ఆదేశం చెప్పండి లేదా కింద నమోదు చేయండి.',
@@ -552,6 +556,8 @@ const counterText = {
 const counter = () => counterText[$('lang').value];
 let entries = [];
 let aliases = new Map();
+let journal = null;
+let auditLimit = 25;
 let pending = null;
 let undoReview = null;
 let balanceChoices = [];
@@ -842,8 +848,102 @@ function readAliases(links) {
   return result;
 }
 
-const snapshot = (items, links) => ({ version: 2, entries: items, aliases: Array.from(links.values()) });
-const emptyLedger = () => ({ items: [], links: new Map() });
+
+const sameRecord = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const newJournal = (items, links) => ({ baseline: { entries: items.slice(), aliases: Array.from(links.values()) }, events: [] });
+const snapshot = (items, links, audit) => ({ version: 3, entries: items, aliases: Array.from(links.values()), journal: audit });
+const emptyLedger = () => ({ items: [], links: new Map(), audit: newJournal([], new Map()) });
+
+// Detect inconsistent persisted state by replaying the operation log.
+// This is not cryptographic authentication against a device owner.
+function replayJournal(audit) {
+  if (!audit?.baseline || !validEntries(audit.baseline.entries) || !Array.isArray(audit.events)) throw Error('Invalid journal');
+  const items = audit.baseline.entries.slice();
+  const links = readAliases(audit.baseline.aliases);
+  for (const event of audit.events) {
+    if (!event || !validTimestamp(event.ts)) throw Error('Invalid event time');
+    switch (event.kind) {
+      case 'add':
+        if (event.index !== items.length || !validEntry(event.after)) throw Error('Invalid add');
+        items.push(event.after);
+        break;
+      case 'undo':
+        if (event.index !== items.length - 1 || !items.length || !sameRecord(items.at(-1), event.before)) throw Error('Invalid undo');
+        items.pop();
+        break;
+      case 'correct':
+        if (!Number.isInteger(event.index) || event.index < 0 || event.index >= items.length ||
+          !sameRecord(items[event.index], event.before) || !validEntry(event.after) ||
+          event.before.ts !== event.after.ts) throw Error('Invalid correction');
+        items[event.index] = event.after;
+        break;
+      case 'link': {
+        const link = event.after;
+        const key = typeof link?.alias === 'string' ? KhataCore.key(link.alias) : '';
+        if (!key || links.has(key)) throw Error('Invalid link');
+        const proposed = readAliases([...links.values(), link]);
+        links.set(key, proposed.get(key));
+        break;
+      }
+      case 'unlink': {
+        const key = typeof event.before?.alias === 'string' ? KhataCore.key(event.before.alias) : '';
+        if (!links.has(key) || !sameRecord(links.get(key), event.before)) throw Error('Invalid unlink');
+        links.delete(key);
+        break;
+      }
+      default: throw Error('Unknown operation');
+    }
+  }
+  if (!validEntries(items)) throw Error('Invalid replayed ledger');
+  return { items, links };
+}
+
+function decodeLedger(data, { backup = false } = {}) {
+  if (data?.version === 3 || data?.version === 2 || (backup && data?.version === 1)) {
+    if (!validEntries(data.entries)) throw Error('Invalid ledger entries');
+    const items = data.entries;
+    const links = data.version === 1 ? new Map() : readAliases(data.aliases);
+    const audit = data.version === 3 ? data.journal : newJournal(items, links);
+    if (data.version === 3) {
+      const replayed = replayJournal(audit);
+      if (!sameRecord(items, replayed.items) ||
+        !sameRecord(Array.from(links.values()), Array.from(replayed.links.values()))) throw Error('Ledger/journal mismatch');
+    }
+    return { items, links, audit };
+  }
+  if (!backup && validEntries(data)) return { items: data, links: new Map(), audit: newJournal(data, new Map()) };
+  throw Error('Unrecognized ledger data');
+}
+
+function appendAudit(audit, before, beforeLinks, items, links) {
+  const ts = Date.now();
+  const old = Array.from(beforeLinks.values()), current = Array.from(links.values());
+  let event;
+  if (!sameRecord(old, current)) {
+    if (!sameRecord(before, items)) throw Error('Mixed operation');
+    if (links.size === beforeLinks.size + 1) {
+      const added = current.find(link => !beforeLinks.has(KhataCore.key(link.alias)));
+      if (!added) throw Error('Invalid link');
+      event = { kind: 'link', ts, after: added };
+    } else if (links.size === beforeLinks.size - 1) {
+      const removed = old.find(link => !links.has(KhataCore.key(link.alias)));
+      if (!removed) throw Error('Invalid unlink');
+      event = { kind: 'unlink', ts, before: removed };
+    } else throw Error('Unsupported alias update');
+  } else if (items.length === before.length + 1 && before.every((entry, i) => entry === items[i])) {
+    event = { kind: 'add', ts, index: before.length, after: items.at(-1) };
+  } else if (items.length === before.length - 1 && items.every((entry, i) => entry === before[i])) {
+    event = { kind: 'undo', ts, index: items.length, before: before.at(-1) };
+  } else if (items.length === before.length) {
+    const changed = before.flatMap((entry, i) => entry === items[i] ? [] : [i]);
+    if (changed.length === 1) {
+      const index = changed[0];
+      event = { kind: 'correct', ts, index, before: before[index], after: items[index] };
+    } else if (changed.length) throw Error('Unsupported bulk update');
+  } else throw Error('Unsupported update');
+  return event ? { baseline: audit.baseline, events: [...audit.events, event] } : audit;
+}
+const hasAuditHistory = audit => Boolean(audit?.events.length || audit?.baseline.entries.length || audit?.baseline.aliases.length);
 const accountName = (key, fallback, links = aliases) => links.get(KhataCore.key(key))?.name ?? fallback;
 let dayRollover;
 
@@ -867,13 +967,7 @@ function scheduleDayRollover() {
 function readLedger() {
   const saved = localStorage.getItem(ledgerKey);
   if (saved === null) return emptyLedger();
-  const data = JSON.parse(saved);
-  if (data?.version === 2) {
-    if (!validEntries(data.entries)) throw Error('Invalid ledger entries');
-    return { items: data.entries, links: readAliases(data.aliases) };
-  }
-  if (validEntries(data)) return { items: data, links: new Map() };
-  throw Error('Unrecognized ledger data');
+  return decodeLedger(JSON.parse(saved));
 }
 
 function drawCustomerList(customers = KhataCore.customerBalances(entries, aliases)) {
@@ -935,6 +1029,7 @@ function draw() {
     aliasList.append(item);
   }
   drawHistory(customers);
+  drawAudit();
 }
 
 function drawHistory(customers = KhataCore.customerBalances(entries, aliases)) {
@@ -1012,12 +1107,49 @@ $('history-more').onclick = () => {
   }
 };
 
+const auditLabels = {
+  en: { title: 'Change history', baseline: 'Starting records', changes: 'Recorded changes', more: 'Show older changes', empty: 'No changes recorded yet', add: 'Saved', undo: 'Undone', correct: 'Corrected', link: 'Linked', unlink: 'Unlinked' },
+  hi: { title: 'बदलावों का इतिहास', baseline: 'शुरुआती एंट्री', changes: 'दर्ज बदलाव', more: 'पुराने बदलाव दिखाएँ', empty: 'अभी कोई बदलाव दर्ज नहीं है', add: 'दर्ज', undo: 'हटाया', correct: 'सुधारा', link: 'जोड़ा', unlink: 'अलग किया' },
+  te: { title: 'మార్పుల చరిత్ర', baseline: 'ప్రారంభ ఎంట్రీలు', changes: 'నమోదైన మార్పులు', more: 'పాత మార్పులు చూపండి', empty: 'ఇంకా మార్పులు నమోదు కాలేదు', add: 'నమోదు', undo: 'తొలగింపు', correct: 'సవరణ', link: 'జత', unlink: 'వేరు' }
+};
+function drawAudit() {
+  const labels = auditLabels[$('lang').value];
+  $('audit-label').textContent = labels.title;
+  $('audit-more').textContent = labels.more;
+  const list = $('audit-list');
+  list.replaceChildren();
+  const events = journal?.events ?? [];
+  $('audit-summary').textContent = labels.baseline + ': ' + (journal?.baseline.entries.length ?? 0) +
+    ' · ' + labels.changes + ': ' + events.length;
+  const date = new Intl.DateTimeFormat(language().v, { dateStyle: 'medium', timeStyle: 'short' });
+  const describe = entry => entry.name + ' · ' + receiptLabels[$('lang').value][entry.type] + ' · ₹' + format(entry.amount);
+  for (const event of events.slice(-auditLimit).reverse()) {
+    const row = document.createElement('li');
+    let details;
+    if (event.kind === 'correct') details = describe(event.before) + ' → ' + describe(event.after);
+    else if (event.kind === 'link' || event.kind === 'unlink') {
+      const link = event.after ?? event.before;
+      details = link.alias + ' → ' + link.name;
+    } else details = describe(event.after ?? event.before);
+    row.textContent = date.format(event.ts) + ' · ' + labels[event.kind] + ' · ' + details;
+    list.append(row);
+  }
+  if (!events.length) {
+    const row = document.createElement('li');
+    row.textContent = labels.empty;
+    list.append(row);
+  }
+  $('audit-more').hidden = events.length <= auditLimit;
+}
+$('audit-more').onclick = () => { auditLimit += 25; drawAudit(); };
+
 function refreshLedger() {
   let readable = true;
   try {
     const saved = readLedger();
     entries = saved.items;
     aliases = saved.links;
+    journal = saved.audit;
     $('storage').hidden = true;
   } catch {
     $('storage').hidden = false;
@@ -1028,16 +1160,19 @@ function refreshLedger() {
   return readable;
 }
 
-async function updateLedger(change, { reset = false } = {}) {
+async function updateLedger(change, { reset = false, restore = null } = {}) {
   const update = () => {
-    const { items, links } = reset ? emptyLedger() : readLedger();
-    const originalCount = items.length;
+    const { items, links, audit } = reset ? emptyLedger() : readLedger();
+    const before = items.slice(), beforeLinks = new Map(links);
+    if (restore && (items.length || links.size || hasAuditHistory(audit))) return { result: false };
     const result = change(items, links);
     if (result === false) return { result };
-    if (items.length >= originalCount && !KhataCore.ledgerAmountsFit(items)) return { amountLimit: true };
-    localStorage.setItem(ledgerKey, JSON.stringify(snapshot(items, links)));
+    if (!KhataCore.ledgerAmountsFit(items)) return { amountLimit: true };
+    const nextAudit = restore ? restore.audit : appendAudit(audit, before, beforeLinks, items, links);
+    localStorage.setItem(ledgerKey, JSON.stringify(snapshot(items, links, nextAudit)));
     entries = items;
     aliases = links;
+    journal = nextAudit;
     return { result };
   };
   let committed;
@@ -1841,8 +1976,8 @@ function downloadLedgerFile(contents, type, filename) {
 
 $('export').onclick = () => {
   try {
-    const { items, links } = readLedger();
-    downloadLedgerFile(JSON.stringify(snapshot(items, links), null, 2), 'application/json', 'voice-khata-backup.json');
+    const { items, links, audit } = readLedger();
+    downloadLedgerFile(JSON.stringify(snapshot(items, links, audit), null, 2), 'application/json', 'voice-khata-backup.json');
   } catch {
     say(message().unreadable);
   }
@@ -1917,25 +2052,19 @@ $('backup-file').onchange = async event => {
   input.value = '';
   if (!file) return;
   let backup;
-  let links;
   try {
-    backup = JSON.parse(await file.text());
-    if (![1, 2].includes(backup?.version) || !validEntries(backup.entries)) {
-      return say(control().invalidBackup);
-    }
-    links = backup.version === 2 ? readAliases(backup.aliases) : new Map();
+    backup = decodeLedger(JSON.parse(await file.text()), { backup: true });
   } catch {
     return say(control().invalidBackup);
   }
   if (!refreshLedger()) return say(message().unreadable);
-  if (entries.length || aliases.size) return say(control().restoreFull);
-  if (!window.confirm(control().confirmRestore(backup.entries.length, links.size))) return;
+  if (entries.length || aliases.size || hasAuditHistory(journal)) return say(control().restoreFull);
+  if (!window.confirm(control().confirmRestore(backup.items.length, backup.links.size))) return;
   const committed = await updateLedger((next, currentLinks) => {
-    if (next.length || currentLinks.size) return false;
-    for (const entry of backup.entries) next.push(entry);
-    for (const [key, link] of links) currentLinks.set(key, link);
+    for (const entry of backup.items) next.push(entry);
+    for (const [key, link] of backup.links) currentLinks.set(key, link);
     return true;
-  });
+  }, { restore: backup });
   if (committed) {
     if (committed.result) {
       pending = null;
