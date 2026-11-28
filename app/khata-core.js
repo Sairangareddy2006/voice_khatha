@@ -54,6 +54,11 @@
   ].forEach(([value, text]) => quantitiesFor(value, text.normalize()));
 
   const ambiguous = new Map([['do', 2], ['दो', 2], ['das', 10], ['दस', 10]]);
+  const fractionModifiers = new Map([
+    ['sawa', 0.25], ['sava', 0.25], ['सवा', 0.25],
+    ['saadhe', 0.5], ['sadhe', 0.5], ['saade', 0.5], ['साढ़े'.normalize(), 0.5],
+    ['paune', -0.25], ['pauney', -0.25], ['पौने', -0.25]
+  ]);
   const scales = new Map();
   for (const [value, text] of [
     [100, 'hundred sau सौ వంద వందలు వందల vanda vandalu vandala'],
@@ -106,7 +111,7 @@
   const entryPaise = (type, amount) => (type === 'add' ? 1 : -1) * toPaise(amount);
   const normalizeDigits = text => text.replace(/[౦-౯०-९]/g, digit =>
     '౦౧౨౩౪౫౬౭౮౯०१२३४५६७८९'.indexOf(digit) % 10);
-  const isNumberWord = word => quantities.has(word) || scales.has(word) || ambiguous.has(word);
+  const isNumberWord = word => quantities.has(word) || scales.has(word) || ambiguous.has(word) || fractionModifiers.has(word);
   const startsAmount = word => /\d/.test(word) || isNumberWord(word.toLowerCase());
   const normalizeMoney = text => normalizeDigits(text)
     .replace(/(?<=\d)\/[-−–](?=$|[\s.,!?।॥:;()"“”])/g, ' ')
@@ -266,6 +271,22 @@
         (expectingAmount && tokens.length === 1))) return { value: ambiguous.get(word) };
       return null;
     });
+    // Consume conventional quarter/half modifiers only next to an explicit
+    // scale; do not guess what an unscaled phrase such as "sawa 300" means.
+    for (let i = 0; i < tokens.length; i++) {
+      if (!fractionModifiers.has(tokens[i])) continue;
+      const delta = fractionModifiers.get(tokens[i]);
+      const next = parts[i + 1];
+      if (next?.scale) {
+        parts[i] = { value: 1 + delta };
+      } else if (next && Number.isInteger(next.value) && next.value >= 1 &&
+        next.value <= 9 && parts[i + 2]?.scale) {
+        parts[i] = { value: next.value + delta };
+        parts[i + 1] = { consumed: true };
+      } else if (next) {
+        parts[i] = { value: NaN };
+      }
+    }
     const used = new Set();
     let subtotal = 0;
     let group = 0;
@@ -277,6 +298,7 @@
     let invalid = false;
     for (let i = 0; i < parts.length; i++) {
       const part = parts[i];
+      if (part?.consumed) { used.add(i); continue; }
       if (!part) {
         if (negative.has(tokens[i])) {
           let next = i + 1;
@@ -437,9 +459,21 @@
     const returnModifier = intent === 'pay' ? tokens.findIndex((word, i) =>
       word === 'తిరిగి' && completedRepayment.has(tokens[i + 1]) && amount.used.size > 0 &&
       [...amount.used].some(index => index < i)) : -1;
+    // Strip a payment method only when an explicit suffix follows the money.
+    // A customer called Cash or UPI is otherwise a valid account name.
+    const methodIndex = intent === 'pay' && amount.value !== null &&
+      [...amount.used].some(index => index < tokens.length - 2) &&
+      ['in', 'by', 'via', 'through'].includes(tokens.at(-2)) &&
+      ['cash', 'upi', 'card', 'cheque', 'check'].includes(tokens.at(-1))
+      ? tokens.length - 2 : -1;
+    const auxiliaryIndex = intent === 'pay' && amount.value !== null
+      ? tokens.findIndex((word, i) => i > 0 && word === 'has' &&
+        ['paid', 'repaid'].includes(tokens[i + 1]) && [...amount.used].some(index => index > i + 1))
+      : -1;
     const nameWords = tokens.filter((word, i) => (bakiIndex < 0 || i < bakiIndex) &&
       (!incoming || (i >= incoming[0] && i < incoming[1])) &&
-      i !== goodsIndex && i !== returnIndex && i !== returnModifier && !queryNoise?.has(i) && word !== '(' &&
+      i !== goodsIndex && i !== returnIndex && i !== returnModifier && i !== auxiliaryIndex &&
+      !(methodIndex >= 0 && i >= methodIndex) && !queryNoise?.has(i) && word !== '(' &&
       !(accountIndex >= 0 && i >= accountIndex && i <= accountIndex + 2) &&
       !amount.used.has(i) && !ignored.some(group => group.has(word)) &&
       !(word === 'दो' && tokens[i - 1] === 'लिख'));

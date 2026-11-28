@@ -1367,3 +1367,16 @@ test('voice and typed aggregate balance queries preserve drafts and never net un
   const reopened = page(app.storage, '?practice=1');
   assert.match(reopened.get('outstanding').textContent, /₹200.04 due · ₹50 in advances/);
 });
+
+test('spoken fractional repayments with explicit payment methods remain on the saved account', async () => {
+  let active;
+  class Recognition { start() { active = this; } abort() {} }
+  const app = page(new Map(), '?practice=1', Recognition);
+  await app.submit('Ravi', 'add', '500');
+  app.get('mic').onclick();
+  await active.onresult({results: [[{transcript: 'Ravi paid paune do sau in cash', confidence: 0.9}]]});
+  assert.equal(app.get('review').hidden, true);
+  assert.equal(app.get('receipt-balance').textContent, '₹325');
+  assert.equal(app.entries().length, 2);
+  assert.equal(KhataCore.customerBalances(app.entries()).size, 1);
+});

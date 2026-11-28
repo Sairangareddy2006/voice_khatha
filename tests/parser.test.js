@@ -337,3 +337,37 @@ test('outstanding totals separate advances across customers and group linked nam
   assert.deepEqual(K.outstandingTotals(entries, aliases), { due: 200.04, advance: 50, dueAccounts: 1, advanceAccounts: 1 });
   assert.deepEqual(K.outstandingTotals([]), { due: 0, advance: 0, dueAccounts: 0, advanceAccounts: 0 });
 });
+
+test('conventional spoken Indian money fractions retain the correct amount and customer', () => {
+  for (const [text, amount] of [
+    ['Ravi paid sawa sau rupees', 125], ['Ravi paid paune do sau', 175],
+    ['Ravi paid saadhe teen sau', 350], ['Ravi paid saade chaar hazaar', 4500],
+    ['Ravi paid सवा सौ रुपये', 125], ['Ravi paid पौने दो सौ रुपये', 175],
+    ['Ravi paid साढ़े तीन हज़ार रुपये', 3500]
+  ]) {
+    const p = K.parse(text);
+    assert.equal(p.intent, 'pay', text);
+    assert.equal(p.name, 'Ravi', text);
+    assert.equal(p.amount, amount, text);
+    assert.equal(K.canSaveImmediately(text, p.name, p.intent), true, text);
+  }
+  for (const text of ['Ravi paid sawa 300', 'Ravi paid -sawa sau', 'Ravi paid sawa sau or 200', 'Ravi paid sawa sau and 300']) {
+    const p = K.parse(text);
+    assert.equal(p.amount, null, text);
+    assert.equal(K.canSaveImmediately(text, p.name, 'pay'), false, text);
+  }
+  assert.equal(K.parse('Sawa paid 100').name, 'Sawa');
+  assert.equal(K.revisedAmount('change amount to paune do sau'), 175);
+});
+
+test('payment method suffixes and English auxiliaries do not become customer names', () => {
+  for (const text of ['Ravi paid 100 in cash', 'Ravi paid 100 via UPI', 'Ravi paid 100 by card', 'Ravi has paid ₹100']) {
+    const p = K.parse(text);
+    assert.equal(p.intent, 'pay', text);
+    assert.equal(p.name, 'Ravi', text);
+    assert.equal(p.amount, 100, text);
+  }
+  assert.equal(K.parse('Cash paid 100').name, 'Cash');
+  assert.equal(K.parse('UPI paid 100').name, 'Upi');
+  assert.equal(K.parse('Ravi Cash paid 100').name, 'Ravi Cash');
+});

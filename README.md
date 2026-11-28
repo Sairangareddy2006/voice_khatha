@@ -45,6 +45,7 @@ If a voice attempt stalls, tap **Stop listening** to open the typed and manual c
 - Hindi spoken amount — “रमेश ने पैंतालीस रुपये चुकाए”
 - Balance — “Sharma ji ka kitna baaki hai?”
 - Today's totals — “aaj ka total”
+- Indian spoken amounts — “Ravi paid paune do sau in cash” (₹175), “Ravi paid saadhe teen sau” (₹350), or “रवि ने सवा सौ रुपये दिए” (₹125). Unscaled ambiguous fractions are rejected rather than guessed. Recognized trailing payment-method words do not become part of the customer name; this does not store the payment method.
 - All customer balances — “total outstanding”, “सबका कितना बाकी है?” or “అందరి బాకీ ఎంత?”
 
 All-customer dues and advances are shown separately above today's totals. A customer's advance never offsets a different customer's debt. The query is read-only, including during an open transaction review.
