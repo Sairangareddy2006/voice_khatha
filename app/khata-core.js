@@ -30,6 +30,29 @@
   quantitiesFor(1.5, 'dedh डेढ़');
   quantitiesFor(2.5, 'dhai ढाई');
 
+  // Native number words commonly returned by Hindi and Telugu speech recognition.
+  [
+    [11, 'ग्यारह పదకొండు'], [12, 'बारह పన్నెండు'], [13, 'तेरह పదమూడు'],
+    [14, 'चौदह పద్నాలుగు పదనాలుగు'], [16, 'सोलह పదహారు'],
+    [17, 'सत्रह పదిహేడు'], [18, 'अठारह పద్దెనిమిది'], [19, 'उन्नीस పంతొమ్మిది'],
+    [21, 'इक्कीस'], [22, 'बाईस बाइस'], [23, 'तेईस'], [24, 'चौबीस'],
+    [26, 'छब्बीस'], [27, 'सत्ताईस'], [28, 'अट्ठाईस'], [29, 'उनतीस'],
+    [31, 'इकतीस इकत्तीस'], [32, 'बत्तीस'], [33, 'तैंतीस'], [34, 'चौंतीस'],
+    [35, 'पैंतीस'], [36, 'छत्तीस'], [37, 'सैंतीस'], [38, 'अड़तीस अड़तीस'], [39, 'उनतालीस'],
+    [41, 'इकतालीस'], [42, 'बयालीस'], [43, 'तैंतालीस'], [44, 'चवालीस चौवालीस'],
+    [45, 'पैंतालीस'], [46, 'छियालीस'], [47, 'सैंतालीस'], [48, 'अड़तालीस अड़तालीस'], [49, 'उनचास'],
+    [51, 'इक्यावन'], [52, 'बावन'], [53, 'तिरपन'], [54, 'चौवन'], [55, 'पचपन'],
+    [56, 'छप्पन'], [57, 'सत्तावन'], [58, 'अट्ठावन'], [59, 'उनसठ'],
+    [61, 'इकसठ'], [62, 'बासठ'], [63, 'तिरसठ'], [64, 'चौंसठ'], [65, 'पैंसठ'],
+    [66, 'छियासठ'], [67, 'सड़सठ सड़सठ'], [68, 'अड़सठ अड़सठ'], [69, 'उनहत्तर'],
+    [71, 'इकहत्तर'], [72, 'बहत्तर'], [73, 'तिहत्तर'], [74, 'चौहत्तर'],
+    [76, 'छिहत्तर'], [77, 'सतहत्तर'], [78, 'अठहत्तर'], [79, 'उन्नासी'],
+    [81, 'इक्यासी'], [82, 'बयासी'], [83, 'तिरासी'], [84, 'चौरासी'],
+    [85, 'पचासी'], [86, 'छियासी'], [87, 'सत्तासी'], [88, 'अट्ठासी'], [89, 'नवासी'],
+    [91, 'इक्यानवे'], [92, 'बानवे'], [93, 'तिरानवे'], [94, 'चौरानवे'],
+    [95, 'पंचानवे पचानवे'], [96, 'छियानवे'], [97, 'सत्तानवे'], [98, 'अट्ठानवे'], [99, 'निन्यानवे']
+  ].forEach(([value, text]) => quantitiesFor(value, text.normalize()));
+
   const ambiguous = new Map([['do', 2], ['दो', 2], ['das', 10], ['दस', 10]]);
   const scales = new Map();
   for (const [value, text] of [
@@ -46,9 +69,9 @@
   const currency = words('₹ rupaye rupay rupees rupee rs inr రూపాయలు రూపాయి rupayalu रुपये रुपए रुपया रूपये');
   const undo = words('undo cancel galat thappu radhu రద్దు తప్పు रद्द गलत हटाओ');
   const undoCommands = new Set(['undo', 'undo last entry', 'undo the last entry', 'cancel last entry', 'రద్దు', 'रद्द', 'हटाओ']);
-  const negation = words("not no never don't didn't doesn't hasn't haven't isn't wasn't weren't won't wouldn't cannot can't nahi nahin mat नहीं नही मत లేదు ఇవ్వలేదు కట్టలేదు వద్దు కాదు ledu vaddu");
+  const negation = words("not no never don't didn't doesn't hasn't haven't isn't wasn't weren't won't wouldn't cannot can't nahi nahin mat नहीं नही मत లేదు ఇవ్వలేదు కట్టలేదు చెల్లించలేదు చెల్లించవద్దు వద్దు కాదు ledu vaddu");
   const uncertain = words('if maybe suppose perhaps might will would shayad अगर शायद ఒకవేళ');
-  const payment = words('paid pay payment repay repaid repayment jama diya diye chukaya ichadu icchadu ichindi kattadu kattindi జమ ఇచ్చాడు ఇచ్చారు ఇచ్చింది కట్టాడు కట్టారు కట్టింది जमा दिया दिए दिये चुकाया भुगतान');
+  const payment = words('paid pay payment repay repaid repayment jama diya diye chukaya ichadu icchadu ichindi kattadu kattindi జమ ఇచ్చాడు ఇచ్చారు ఇచ్చింది కట్టాడు కట్టారు కట్టింది जमा दिया दिए दिये चुकाया चुकाए चुकाई चुकाईं भुगतान చెల్లించాడు చెల్లించారు చెల్లించింది');
   const balance = words('baaki balance bakaya bakki outstanding kitna entha enta much owe బాకీ ఎంత బ్యాలెన్స్ बाकी बकाया कितना बैलेंस');
   const bakiEnding = words('kitna kitni hai hain');
   const accountGenitive = words('ke के');
@@ -64,12 +87,12 @@
   const teluguCreditWrite = words('రాయి రాయండి');
   const uncertainReturn = words('na naa न ना kya क्या');
   const questionParticle = words('kya क्या కదా కాదా');
-  const teluguQuestionVerb = words('ఇచ్చారా ఇచ్చాడా ఇచ్చిందా కట్టారా కట్టాడా కట్టిందా తీసుకున్నారా తీసుకున్నాడా తీసుకుందా');
+  const teluguQuestionVerb = words('ఇచ్చారా ఇచ్చాడా ఇచ్చిందా కట్టారా కట్టాడా కట్టిందా చెల్లించారా చెల్లించాడా చెల్లించిందా తీసుకున్నారా తీసుకున్నాడా తీసుకుందా');
   const hindiNegativeMarker = words('na naa न ना');
   const indirectSpeech = words('said says told asked asks mentioned thinks agreed suggested requested claims apparently wants wanted want plan plans intended needs should could can must yesterday tomorrow earlier later last previous kal beeta pichle kaha bola boli poocha puucha chahiye chahta chahti कल बीते पिछले कहा बोला बोली पूछा चाहिए चाहता चाहती నిన్న రేపు అన్నాడు అన్నారు చెప్పాడు చెప్పారు అడిగాడు అడిగారు కావాలి');
   const unnamedCustomer = words('i we me us he she they it you him her them customer someone somebody main maine hum ham woh who मैं मैंने हम वह उसने कोई ग्राहक నేను మేము మీరు అతను ఆమె తను వాళ్లు');
-  const completedSale = words('took bought liya liye likh likho raayi rayi rayandi tisukunnadu लिया लिए लिख लिखो रాయి రాయండి తీసుకున్నాడు తీసుకున్నారు తీసుకుంది');
-  const completedRepayment = words('paid repaid gave diya diye jama chukaya ichadu icchadu ichindi kattadu kattindi दिया दिए दिये जमा चुकाया ఇచ్చాడు ఇచ్చారు ఇచ్చింది కట్టాడు కట్టారు కట్టింది జమ');
+  const completedSale = words('took bought liya liye likh likho raayi rayi rayandi tisukunnadu लिया लिए लिख लिखो రాయి రాయండి తీసుకున్నాడు తీసుకున్నారు తీసుకుంది');
+  const completedRepayment = words('paid repaid gave diya diye jama chukaya ichadu icchadu ichindi kattadu kattindi दिया दिए दिये जमा चुकाया चुकाए चुकाई चुकाईं ఇచ్చాడు ఇచ్చారు ఇచ్చింది కట్టాడు కట్టారు కట్టింది జమ చెల్లించాడు చెల్లించారు చెల్లించింది');
   const total = words('total summary మొత్తం टोटल कुल');
   const today = words('today aaj ivala iroju ఈరోజు ఇవాళ आज');
   const credit = words('udhaar udhar likh likho liya liye le lo add credit took owes appu raayi rayi rayandi tisukunnadu అప్పు రాయి రాయండి తీసుకున్నాడు తీసుకున్నారు తీసుకుంది ఉద్దెర उधार उधर लिखो लिख लिया ले');
@@ -197,6 +220,9 @@
 
   function canSaveImmediately(text, name, intent) {
     const tokens = tokenize(text);
+    const parsed = parse(text);
+    if (parsed.explicitIntent !== intent || parsed.invalidAmount || parsed.amount === null ||
+      key(parsed.name) !== key(name)) return false;
     const nameTokens = tokenize(name);
     if (!nameTokens.some(word => /\p{L}/u.test(word) && !honorifics.has(word)) ||
       tokens.some(word => indirectSpeech.has(word) || balance.has(word) || total.has(word) || word === 'owes')) {
@@ -391,9 +417,13 @@
       (amount.used.has(i - 2) || (currency.has(tokens[i - 2]) && amount.used.has(i - 3)))) : -1;
     const accountIndex = intent === 'add' && has(writeCredit)
       ? tokens.findIndex((_, i) => accountPhraseAt(tokens, i)) : -1;
+    // "returned" is action context, not part of a customer's name.
+    const returnModifier = intent === 'pay' ? tokens.findIndex((word, i) =>
+      word === 'తిరిగి' && completedRepayment.has(tokens[i + 1]) && amount.used.size > 0 &&
+      [...amount.used].some(index => index < i)) : -1;
     const nameWords = tokens.filter((word, i) => (bakiIndex < 0 || i < bakiIndex) &&
       (!incoming || (i >= incoming[0] && i < incoming[1])) &&
-      i !== goodsIndex && i !== returnIndex && !queryNoise?.has(i) && word !== '(' &&
+      i !== goodsIndex && i !== returnIndex && i !== returnModifier && !queryNoise?.has(i) && word !== '(' &&
       !(accountIndex >= 0 && i >= accountIndex && i <= accountIndex + 2) &&
       !amount.used.has(i) && !ignored.some(group => group.has(word)) &&
       !(word === 'दो' && tokens[i - 1] === 'लिख'));

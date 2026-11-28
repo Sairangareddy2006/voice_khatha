@@ -38,7 +38,9 @@ If a voice attempt stalls, tap **Stop listening** to open the typed and manual c
 - Credit to an account — “शर्मा जी के खाते में पाँच सौ रुपये उधार लिख दो”
 - English credit and repayment — “Add ₹500 credit for Sharma ji” and “Record a repayment of ₹100 for Sharma ji”
 - Incoming repayment — “I received ₹100 from Sharma ji” or “शर्मा जी से सौ रुपये मिले”
-- Telugu repayment — “శర్మ గారు వంద రూపాయలు ఇచ్చారు”
+- Telugu credit — “రమేష్ కి 500 రూపాయలు అప్పు రాయి”
+- Telugu repayment — “శర్మ గారు వంద రూపాయలు ఇచ్చారు” or “రమేష్ గారు 500 రూపాయలు చెల్లించారు”
+- Hindi spoken amount — “रमेश ने पैंतालीस रुपये चुकाए”
 - Balance — “Sharma ji ka kitna baaki hai?”
 - Today's totals — “aaj ka total”
 

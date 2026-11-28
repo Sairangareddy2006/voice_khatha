@@ -276,3 +276,40 @@ test('groups legacy keys and customer names that match object properties', () =>
   assert.equal(K.customerBalances(entries).get('constructor').paise, 1200);
   assert.equal(K.balanceOf(entries, '__proto__'), -3);
 });
+
+
+test('recognizes natural native-script credit and repayment without treating action words as names', () => {
+  for (const [text, intent, name, amount] of [
+    ['రమేష్ కి 500 రూపాయలు అప్పు రాయి.', 'add', 'రమేష్', 500],
+    ['రమేష్‌కి ఐదు వందల రూపాయలు అప్పు రాయి', 'add', 'రమేష్', 500],
+    ['రమేష్ గారు 500 రూపాయలు చెల్లించారు', 'pay', 'రమేష్', 500],
+    ['రమేష్ 500 రూపాయలు తిరిగి ఇచ్చాడు', 'pay', 'రమేష్', 500],
+    ['రమేష్ పదకొండు రూపాయలు ఇచ్చాడు', 'pay', 'రమేష్', 11],
+    ['रमेश ने पैंतालीस रुपये दिए', 'pay', 'रमेश', 45],
+    ['रमेश ने एक सौ छियासी रुपये चुकाए', 'pay', 'रमेश', 186],
+    ['रमेश ने अड़तालीस रुपये चुकाए', 'pay', 'रमेश', 48],
+    ['रमेश ने अट्ठानवे रुपये दिए', 'pay', 'रमेश', 98]
+  ]) {
+    const p = K.parse(text);
+    assert.equal(p.explicitIntent, intent, text);
+    assert.equal(K.key(p.name), name, text);
+    assert.equal(p.amount, amount, text);
+    assert.equal(K.canSaveImmediately(text, p.name, intent), true, text);
+  }
+});
+
+test('new repayment vocabulary preserves negation, question and refund safeguards', () => {
+  for (const text of [
+    'రమేష్ 500 రూపాయలు చెల్లించలేదు',
+    'రమేష్ 500 రూపాయలు చెల్లించారా',
+    'రమేష్ 500 రూపాయలు చెల్లించాడా',
+    'రమేష్ కు 500 రూపాయలు చెల్లించారు',
+    'क्या रमेश ने पैंतालीस रुपये चुकाए',
+    'रमेश ने पैंतालीस रुपये नहीं चुकाए'
+  ]) assert.equal(K.parse(text).intent, 'blocked', text);
+  for (const text of ['Ravi paid 10.999 rupees', 'Ravi paid 100 or 200', 'Ravi paid', 'Ravi paid 0']) {
+    const p = K.parse(text);
+    assert.equal(K.canSaveImmediately(text, p.name, 'pay'), false, text);
+  }
+  assert.equal(K.canSaveImmediately('Ravi paid 100', 'Other', 'pay'), false);
+});
