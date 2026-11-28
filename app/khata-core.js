@@ -95,6 +95,10 @@
   const otherMoneyUnits = words('paise paisa पैसे पैसा పైసలు పైసా usd eur gbp dollar dollars euro euros pound pounds percent percentage');
   const nonToday = words('yesterday tomorrow earlier later kal कल निन्न నిన్న రేపు');
   const directionPrepositions = words('to for from');
+  const weekdays = words('monday tuesday wednesday thursday friday saturday sunday सोमवार मंगलवार बुधवार गुरुवार शुक्रवार शनिवार रविवार సోమవారం మంగళవారం బుధవారం గురువారం శుక్రవారం శనివారం ఆదివారం');
+  const paymentMethods = words('cash upi card cheque check online');
+  const methodPrepositions = words('in by via through with');
+  const unsupportedQualifiers = words('gst tax discount interest surcharge');
   const completedEnglishPayment = words('paid repaid gave');
   const teluguQuestionVerb = words('ఇచ్చారా ఇచ్చాడా ఇచ్చిందా కట్టారా కట్టాడా కట్టిందా చెల్లించారా చెల్లించాడా చెల్లించిందా తీసుకున్నారా తీసుకున్నాడా తీసుకుందా');
   const hindiNegativeMarker = words('na naa न ना');
@@ -479,9 +483,13 @@
         tokens.slice(0, firstAmount).some(word => completedEnglishPayment.has(word)) &&
         tokens.slice(lastAmount + 1).some(word => directionPrepositions.has(word));
       const questionTag = tokens.at(-1) === 'right' && lastAmount < tokens.length - 1;
+      const tail = tokens.slice(lastAmount + 1);
+      const unsupportedContext = tail.some(word => weekdays.has(word) || unsupportedQualifiers.has(word)) ||
+        tail.some((word, i) => word === 'last' || word === 'previous' ||
+          (word === 'this' && ['morning', 'afternoon', 'evening', 'week', 'month'].includes(tail[i + 1])));
       // The ledger only records current INR transactions. Never manufacture a
       // customer name or reinterpret a different unit, date or payment direction.
-      if (hasForeignSymbol || hasOtherUnits || hasOtherDate || ambiguousDirection || questionTag) return blocked;
+      if (hasForeignSymbol || hasOtherUnits || hasOtherDate || ambiguousDirection || questionTag || unsupportedContext) return blocked;
     }
     // Reject explicit unsupported numeric formats even if the tokenizer found no valid number.
     if ((intent === 'pay' || intent === 'add') && /(?:[$€£¥%]|\d\s*\/\s*\d|\d[eE][+-]?\d)/u.test(text)) return blocked;
@@ -500,11 +508,24 @@
       [...amount.used].some(index => index < i)) : -1;
     // Strip a payment method only when an explicit suffix follows the money.
     // A customer called Cash or UPI is otherwise a valid account name.
-    const methodIndex = intent === 'pay' && amount.value !== null &&
-      [...amount.used].some(index => index < tokens.length - 2) &&
-      ['in', 'by', 'via', 'through'].includes(tokens.at(-2)) &&
-      ['cash', 'upi', 'card', 'cheque', 'check'].includes(tokens.at(-1))
-      ? tokens.length - 2 : -1;
+    const suffixNoise = new Set();
+    if ((intent === 'pay' || intent === 'add') && amount.value !== null) {
+      const first = Math.min(...amount.used), last = Math.max(...amount.used);
+      // Remove "only" in amount context, not from a customer's given name.
+      for (let i = first - 1; i >= 0 && currency.has(tokens[i]); i--) {
+        if (tokens[i - 1] === 'only' && i > 1) suffixNoise.add(i - 1);
+      }
+      if (first > 1 && tokens[first - 1] === 'only') suffixNoise.add(first - 1);
+      if (tokens.at(-1) === 'only' && last < tokens.length - 1) suffixNoise.add(tokens.length - 1);
+      if (intent === 'pay') {
+        let end = tokens.length - 1;
+        while (end > last && (today.has(tokens[end]) || currency.has(tokens[end]) || tokens[end] === 'only')) end--;
+        if (end > last && paymentMethods.has(tokens[end])) {
+          suffixNoise.add(end);
+          if (end - 1 > last && methodPrepositions.has(tokens[end - 1])) suffixNoise.add(end - 1);
+        }
+      }
+    }
     const auxiliaryIndex = intent === 'pay' && amount.value !== null
       ? tokens.findIndex((word, i) => i > 0 && word === 'has' &&
         ['paid', 'repaid'].includes(tokens[i + 1]) && [...amount.used].some(index => index > i + 1))
@@ -512,7 +533,7 @@
     const nameWords = tokens.filter((word, i) => (bakiIndex < 0 || i < bakiIndex) &&
       (!incoming || (i >= incoming[0] && i < incoming[1])) &&
       i !== goodsIndex && i !== returnIndex && i !== returnModifier && i !== auxiliaryIndex &&
-      !(methodIndex >= 0 && i >= methodIndex) && !queryNoise?.has(i) && word !== '(' &&
+      !suffixNoise.has(i) && !queryNoise?.has(i) && word !== '(' &&
       !(accountIndex >= 0 && i >= accountIndex && i <= accountIndex + 2) &&
       !amount.used.has(i) && !ignored.some(group => group.has(word)) &&
       !(word === 'दो' && tokens[i - 1] === 'लिख'));

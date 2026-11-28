@@ -430,3 +430,50 @@ test('full settlement commands are explicit, amount-free and distinct from ordin
   }
   assert.equal(K.parse('Ravi paid 500').intent, 'pay');
 });
+
+test('trailing payment context and amount emphasis do not create false accounts', () => {
+  const commands = [
+    ['Ravi paid 100 with UPI', 'pay'], ['Ravi paid 100 rupees cash', 'pay'],
+    ['Ravi paid 100 via UPI today', 'pay'], ['Ravi paid 100 rupees in cash today', 'pay'],
+    ['Ravi paid 100 online', 'pay'], ['Ravi paid 100 rupees only', 'pay'],
+    ['Ravi paid only 100 rupees', 'pay'], ['Ravi paid only ₹100', 'pay'],
+    ['Ravi took 100 credit only', 'add']
+  ];
+  for (const [text, intent] of commands) {
+    const p = K.parse(text);
+    assert.equal(p.intent, intent, text);
+    assert.equal(p.name, 'Ravi', text);
+    assert.equal(p.amount, 100, text);
+    assert.equal(K.canSaveImmediately(text, p.name, intent), true, text);
+  }
+  for (const text of ['Ravi paid 100 rupees plus GST', 'Ravi paid 100 after discount',
+    'Ravi paid 100 rupees on Monday', 'Ravi paid 100 rupees last Monday', 'Ravi paid 100 this morning']) {
+    assert.equal(K.parse(text).intent, 'blocked', text);
+  }
+  assert.equal(K.parse('Cash paid 100').name, 'Cash');
+  assert.equal(K.parse('Only paid 100').name, 'Only');
+});
+
+test('integer-paise totals match a BigInt reference across a deterministic 2,000-entry stress ledger', () => {
+  let seed = 20261129;
+  const random = limit => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed % limit; };
+  const entries = [], expected = new Map();
+  const links = new Map([['रवि', { key: 'ravi', name: 'Ravi' }], ['రవి', { key: 'ravi', name: 'Ravi' }]]);
+  const names = ['ravi', 'रवि', 'రవి', 'meera', 'sharma', 'anil', 'priya'];
+  for (let i = 0; i < 2000; i++) {
+    const name = names[random(names.length)];
+    const paise = random(200000) + 1;
+    const type = random(7) < 3 ? 'pay' : 'add';
+    entries.push({ key: name, name, type, amount: paise / 100 });
+    const account = links.get(name)?.key ?? name;
+    expected.set(account, (expected.get(account) ?? 0n) + BigInt(type === 'add' ? paise : -paise));
+  }
+  assert.equal(K.ledgerAmountsFit(entries), true);
+  const balances = K.customerBalances(entries, links);
+  for (const [key, value] of expected) assert.equal(balances.get(key).paise, Number(value), key);
+  const due = [...expected.values()].filter(value => value > 0n).reduce((a,b) => a+b, 0n);
+  const advance = [...expected.values()].filter(value => value < 0n).reduce((a,b) => a-b, 0n);
+  const totals = K.outstandingTotals(entries, links);
+  assert.equal(totals.due, Number(due) / 100);
+  assert.equal(totals.advance, Number(advance) / 100);
+});

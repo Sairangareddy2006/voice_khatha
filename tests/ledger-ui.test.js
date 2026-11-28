@@ -1661,3 +1661,19 @@ test('confirmation-first voice mode persists and protects clear speech across ta
   assert.equal(KhataCore.balanceOf(reopened.entries(), 'ravi'), 350);
   assert.equal(reopened.get('review').hidden, true);
 });
+
+test('natural payment context stays on the intended customer without creating other accounts', async () => {
+  let active;
+  class Recognition { start() { active = this; } abort() {} }
+  const app = page(new Map(), '?practice=1', Recognition);
+  await app.submit('Ravi', 'add', '500');
+  app.get('mic').onclick();
+  await active.onresult({results: [[{transcript: 'Ravi paid only ₹100 with UPI today', confidence: 0.98}]]});
+  assert.equal(KhataCore.balanceOf(app.entries(), 'ravi'), 400);
+  assert.equal(KhataCore.customerBalances(app.entries()).size, 1);
+  assert.equal(app.get('review').hidden, true);
+  const saved = app.storage.get('khata-practice');
+  await app.speak('Ravi paid 100 after discount');
+  assert.equal(app.storage.get('khata-practice'), saved);
+  assert.equal(app.get('review').hidden, true);
+});
