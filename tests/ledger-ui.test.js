@@ -1771,3 +1771,49 @@ test('oversized imports are rejected before reading the file',async()=>{
   assert.equal(read,false);assert.equal(app.storage.has('khata'),false);
   assert.match(app.get('msg').textContent,/8 MiB import limit/);
 });
+
+test('speech alternatives with conflicting customer, amount or action never execute automatically', async () => {
+  let active; class Recognition {start(){active=this;} abort(){}}
+  const app=page(new Map(),'?practice=1',Recognition);
+  await app.submit('Ravi','add','500');
+  const before=app.storage.get('khata-practice');
+  const dictate=async options=>{app.get('mic').onclick();return active.onresult({results:[options]});};
+  for(const pair of [
+    ['Ravi paid 100','Ravi paid 200'],
+    ['Ravi paid 100','Meera paid 100'],
+    ['Ravi paid 100','Ravi took 100']
+  ]){
+    await dictate([{transcript:pair[0],confidence:.9},{transcript:pair[1],confidence:.84}]);
+    assert.equal(active.maxAlternatives,3);
+    assert.equal(app.storage.get('khata-practice'),before);
+    assert.equal(app.get('speech-choices').hidden,false);
+    assert.equal(app.get('speech-choice-buttons').children.length,2);
+    app.get('speech-choice-buttons').children[1].onclick();
+    assert.equal(app.get('transcript-input').value,pair[1]);
+    assert.equal(app.storage.get('khata-practice'),before);
+    assert.equal(app.get('review').hidden,true);
+  }
+  await dictate([{transcript:'Ravi paid 100'},{transcript:'Ravi paid 200'}]);
+  assert.equal(app.storage.get('khata-practice'),before);
+  app.get('speech-choice-buttons').children[0].onclick();
+  await app.get('transcript-form').onsubmit({preventDefault(){}});
+  assert.equal(app.get('review').hidden,false);
+  assert.equal(app.storage.get('khata-practice'),before);
+  await dictate([{transcript:'confirm',confidence:.9},{transcript:'discard draft',confidence:.85}]);
+  assert.equal(app.get('review').hidden,false);
+  assert.equal(app.storage.get('khata-practice'),before);
+  await dictate([{transcript:'confirm',confidence:.99}]);
+  assert.equal(KhataCore.balanceOf(app.entries(),'ravi'),400);
+  assert.equal(app.get('speech-choices').hidden,true);
+});
+test('equivalent speech hypotheses and weak alternatives preserve the fast path',async()=>{
+  let active;class Recognition{start(){active=this;}abort(){}}
+  const app=page(new Map(),'?practice=1',Recognition);
+  const dictate=async options=>{app.get('mic').onclick();return active.onresult({results:[options]});};
+  await dictate([{transcript:'Ravi took 500',confidence:.92},{transcript:'Ravi took five hundred',confidence:.86}]);
+  assert.equal(app.entries().length,1);
+  await dictate([{transcript:'Ravi paid 100',confidence:.94},{transcript:'Ravi paid 200',confidence:.3}]);
+  assert.equal(app.entries().length,2);
+  assert.equal(KhataCore.balanceOf(app.entries(),'ravi'),400);
+  assert.equal(app.get('speech-choices').hidden,true);
+});

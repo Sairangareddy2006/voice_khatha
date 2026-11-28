@@ -15,3 +15,7 @@ Branch: improvement. Never change main or use GitHub Actions or scheduled tasks.
 ## Milestone 2 — fault recovery and destructive-operation safeguards
 - Raw download for unreadable shop data, explicit candidate reconstruction from valid journal, stale clear/recovery guard, bounded imports. No automatic overwrite or authenticity claim.
 - 81 parser, 50 simulated UI, 2 offline callbacks passed. Browser lock fallback is best effort, not cross-tab atomic. Native tests remain pending. Next: speech alternatives, accessibility, deployment/package sync.
+
+## Milestone 3 — semantic speech-hypothesis verification
+- Compare up to three recognizer alternatives using transaction/control fingerprints. Conflicting plausible alternatives require transcript selection and explicit action; choosing a transcript never writes. Equivalent commands retain fast path. Single-hypothesis engines remain supported.
+- 81 parser, 52 simulated UI, 2 offline callbacks passed. Alternative confidence thresholds are heuristic and not calibrated with actual audio. Next: usability/accessibility and release packaging.

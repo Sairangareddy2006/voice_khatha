@@ -9,6 +9,9 @@ h1{font-size:24px;margin:4px 0}select,button{font:inherit;padding:8px;border-rad
 #mic.on{animation:p 1s infinite}@keyframes p{50%{transform:scale(1.1)}}
 #msg{font-weight:600;min-height:52px}#heard{color:#625d53;font-size:16px;margin:8px 0 14px}#warn,#storage{background:#ffe0b2;padding:8px;border-radius:8px}
 #edit-heard{font-size:16px;margin-block-end:14px}
+#speech-choices{background:#fff3d6;border-radius:8px;padding:10px;margin-bottom:12px;font-size:16px}
+#speech-choices p{margin:0 0 8px}
+#speech-choice-buttons button{display:block;width:100%;text-align:start;margin:6px 0;overflow-wrap:anywhere}
 #balance-options{margin-block-end:14px}#balance-options-label{font-size:16px;margin:0 0 6px}
 #balance-choice-buttons button,#review-customers button{font-size:16px;margin:0 6px 6px 0;overflow-wrap:anywhere;max-width:100%}
 #undo-review{background:#fff3d6;border:1px solid #dbb977;border-radius:12px;padding:12px 16px;margin-bottom:10px}
@@ -134,6 +137,9 @@ form input{box-sizing:border-box;width:100%;font:inherit;padding:8px;border:1px 
 <button id="cancel-question" type="button" hidden></button>
 <div id="heard"></div>
 <button id="edit-heard" type="button" aria-controls="transcript" hidden></button>
+<section id="speech-choices" aria-labelledby="speech-choices-label" hidden>
+  <p id="speech-choices-label"></p><div id="speech-choice-buttons"></div>
+</section>
 <section id="balance-options" aria-labelledby="balance-options-label" hidden>
   <p id="balance-options-label"></p><div id="balance-choice-buttons"></div>
 </section>
@@ -667,6 +673,8 @@ function drawReceipt() {
 }
 
 function say(text, transaction = null, spokenText = text, { keepRecovery = false } = {}) {
+  $('speech-choices').hidden = true;
+  $('speech-choice-buttons').replaceChildren();
   $('local-reply-warning').hidden = true;
   if (!keepRecovery) {
     closeUndoReview();
@@ -736,6 +744,79 @@ function showCommandError(feedback, transcript, readback = feedback, { keepRecov
     input.value = transcript;
     input.focus();
   };
+}
+
+const speechChoiceLabels = {
+  en: { ambiguous: 'The microphone heard different possible commands. Nothing changed. Choose a transcript to edit, or speak again.', choices: 'Possible transcripts — selecting one does not save anything' },
+  hi: { ambiguous: 'माइक ने अलग-अलग निर्देश सुने। कोई बदलाव नहीं हुआ। निर्देश चुनकर सुधारें या फिर बोलें।', choices: 'संभावित निर्देश — चुनने से कोई एंट्री सेव नहीं होगी' },
+  te: { ambiguous: 'మైక్ వేర్వేరు ఆదేశాలను గుర్తించింది. ఏ మార్పూ జరగలేదు. ఒక మాటను ఎంచుకుని సరిచూడండి లేదా మళ్లీ చెప్పండి.', choices: 'సంభావ్య ఆదేశాలు — ఎంచుకున్నంత మాత్రాన ఏదీ నమోదు కాదు' }
+};
+function speechFingerprint(text) {
+  const command = text.trim().toLowerCase().normalize().replace(/[.।!]$/, '');
+  for (const [kind, vocabulary] of [
+    ['confirm', reviewCommands], ['repeat', repeatCommands], ['undo-confirm', confirmUndoCommands],
+    ['discard', discardDraftCommands], ['keep', keepUndoCommands], ['stop', stopCommands]
+  ]) if (vocabulary.has(command)) return kind;
+  if (typeReplies.has(command)) return 'type:' + typeReplies.get(command);
+  const correction = KhataCore.revisedAmount(text);
+  if (correction !== undefined) return JSON.stringify(['correction', correction]);
+  const p = KhataCore.parse(text, {
+    expectingAmount: Boolean(pending?.name && pending.amount === null),
+    expectingName: Boolean(pending?.intent && !pending.name)
+  });
+  if (p.intent === 'unknown' || p.intent === 'blocked') return JSON.stringify([p.intent, command]);
+  return JSON.stringify([p.intent, p.explicitIntent, KhataCore.key(p.name), p.amount,
+    Boolean(p.invalidAmount), Boolean(p.multipleAmounts)]);
+}
+function plausibleSpeechAlternatives(result) {
+  const best = result?.[0];
+  if (typeof best?.transcript !== 'string' || !best.transcript.trim()) return [];
+  const score = value => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1 ? value : null;
+  const bestScore = score(best.confidence);
+  const transcripts = [best.transcript.trim()];
+  // Confidence metadata is optional and not calibrated across speech engines.
+  // Only compare up to three returned hypotheses; do not pick a lower-ranked
+  // command automatically. If scores are absent, treat disagreement cautiously.
+  for (let i = 1; i < Math.min(result.length ?? 1, 3); i++) {
+    const option = result[i];
+    if (typeof option?.transcript !== 'string' || !option.transcript.trim()) continue;
+    const confidence = score(option.confidence);
+    if (bestScore !== null && confidence !== null && (confidence < 0.45 || bestScore - confidence > 0.2)) continue;
+    const transcript = option.transcript.trim();
+    if (!transcripts.includes(transcript)) transcripts.push(transcript);
+  }
+  return transcripts;
+}
+function showSpeechChoices(transcripts) {
+  const labels = speechChoiceLabels[$('lang').value];
+  setHandsFree(false);
+  fallback.open = true;
+  $('transcript').open = true;
+  $('manual').open = true;
+  $('heard').textContent = '“' + transcripts[0] + '”';
+  showCommandError(labels.ambiguous, transcripts[0], undefined, { keepRecovery: true });
+  const buttons = $('speech-choice-buttons');
+  $('speech-choices-label').textContent = labels.choices;
+  for (const transcript of transcripts) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = transcript;
+    button.onclick = () => {
+      // Choosing an alternative is not an execution or a confirmation.
+      setHandsFree(false);
+      abortListening();
+      ++speechGeneration;
+      window.speechSynthesis?.cancel();
+      $('speech-choices').hidden = true;
+      $('edit-heard').hidden = true;
+      $('edit-heard').onclick = null;
+      $('transcript').open = true;
+      $('transcript-input').value = transcript;
+      $('transcript-input').focus();
+    };
+    buttons.append(button);
+  }
+  $('speech-choices').hidden = false;
 }
 
 function sayBalance(customer) {
@@ -1765,6 +1846,8 @@ function listen() {
   try {
     recognition = new SR();
     recognition.lang = L[speechLocale()].v;
+    // Some engines ignore maxAlternatives; the single-result path still works.
+    try { recognition.maxAlternatives = 3; } catch { /* Optional engine capability. */ }
     if (local) {
       recognition.processLocally = true;
       if (recognition.processLocally !== true) return offerDemo(localSpeechText().unavailable);
@@ -1793,6 +1876,9 @@ function listen() {
         $('heard').textContent = '“' + transcript + '”';
         return showCommandError(control().lowConfidence, transcript, undefined, { keepRecovery: true });
       }
+      const alternatives = plausibleSpeechAlternatives(result);
+      if (alternatives.length > 1 && new Set(alternatives.map(speechFingerprint)).size > 1)
+        return showSpeechChoices(alternatives);
       return handle(transcript, { review: true, fromMic: true });
     };
     recognition.onerror = event => {
