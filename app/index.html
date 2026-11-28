@@ -736,15 +736,24 @@ function selectBalanceCustomer(key) {
 }
 
 function validDetails(item) {
-  return Boolean(item && typeof item.name === 'string' &&
+  return Boolean(item && typeof item.name === 'string' && KhataCore.key(item.name) &&
     (item.type === 'add' || item.type === 'pay') && typeof item.amount === 'number' &&
-    item.amount >= 0 && Number.isSafeInteger(Math.round(item.amount * 100)));
+    KhataCore.ledgerAmountsFit([item]));
+}
+
+function validTimestamp(value) {
+  return Number.isFinite(value) && Number.isFinite(new Date(value).getTime());
 }
 
 function validEntry(item) {
-  return Boolean(validDetails(item) && typeof item.key === 'string' && KhataCore.key(item.key) &&
+  return Boolean(validDetails(item) && typeof item.key === 'string' &&
+    KhataCore.key(item.name) === KhataCore.key(item.key) &&
     (item.previous === undefined || validDetails(item.previous)) &&
-    Number.isFinite(item.ts) && Number.isFinite(new Date(item.ts).getTime()));
+    validTimestamp(item.ts) && (item.editedAt === undefined || validTimestamp(item.editedAt)));
+}
+
+function validEntries(items) {
+  return Array.isArray(items) && items.every(validEntry) && KhataCore.ledgerAmountsFit(items);
 }
 
 function readAliases(links) {
@@ -790,10 +799,10 @@ function readLedger() {
   if (saved === null) return emptyLedger();
   const data = JSON.parse(saved);
   if (data?.version === 2) {
-    if (!Array.isArray(data.entries) || !data.entries.every(validEntry)) throw Error('Invalid ledger entries');
+    if (!validEntries(data.entries)) throw Error('Invalid ledger entries');
     return { items: data.entries, links: readAliases(data.aliases) };
   }
-  if (Array.isArray(data) && data.every(validEntry)) return { items: data, links: new Map() };
+  if (validEntries(data)) return { items: data, links: new Map() };
   throw Error('Unrecognized ledger data');
 }
 
@@ -1758,9 +1767,7 @@ $('backup-file').onchange = async event => {
   let links;
   try {
     backup = JSON.parse(await file.text());
-    if (![1, 2].includes(backup?.version) || !Array.isArray(backup.entries) || !backup.entries.every(entry =>
-      validEntry(entry) && KhataCore.key(entry.name) === KhataCore.key(entry.key)) ||
-      !KhataCore.ledgerAmountsFit(backup.entries)) {
+    if (![1, 2].includes(backup?.version) || !validEntries(backup.entries)) {
       return say(control().invalidBackup);
     }
     links = backup.version === 2 ? readAliases(backup.aliases) : new Map();

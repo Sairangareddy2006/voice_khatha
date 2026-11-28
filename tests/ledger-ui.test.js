@@ -1397,3 +1397,45 @@ test('unsafe payment direction and money unit commands cannot open a financial d
     assert.equal(app.storage.get('khata-practice'), before);
   }
 });
+
+test('corrupted stored ledgers are refused without overwriting their original bytes', async () => {
+  const row = { name: 'Ravi', key: 'ravi', type: 'add', amount: 100, ts: 1234567890000 };
+  const variants = [
+    [{ ...row, amount: 12.345 }],
+    [{ ...row, key: 'another' }],
+    [{ ...row, name: ' ' }],
+    [{ ...row, previous: { name: 'Ravi', type: 'pay', amount: 0.001 } }],
+    [{ ...row, editedAt: 'yesterday' }],
+    [{ ...row, amount: 30000000000000 }, { ...row, amount: 30000000000000 }]
+  ];
+  for (const entries of variants) {
+    for (const data of [entries, { version: 2, entries, aliases: [] }]) {
+      const raw = JSON.stringify(data);
+      const storage = new Map([['khata', raw]]);
+      const app = page(storage);
+      assert.equal(app.get('storage').hidden, false, raw);
+      await app.submit('Ravi', 'pay', '10');
+      assert.equal(storage.get('khata'), raw);
+      await app.speak('Ravi balance');
+      assert.match(app.get('msg').textContent, /storage is unavailable/);
+      const fresh = page();
+      fresh.allowClear();
+      await fresh.restore(JSON.stringify({ version: 2, entries, aliases: [] }));
+      assert.equal(fresh.storage.has('khata'), false);
+      assert.match(fresh.get('msg').textContent, /valid Voice Khata backup/);
+    }
+  }
+});
+
+test('valid corrected and legacy records still load and restore exactly', async () => {
+  const entries = [{ name: 'Ravi Ji', key: 'ravi', type: 'add', amount: 0.29, ts: 1234567890000,
+    previous: { name: 'Ravi', type: 'add', amount: 0.30 }, editedAt: 1234567890001 }];
+  const app = page(new Map([['khata', JSON.stringify(entries)]]));
+  assert.equal(app.get('storage').hidden, true);
+  await app.speak('Ravi balance');
+  assert.match(app.get('msg').textContent, /₹0.29/);
+  const fresh = page();
+  fresh.allowClear();
+  await fresh.restore(await app.backup());
+  assert.deepEqual(fresh.entries(), entries);
+});

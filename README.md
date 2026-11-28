@@ -99,7 +99,7 @@ On Chrome or another browser that offers app installation, open the shop ledger 
 
 Use **Link another spelling** to put two spellings or scripts on the same account. Confirm the customer before linking. **Unlink** restores separate balances without deleting entries.
 
-Open **Transaction history** to check saved entries and choose **Correct entry** beside an older mistake. A correction keeps the original date and shows the previous details. Under **Ledger data**, download a JSON backup or restore one into an empty ledger. Review the transaction and linked-name counts in the restore prompt before confirming. The file includes customer names, links and transactions. Keep it somewhere you control.
+Open **Transaction history** to check saved entries and choose **Correct entry** beside an older mistake. A correction keeps the original date and shows the previous details. Under **Ledger data**, download a JSON backup or restore one into an empty ledger. Review the transaction and linked-name counts in the restore prompt before confirming. The file includes customer names, links and transactions. Keep it somewhere you control. Both stored ledgers and imported backups are validated for exact paise, customer identity consistency, correction details, timestamps and total precision. Invalid stored data is retained unchanged rather than silently repaired or overwritten.
 
 Tap a name in **Customer balances** to see that account’s current balance and transactions, including entries under linked spellings. In the shop ledger, **Download this account’s CSV** exports only those transactions. Choose **Show all transactions** to return to the full history and undo the latest saved entry.
 
