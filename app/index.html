@@ -58,8 +58,10 @@ td,#history-list li,#alias-list li,#review p,#heard,#msg{overflow-wrap:anywhere}
 #report-range,#report-result{font-size:16px;margin:8px 0}
 button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid #245c88;outline-offset:3px}
 @media(max-width:320px){#customer-filters{grid-template-columns:1fr}#receipt dl{grid-template-columns:1fr}}
-#customer-search,#statement-text{box-sizing:border-box;width:100%;font:inherit;padding:8px;border:1px solid #bbb;border-radius:8px}
-#statement-preview{margin:10px 0;font-size:16px}
+#customer-search,#statement-text,#reminder-text{box-sizing:border-box;width:100%;font:inherit;padding:8px;border:1px solid #bbb;border-radius:8px}
+#statement-preview,#reminder-preview{margin:10px 0;font-size:16px}
+#reminder-language-wrap{display:grid;gap:4px;margin:8px 0}
+#reminder-preview button{margin:4px 6px 4px 0}
 #statement-preview button{margin:4px 6px 4px 0}
 details{margin-bottom:20px}summary{cursor:pointer;font-weight:600}
 #demo{display:grid;gap:6px;margin-top:8px}
@@ -202,6 +204,15 @@ form input{box-sizing:border-box;width:100%;font:inherit;padding:8px;border:1px 
   <p id="history-balance" hidden></p>
   <button id="history-csv" type="button" hidden></button>
   <button id="history-statement" type="button" hidden></button>
+  <button id="history-reminder" type="button" hidden></button>
+  <section id="reminder-preview" hidden>
+    <p id="reminder-notice"></p>
+    <label id="reminder-language-wrap"><span id="reminder-language-label"></span><select id="reminder-language">
+      <option value="en" lang="en">English</option><option value="hi" lang="hi">हिन्दी</option><option value="te" lang="te">తెలుగు</option>
+    </select></label>
+    <textarea id="reminder-text" rows="5" readonly aria-labelledby="history-reminder"></textarea>
+    <button id="reminder-download" type="button"></button><button id="reminder-close" type="button"></button>
+  </section>
   <section id="statement-preview" hidden>
     <p id="statement-notice"></p>
     <textarea id="statement-text" rows="9" readonly aria-labelledby="history-statement"></textarea>
@@ -320,6 +331,12 @@ const accountTools = {
   te: { search: 'ఖాతాదారుని వెతకండి', noMatch: 'ఖాతాదారులు దొరకలేదు', statement: 'ఖాతాదారు లెక్క సిద్ధం చేయండి', notice: 'ప్రైవేట్ ప్రివ్యూ. పంచుకోవాలనుకుంటే మాత్రమే కాపీ లేదా డౌన్‌లోడ్ చేయండి.', download: 'లెక్క డౌన్‌లోడ్ చేయండి', close: 'మూసివేయండి', heading: 'Voice Khata — ఖాతాదారు లెక్క', due: 'బాకీ', advance: 'ముందస్తు చెల్లింపు', credit: 'మొత్తం అప్పు', payment: 'మొత్తం చెల్లింపులు', count: 'లావాదేవీలు' }
 };
 const accountText = () => accountTools[$('lang').value];
+const reminderLabels = {
+  en: { action:'Prepare payment reminder', notice:'Private draft. Nothing is sent. Check the customer and amount before copying or downloading.', language:'Recipient language', close:'Close draft', download:'Download reminder', missing:'Choose the exact saved customer before preparing a reminder.', nothing:'This customer has no outstanding payment.', ready:'Reminder draft is ready. Nothing was sent.', practice:'Practice draft only. No messages are sent.', message:(name,amount)=>'Hello '+name+', a friendly reminder that ₹'+amount+' is outstanding in your khata. Please pay when convenient, or let us know if the balance needs checking. Thank you.' },
+  hi: { action:'भुगतान की याद दिलाने का संदेश', notice:'निजी मसौदा। कुछ नहीं भेजा गया। कॉपी या डाउनलोड करने से पहले नाम और बकाया जाँचें।', language:'ग्राहक की भाषा', close:'मसौदा बंद करें', download:'संदेश डाउनलोड करें', missing:'संदेश बनाने से पहले सही ग्राहक चुनें।', nothing:'इस ग्राहक का कोई बकाया नहीं है।', ready:'संदेश तैयार है। कुछ नहीं भेजा गया।', practice:'केवल अभ्यास का मसौदा। कोई संदेश नहीं भेजा गया।', message:(name,amount)=>'नमस्ते '+name+', आपके खाते में ₹'+amount+' बाकी हैं। सुविधा होने पर भुगतान करें या हिसाब जाँचने के लिए हमें बताएँ। धन्यवाद।' },
+  te: { action:'చెల్లింపు గుర్తు సందేశం సిద్ధం చేయండి', notice:'ప్రైవేట్ ముసాయిదా. ఏ సందేశమూ పంపలేదు. కాపీ లేదా డౌన్‌లోడ్ చేసే ముందు పేరు, బాకీ తనిఖీ చేయండి.', language:'ఖాతాదారు భాష', close:'ముసాయిదా మూసివేయండి', download:'సందేశం డౌన్‌లోడ్', missing:'సందేశం సిద్ధం చేసే ముందు సరైన ఖాతాదారుని ఎంచుకోండి.', nothing:'ఈ ఖాతాదారుకు బాకీ లేదు.', ready:'సందేశం సిద్ధంగా ఉంది. ఏదీ పంపలేదు.', practice:'అభ్యాస ముసాయిదా మాత్రమే. సందేశం పంపలేదు.', message:(name,amount)=>'నమస్కారం '+name+', మీ ఖాతాలో ₹'+amount+' బాకీ ఉంది. వీలైనప్పుడు చెల్లించండి లేదా లెక్క తనిఖీ చేయాలంటే మాకు చెప్పండి. ధన్యవాదాలు.' }
+};
+const reminderText = () => reminderLabels[$('lang').value];
 const listLabels = {
   en: { filter:'Balance filter', all:'All accounts', due:'Owes money', advance:'Has advance', settled:'Settled', sort:'Sort by', original:'First recorded', highest:'Highest due', name:'Name', more:'Show more customers', count:(shown,total)=>'Showing '+shown+' of '+total+' matching accounts', update:'An app update is ready. Finish or discard open entries, then close every Voice Khata tab and reopen it.' },
   hi: { filter:'बकाया फ़िल्टर', all:'सभी खाते', due:'बकाया', advance:'अग्रिम', settled:'चुकता', sort:'क्रम', original:'पहली एंट्री', highest:'सबसे अधिक बकाया', name:'नाम', more:'और ग्राहक दिखाएँ', count:(shown,total)=>total+' में से '+shown+' खाते', update:'ऐप अपडेट तैयार है। खुली एंट्री पूरी करें या छोड़ें, फिर Voice Khata के सभी टैब बंद करके खोलें।' },
@@ -1278,6 +1295,9 @@ function drawHistory(customers = KhataCore.customerBalances(entries, aliases)) {
   $('history-all').hidden = !customer;
   $('history-csv').hidden = !customer || practiceMode;
   $('history-statement').hidden = !customer || practiceMode;
+  $('history-reminder').hidden = !customer || customer.paise <= 0;
+  $('reminder-preview').hidden = true;
+  $('reminder-text').value = '';
   $('statement-preview').hidden = true;
   $('statement-text').value = '';
   $('undo-last').hidden = !entries.length || Boolean(customer);
@@ -1507,6 +1527,17 @@ async function handle(text, { review = false, fromMic = false, sample = false } 
       if (existing.size === 1) p.name = customers.get(existing.values().next().value).name;
       if (existing.size > 1 && (p.intent === 'add' || p.intent === 'pay')) review = true;
     }
+  }
+  if (p.intent === 'reminder') {
+    if (!refreshLedger()) return say(message().unreadable);
+    const account = KhataCore.accountKey(p.name, aliases);
+    const customers = KhataCore.customerBalances(entries, aliases);
+    if (!customers.has(account)) return say(reminderText().missing);
+    historyAccount = account;
+    historyLimit = historyPageSize;
+    $('history').open = true;
+    drawHistory(customers);
+    return openReminder();
   }
   if (p.intent === 'settle') {
     if (draft || pending) return showCommandError(settlementText().finish, fromMic ? text : null);
@@ -2324,9 +2355,55 @@ function prepareStatement(account) {
     ].join('\n');
   } catch { say(message().unreadable); return null; }
 }
+function prepareReminder(account, locale) {
+  if (!account) return null;
+  try {
+    const {items, links} = readLedger();
+    const customer = KhataCore.customerBalances(items, links).get(account);
+    if (!customer) { say(reminderText().missing); return null; }
+    if (customer.paise <= 0) { say(reminderText().nothing); return null; }
+    const name = customer.name.replace(/[\r\n\u2028\u2029\p{Cf}]+/gu, ' ');
+    const labels = reminderLabels[locale] ?? reminderText();
+    const amount = new Intl.NumberFormat('en-IN',{maximumFractionDigits:2}).format(customer.paise / 100);
+    return labels.message(name,amount);
+  } catch { refreshLedger(); say(message().unreadable); return null; }
+}
+function openReminder() {
+  $('reminder-language').value = $('lang').value;
+  const text = prepareReminder(historyAccount,$('reminder-language').value);
+  if (text === null) return;
+  $('statement-preview').hidden = true;
+  $('statement-text').value = '';
+  $('reminder-text').value = text;
+  $('reminder-preview').hidden = false;
+  $('reminder-download').hidden = practiceMode;
+  $('reminder-text').focus();
+  // Read back status only, not a private customer's name or balance.
+  return say(practiceMode ? reminderText().practice : reminderText().ready);
+}
+$('history-reminder').onclick = openReminder;
+$('reminder-language').onchange = () => {
+  if ($('reminder-preview').hidden) return;
+  const text = prepareReminder(historyAccount,$('reminder-language').value);
+  if (text === null) { $('reminder-preview').hidden=true; $('reminder-text').value=''; return; }
+  $('reminder-text').value=text;
+};
+$('reminder-close').onclick = () => {
+  $('reminder-preview').hidden=true;
+  $('reminder-text').value='';
+};
+$('reminder-download').onclick = () => {
+  if (practiceMode || $('reminder-preview').hidden) return;
+  const text=prepareReminder(historyAccount,$('reminder-language').value);
+  if (text===null) { $('reminder-preview').hidden=true; $('reminder-text').value=''; return; }
+  if (text!==$('reminder-text').value) { $('reminder-text').value=text; $('reminder-text').focus(); return say(reminderText().ready); }
+  downloadLedgerFile(text,'text/plain;charset=utf-8','voice-khata-reminder.txt');
+};
 $('history-statement').onclick = () => {
   const statement = prepareStatement(historyAccount);
   if (statement === null) return;
+  $('reminder-preview').hidden = true;
+  $('reminder-text').value = '';
   $('statement-text').value = statement;
   $('statement-preview').hidden = false;
   $('statement-text').focus();
@@ -2392,6 +2469,8 @@ function drawLanguage() {
     'report-label': reportText().title, 'report-period-label': reportText().choose,
     'report-week': reportText().week, 'report-month': reportText().month, 'report-yesterday': reportText().yesterday,
     'statement-notice': accountText().notice, 'statement-download': accountText().download, 'statement-close': accountText().close,
+    'history-reminder': reminderText().action, 'reminder-notice': practiceMode ? reminderText().practice : reminderText().notice,
+    'reminder-language-label': reminderText().language, 'reminder-download': reminderText().download, 'reminder-close': reminderText().close,
     'cancel-question': counterLabels.cancelQuestion,
     'undo-confirm': counterLabels.undoConfirm, 'undo-keep': counterLabels.undoKeep,
     'data-label': labels.data, export: labels.export, 'export-csv': labels.exportCsv, restore: labels.restore,

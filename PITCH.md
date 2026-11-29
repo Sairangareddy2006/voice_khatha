@@ -34,6 +34,10 @@ The dedicated improvement branch adds a replay-verified local change journal wit
 
 At source commit `a74f936`, the isolated test harness passed 143 callbacks (83 parser, 57 simulated UI, 3 simulated offline). For the synchronized release, run `node --test` and `node scripts/release.js --check` from a checkout with the submission archive. A waiting app update requires finishing drafts and closing old tabs. Do not open an older build against migrated version 3 data. Native Node, Docker and live microphone validation of this branch are still outstanding.
 
+## Private reminder follow-up
+
+Ask “prepare payment reminder for Sharma ji” after recording a fictional balance in practice mode. The app prepares a local draft, supports an independent Hindi/Telugu/English recipient language, and never sends it. It refuses a settled balance and spoken product quantities such as “Ravi took 2 kg rice”; the latter is deliberately not a rupee entry. Do not claim itemized billing or automatic messaging.
+
 ## Before presenting
 
 Run the server from the project directory. This is the Python 3 command for Windows.

@@ -1910,3 +1910,40 @@ test('spoken period reports remain read-only, preserve drafts and update at midn
   assert.equal(app.get('period-reports').hidden,true);
   assert.equal(app.get('report-result').textContent,'');
 });
+
+test('reminder preview uses the exact selected account and independently chosen recipient language',async()=>{
+  const app=page();
+  await app.submit('Ravi','add','500.25');await app.submit('Ravi','pay','100.05');await app.submit('Meera','add','900');
+  const before=app.storage.get('khata');
+  await app.speak('prepare payment reminder for Ravi');
+  assert.equal(app.get('reminder-preview').hidden,false);
+  assert.match(app.get('reminder-text').value,/Ravi.*₹400.2/);
+  assert.equal(app.get('reminder-text').value.includes('Meera'),false);
+  assert.match(app.get('msg').textContent,/Nothing was sent/);
+  assert.equal(app.spoken().includes('400'),false);
+  app.get('reminder-language').value='te';app.get('reminder-language').onchange();
+  assert.match(app.get('reminder-text').value,/నమస్కారం Ravi/);
+  assert.equal(app.storage.get('khata'),before);
+  await app.speak('prepare reminder for Ravu');
+  assert.equal(app.get('reminder-preview').hidden,true);
+  assert.match(app.get('msg').textContent,/exact saved customer/);
+  await app.speak('prepare reminder for Ravi');
+  const other=page(app.storage);await other.submit('Ravi','pay','400.2');
+  app.notifyStorage();assert.equal(app.get('reminder-preview').hidden,true);
+  await app.speak('prepare reminder for Ravi');
+  assert.match(app.get('msg').textContent,/no outstanding payment/);
+  assert.equal(app.get('reminder-preview').hidden,true);
+});
+test('practice reminder is isolated and item quantities leave the ledger unchanged',async()=>{
+  const app=page(new Map(),'?practice=1');
+  await app.submit('Ravi','add','100');
+  const raw=app.storage.get('khata-practice');
+  await app.speak('prepare reminder for Ravi');
+  assert.equal(app.get('reminder-preview').hidden,false);
+  assert.equal(app.get('reminder-download').hidden,true);
+  for(const text of ['Ravi took 2 kg rice','Ravi took 2kg rice','Ravi took 2 kg rice 100 rupees']){
+    await app.speak(text);assert.equal(app.get('review').hidden,true);
+    assert.equal(app.storage.get('khata-practice'),raw);
+  }
+  assert.equal(app.storage.has('khata'),false);
+});

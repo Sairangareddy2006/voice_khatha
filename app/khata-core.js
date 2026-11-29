@@ -99,6 +99,7 @@
   const paymentMethods = words('cash upi card cheque check online');
   const methodPrepositions = words('in by via through with');
   const unsupportedQualifiers = words('gst tax discount interest surcharge');
+  const goodsUnits = words('kg kilo kilos kilogram kilograms g gram grams litre litres liter liters ml millilitre millilitres packet packets piece pieces dozen dozens किलो किलोग्राम ग्राम लीटर मिलीलीटर पैकेट पीस दर्जन కిలో కిలోలు గ్రాములు లీటరు లీటర్లు ప్యాకెట్ ప్యాకెట్లు ముక్కలు డజను');
   const completedEnglishPayment = words('paid repaid gave');
   const teluguQuestionVerb = words('ఇచ్చారా ఇచ్చాడా ఇచ్చిందా కట్టారా కట్టాడా కట్టిందా చెల్లించారా చెల్లించాడా చెల్లించిందా తీసుకున్నారా తీసుకున్నాడా తీసుకుందా');
   const hindiNegativeMarker = words('na naa न ना');
@@ -441,6 +442,20 @@
     if (undoCommands.has(undoText)) {
       return { intent: 'undo', explicitIntent: 'undo', name: '', amount: null, invalidAmount: false };
     }
+    const reminder = phrase.match(/^(?:prepare (?:a )?(?:payment )?reminder for (.+)|(.+) ko reminder (?:banao|bhejo)|(.+) को भुगतान की याद दिलाएँ|(.+) కి చెల్లింపు గుర్తు చేయండి)$/u);
+    if (reminder) {
+      const name = reminder.slice(1).find(Boolean);
+      const nameTokens = tokenize(name);
+      if (!nameTokens.length || nameTokens.some(word => /\d/u.test(word) || currency.has(word) ||
+        isNumberWord(word) || indirectSpeech.has(word) || payment.has(word) || credit.has(word) ||
+        balance.has(word) || conjunctions.has(word) || alternatives.has(word) || unnamedCustomer.has(word)) ||
+        !nameTokens.some(word => /\p{L}/u.test(word) && !honorifics.has(word))) return blocked;
+      return { intent: 'reminder', explicitIntent: 'reminder', name: name.replace(/(^|[ -])[a-z]/g, part => part.toUpperCase()), amount: null, invalidAmount: false, multipleAmounts: false };
+    }
+    // This is a credit ledger, not a shopping cart. Refuse quantities before
+    // inferring any action or asking a follow-up about a guessed amount.
+    if (tokens.some((word,i) => goodsUnits.has(word) && i > 0 && startsAmount(tokens[i-1])) ||
+        tokens.some(word => /\d+(?:[.,]\d+)?(?:kg|kilo|g|gram|l|litre|liter|ml|pcs?|किलो|ग्राम|लीटर|కిలో|లీటరు)$/iu.test(word))) return blocked;
     // Full settlement is a dedicated, amount-free command. Its amount is
     // resolved from the saved account by the dialogue, never by this parser.
     const settlement = phrase.match(/^(?:settle (?:the )?(?:full )?balance for (.+)|(.+) का पूरा बकाया जमा करें|(.+) పూర్తి బాకీ చెల్లింపు నమోదు చేయండి)$/u);

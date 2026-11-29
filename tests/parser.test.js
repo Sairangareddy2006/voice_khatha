@@ -506,3 +506,18 @@ test('period reports use exact paise and exclusive local calendar boundaries',()
   const leap=K.periodTotals([],'yesterday',new Date(2028,2,1));
   assert.equal(leap.start,+new Date(2028,1,29));
 });
+
+test('reminder intents are explicit, read-only and reject ambiguous recipients',()=>{
+  for(const [text,name] of [['prepare payment reminder for Ravi','Ravi'],['Ravi ko reminder bhejo','Ravi'],['रवि को भुगतान की याद दिलाएँ','रवि'],['రవి కి చెల్లింపు గుర్తు చేయండి','రవి']]){
+    const p=K.parse(text);assert.equal(p.intent,'reminder',text);assert.equal(p.name,name,text);assert.equal(p.amount,null);
+    assert.equal(K.canSaveImmediately(text,name,'pay'),false);
+  }
+  for(const text of ['prepare reminder for Ravi and Meera','prepare reminder for him','prepare reminder for Ravi 500'])
+    assert.equal(K.parse(text).intent,'blocked',text);
+});
+test('goods quantities never become currency amounts or guessed ledger entries',()=>{
+  for(const text of ['Ravi took 2 kg rice','Ravi took two kilos rice','Ravi took 2kg rice','Ravi took 2 kg rice 100 rupees','रवि ने दो किलो चावल लिए','రవి 2 కిలో బియ్యం తీసుకున్నాడు']){
+    assert.equal(K.parse(text).intent,'blocked',text);
+  }
+  assert.equal(K.parse('Ravi took 100 rupees').amount,100);
+});

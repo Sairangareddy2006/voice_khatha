@@ -35,3 +35,8 @@ Branch: improvement. Never change main or use GitHub Actions or scheduled tasks.
 ## Milestone 7 — reproducible source release
 - Deterministic, allowlisted ZIP builder and verifier with CRC, exact byte checks, static DOM/script/manifest checks, and regression tests. The source ZIP is generated from this source milestone; earlier PDF, video and editable deck remain historical.
 - The application suite at a74f936 passed 143 isolated callbacks. Both additional release tests passed in the same isolate; native Node/Docker/real-device verification remains outstanding. No Actions, automation or main changes.
+
+## Milestone 8 — private multilingual reminders and quantity safety
+- Exact-account reminder previews, independent recipient language, no automatic messaging; stale or settled account safeguards. Explicit refusal of recognized unit-bearing item quantities that otherwise could be mistaken for money.
+- Public READMEs reviewed: [GallaVoice](https://github.com/U-Gaurav187/GullaVoice), [Khata Vaani](https://github.com/anupriya2104/khata-vaani), [BolKhata](https://github.com/hasu7/Bolkhata), [Bol Hisaab](https://github.com/rishinavroop22/bol-hisaab), [BoliBill](https://github.com/mahalebhavesh25/bolibill), [Voice POS Bharat](https://github.com/ShivaGanesh1080-ops/voice-pos-bharat). Selected dialogue/intent/confirmation source inspected in Khata Vaani, Bol Hisaab and BoliBill. Rival claims not independently benchmarked; no rival code copied.
+- 85 parser, 59 simulated UI and 3 simulated offline callbacks passed; structural release validation passed. Real microphones, browser and native Node/Docker still pending. Source ZIP needs regeneration after this milestone.
