@@ -98,6 +98,8 @@ Where a recognition engine provides multiple transcripts, Voice Khata requests u
 
 Unreadable storage hides balance, receipt, and history displays until validated data returns; a previous read is never presented as a current balance. Journal validation checks intermediate financial totals as well as the final snapshot. Conflicting spoken customer-selection commands are also compared before execution.
 
+Customer accounts can be filtered by dues, advances or settlement, sorted by balance or name, and shown 30 at a time. Search and filtering do not change the overall ledger totals. App updates wait for older tabs to close instead of taking over an active session; the interface announces a waiting update. If the installed page/parser cache is partially missing, requests fail rather than mixing code versions. This is tested with simulated worker APIs, not a native browser lifecycle.
+
 Amounts are tracked to the paise. Saves and backup restores that would exceed the ledger’s exact range or include fractions of a paise are refused before storage changes.
 
 Choose **Start hands-free** on a compatible browser to record a sale, record a repayment, or ask for the balance without tapping the mic between commands. A clear transaction saves and reads back the new balance. The app listens again after each reply. Say **“stop hands-free”**, tap **Stop hands-free**, or leave the tab to end the session. A listening timeout, browser audio error, or reply that fails to finish within 30 seconds also ends the session and opens the fallback controls.

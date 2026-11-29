@@ -1865,3 +1865,23 @@ test('conflicting spoken customer choices and invalid recognizer confidence cann
     assert.equal(app.storage.get('khata-practice'),before);
   }
 });
+
+test('customer filters, sorting and bounded pages preserve exact global totals',async()=>{
+  const rows=Array.from({length:65},(_,i)=>({name:'Customer '+String(i).padStart(2,'0'),key:'customer'+String(i).padStart(2,'0'),type:i%2?'pay':'add',amount:i===0?0:i,ts:1234567890000+i}));
+  const raw=JSON.stringify({version:2,entries:rows,aliases:[]});
+  const app=page(new Map([['khata',raw]]));
+  const list=app.get('list'), filter=app.get('customer-filter'), sort=app.get('customer-sort');
+  const total=app.get('outstanding').textContent;
+  assert.equal(list.children.length,30);assert.equal(app.get('customer-more').hidden,false);
+  app.get('customer-more').onclick();assert.equal(list.children.length,60);
+  app.get('customer-more').onclick();assert.equal(list.children.length,65);assert.equal(app.get('customer-more').hidden,true);
+  filter.value='due';filter.onchange();sort.value='due';sort.onchange();
+  assert.equal(list.children.length,30);
+  assert.equal(list.children[0].children[0].children[0].textContent,'Customer 64');
+  assert.match(app.get('customer-count').textContent,/30 of 32/);
+  filter.value='advance';filter.onchange();assert.match(app.get('customer-count').textContent,/30 of 32/);
+  filter.value='settled';filter.onchange();assert.equal(list.children.length,1);
+  assert.equal(list.children[0].children[0].children[0].textContent,'Customer 00');
+  assert.equal(app.get('outstanding').textContent,total);
+  assert.equal(app.storage.get('khata'),raw);
+});

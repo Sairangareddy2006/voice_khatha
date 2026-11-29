@@ -23,3 +23,7 @@ Branch: improvement. Never change main or use GitHub Actions or scheduled tasks.
 ## Milestone 4 — fail-closed balances and historical arithmetic
 - Hide stale financial displays on unreadable storage and refresh after failed writes. Validate every journal prefix within the exact paise bound in linear time. Explicitly distinguish customer-selection operands; reject invalid confidence values.
 - 81 parser, 55 simulated UI, 2 offline callbacks passed. Native browser/Node/Docker verification remains outstanding.
+
+## Milestone 5 — usable large account lists and safer offline updates
+- Search-compatible balance filters, sorting and 30-row pagination; accessible focus styling and update status. Service worker no longer forces activation/claim; rejects partially cached paired assets.
+- 81 parser, 56 simulated UI, 3 simulated offline callbacks passed. Native lifecycle and visual testing remain outstanding.

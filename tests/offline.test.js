@@ -11,6 +11,7 @@ function worker(network) {
   const events = new Map();
   const cached = new Map();
   const deleted = [];
+  let forcedActivation = 0, forcedClaim = 0;
   const cache = {
     async addAll(requests) {
       for (const request of requests) cached.set(request.url, request.url);
@@ -18,19 +19,19 @@ function worker(network) {
     async match(url) { return cached.get(url); }
   };
   runInNewContext(script, {
-    URL, Request, fetch: network,
+    URL, Request, Response, fetch: network,
     self: {
-      registration: { scope }, clients: { async claim() {} }, async skipWaiting() {},
+      registration: { scope }, clients: { async claim() { forcedClaim++; } }, async skipWaiting() { forcedActivation++; },
       addEventListener: (name, callback) => events.set(name, callback)
     },
     caches: {
       async open() { return cache; },
-      async keys() { return ['unrelated-cache', 'voice-khata-shell:/khata/:v48', 'voice-khata-shell:/khata/:v49', 'voice-khata-shell:/khata/:v50', 'voice-khata-shell:/khata/:v51', 'voice-khata-shell:/khata/:v52', 'voice-khata-shell:/khata/:v53', 'voice-khata-shell:/khata/:v54', 'voice-khata-shell:/khata/:v55', 'voice-khata-shell:/khata/:v56', 'voice-khata-shell:/khata/:v57', 'voice-khata-shell:/khata/:v58', 'voice-khata-shell:/khata/:v59', 'voice-khata-shell:/khata/:v60', 'voice-khata-shell:/khata/:v61', 'voice-khata-shell:/khata/:v62', 'voice-khata-shell:/khata/:v63', 'voice-khata-shell:/khata/:v64', 'voice-khata-shell:/khata/:v65']; },
+      async keys() { return ['unrelated-cache', 'voice-khata-shell:/khata/:v48', 'voice-khata-shell:/khata/:v49', 'voice-khata-shell:/khata/:v50', 'voice-khata-shell:/khata/:v51', 'voice-khata-shell:/khata/:v52', 'voice-khata-shell:/khata/:v53', 'voice-khata-shell:/khata/:v54', 'voice-khata-shell:/khata/:v55', 'voice-khata-shell:/khata/:v56', 'voice-khata-shell:/khata/:v57', 'voice-khata-shell:/khata/:v58', 'voice-khata-shell:/khata/:v59', 'voice-khata-shell:/khata/:v60', 'voice-khata-shell:/khata/:v61', 'voice-khata-shell:/khata/:v62', 'voice-khata-shell:/khata/:v63', 'voice-khata-shell:/khata/:v64', 'voice-khata-shell:/khata/:v65', 'voice-khata-shell:/khata/:v66']; },
       async delete(name) { deleted.push(name); }
     }
   });
   return {
-    cached, deleted,
+    cached, deleted, forced: () => [forcedActivation, forcedClaim],
     lifecycle(name) {
       let work;
       events.get(name)({ waitUntil: value => { work = value; } });
@@ -50,7 +51,7 @@ test('caches the app shell, serves offline practice navigation and preserves unr
   await app.lifecycle('activate');
   const filenames = ['index.html', 'khata-core.js', 'manifest.json', 'icons/voice-khata-192.png', 'icons/voice-khata-512.png'];
   assert.deepEqual([...app.cached.keys()], filenames.map(file => scope + file));
-  assert.deepEqual(app.deleted, ['voice-khata-shell:/khata/:v48', 'voice-khata-shell:/khata/:v49', 'voice-khata-shell:/khata/:v50', 'voice-khata-shell:/khata/:v51', 'voice-khata-shell:/khata/:v52', 'voice-khata-shell:/khata/:v53', 'voice-khata-shell:/khata/:v54', 'voice-khata-shell:/khata/:v55', 'voice-khata-shell:/khata/:v56', 'voice-khata-shell:/khata/:v57', 'voice-khata-shell:/khata/:v58', 'voice-khata-shell:/khata/:v59', 'voice-khata-shell:/khata/:v60', 'voice-khata-shell:/khata/:v61', 'voice-khata-shell:/khata/:v62', 'voice-khata-shell:/khata/:v63', 'voice-khata-shell:/khata/:v64']);
+  assert.deepEqual(app.deleted, ['voice-khata-shell:/khata/:v48', 'voice-khata-shell:/khata/:v49', 'voice-khata-shell:/khata/:v50', 'voice-khata-shell:/khata/:v51', 'voice-khata-shell:/khata/:v52', 'voice-khata-shell:/khata/:v53', 'voice-khata-shell:/khata/:v54', 'voice-khata-shell:/khata/:v55', 'voice-khata-shell:/khata/:v56', 'voice-khata-shell:/khata/:v57', 'voice-khata-shell:/khata/:v58', 'voice-khata-shell:/khata/:v59', 'voice-khata-shell:/khata/:v60', 'voice-khata-shell:/khata/:v61', 'voice-khata-shell:/khata/:v62', 'voice-khata-shell:/khata/:v63', 'voice-khata-shell:/khata/:v64', 'voice-khata-shell:/khata/:v65']);
   assert.equal(await app.request(scope + '?practice=1'), scope + 'index.html');
   assert.equal(await app.request(scope + 'khata-core.js'), scope + 'khata-core.js');
   assert.equal(await app.request(scope + 'manifest.json'), scope + 'manifest.json');
@@ -76,4 +77,15 @@ test('uses the network before install and keeps the installed page and parser pa
   assert.equal(await intermittent.request(scope + '?practice=1'), scope + 'index.html');
   assert.equal(await intermittent.request(scope + 'khata-core.js'), scope + 'khata-core.js');
   assert.equal(await intermittent.request(scope + '?v=missing'), scope + 'index.html');
+});
+
+test('app updates do not seize an open client and incomplete shell caches fail safely', async () => {
+  let calls=0;
+  const app=worker(async request=>{calls++;return new Response(request.url);});
+  await app.lifecycle('install');await app.lifecycle('activate');
+  assert.deepEqual(app.forced(),[0,0]);
+  app.cached.delete(scope+'khata-core.js');
+  assert.equal((await app.request(scope)).status,503);
+  assert.equal((await app.request(scope+'khata-core.js')).status,503);
+  assert.equal(calls,0);
 });
