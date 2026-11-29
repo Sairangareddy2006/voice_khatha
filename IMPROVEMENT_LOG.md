@@ -88,3 +88,7 @@ Branch: improvement. Never change main or use GitHub Actions or scheduled tasks.
 ## Milestone 20 — snapshot-bound destructive operations
 - Bind correction and undo reviews to the exact reviewed snapshot, including journal history, preventing identical-record replacement races. Prevent manual editing of full-settlement drafts. Refresh customer history on selection.
 - 184 isolated callbacks passed; source archive needs refresh. Browser/audio/Docker outstanding; no Actions or main modifications.
+
+## Milestone 21 — daily credit and collection trends
+- Exact integer-paise local-calendar breakdown with idle days, localized accessible table, aggregate CSV refreshed from storage, and practice/corruption guards. No customer names in summary export.
+- 186 isolated callbacks passed; source archive needs refresh. Browser/audio/Docker outstanding; no Actions or main modifications.

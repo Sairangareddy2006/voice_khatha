@@ -189,6 +189,11 @@ form input{box-sizing:border-box;width:100%;font:inherit;padding:8px;border:1px 
   <p id="report-range"></p><p id="report-result" role="status"></p>
   <p id="report-position-note"></p>
   <table id="report-position"></table>
+  <details id="daily-report"><summary id="daily-report-label"></summary>
+    <p id="daily-report-note"></p>
+    <table id="daily-report-table"></table>
+    <button id="daily-report-export" type="button" hidden></button>
+  </details>
 </details>
 <details id="transcript"><summary id="transcript-label"></summary>
   <form id="transcript-form">
@@ -1292,6 +1297,39 @@ function drawPosition(period,now){
   const row=table.insertRow();row.insertCell().textContent=labels.change;
   row.insertCell().textContent=(p.netChange<0?'−':p.netChange>0?'+':'')+'₹'+format(Math.abs(p.netChange)/100);
 }
+const dailyReportLabels={
+  en:{title:'Daily credit and repayment breakdown',note:'Calendar dates use this device’s local time. Zero-activity days are included. Amounts are not total shop revenue.',date:'Date',given:'Credit ₹',received:'Repayments ₹',count:'Entries',download:'Download daily summary CSV'},
+  hi:{title:'रोज़ का उधार और वसूली',note:'तारीखें इस डिवाइस के स्थानीय समय पर आधारित हैं। बिना लेन-देन वाले दिन भी शामिल हैं। यह कुल दुकान आय नहीं है।',date:'तारीख',given:'उधार ₹',received:'वसूली ₹',count:'एंट्री',download:'दैनिक सारांश CSV डाउनलोड करें'},
+  te:{title:'రోజువారీ అప్పు, వసూళ్ల వివరాలు',note:'తేదీలు ఈ పరికరం స్థానిక సమయానికి అనుగుణంగా ఉంటాయి. లావాదేవీలు లేని రోజులు కూడా చూపిస్తాం. ఇది మొత్తం దుకాణ ఆదాయం కాదు.',date:'తేదీ',given:'అప్పు ₹',received:'వసూళ్లు ₹',count:'నమోదులు',download:'రోజువారీ సారాంశం CSV డౌన్‌లోడ్'}
+};
+function selectedReportPeriod(){
+  const value=$('report-period').value;
+  return ['week','month','yesterday','previousMonth'].includes(value)?value:'week';
+}
+function drawDailyReport(period,now){
+  const labels=dailyReportLabels[$('lang').value],table=$('daily-report-table');
+  $('daily-report-label').textContent=labels.title;
+  $('daily-report-note').textContent=labels.note;
+  $('daily-report-export').textContent=labels.download;
+  $('daily-report-export').hidden=practiceMode;
+  table.replaceChildren();table.setAttribute('aria-label',labels.title);
+  const heading=table.insertRow();
+  for(const label of [labels.date,labels.given,labels.received,labels.count]){
+    const cell=document.createElement('th');cell.setAttribute('scope','col');cell.textContent=label;heading.append(cell);
+  }
+  const date=new Intl.DateTimeFormat(language().v,{month:'short',day:'numeric'});
+  for(const day of KhataCore.dailyPeriod(entries,period,now)){
+    const row=table.insertRow();
+    for(const value of [date.format(day.start),format(day.given/100),format(day.received/100),String(day.count)])
+      row.insertCell().textContent=value;
+  }
+}
+$('daily-report-export').onclick=()=>{
+  if(practiceMode||!refreshLedger())return;
+  const period=selectedReportPeriod(),now=new Date();
+  try{downloadLedgerFile('\ufeff'+KhataCore.dailyPeriodCsv(entries,period,now),'text/csv;charset=utf-8','voice-khata-daily-summary.csv');}
+  catch{say(message().saveFailed);}
+};
 function reportSummary(period, now = new Date()) {
   const totals = KhataCore.periodTotals(entries, period, now);
   const date = new Intl.DateTimeFormat(language().v, {dateStyle:'medium'});
@@ -1305,13 +1343,16 @@ function drawReports(now = new Date()) {
     $('report-result').textContent = '';
     $('report-position-note').textContent='';
     $('report-position').replaceChildren();
+    $('daily-report-table').replaceChildren();
+    $('daily-report-note').textContent='';
+    $('daily-report-export').hidden=true;
     return;
   }
   $('period-reports').hidden = false;
-  const value = $('report-period').value;
-  const period = ['week','month','yesterday','previousMonth'].includes(value) ? value : 'week';
+  const period=selectedReportPeriod();
   const report = reportSummary(period, now);
   drawPosition(period,now);
+  drawDailyReport(period,now);
   const range = $('report-range'), result = $('report-result');
   const oldReply = range.textContent + '. ' + result.textContent;
   range.textContent = report.range;

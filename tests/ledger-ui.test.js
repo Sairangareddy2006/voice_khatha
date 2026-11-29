@@ -2259,3 +2259,26 @@ test('a customer-history click refreshes the latest records before showing a bal
   button.onclick();assert.match(first.get('history-balance').textContent,/₹400/);
   assert.equal(first.get('history-list').children.length,2);
 });
+
+test('daily report shows idle days and exports the latest aggregate without customer names',async()=>{
+  const app=page();app.setClock(new Date(2026,10,1));await app.submit('Ravi','add','100.25');
+  app.setClock(new Date(2026,10,3));await app.submit('Meera','pay','50.01');
+  await app.speak('this month total');
+  const table=app.get('daily-report-table');
+  assert.equal(table.children.length,4);
+  assert.deepEqual(table.children[2].children.slice(1).map(c=>c.textContent),['0','0','0']);
+  const peer=page(app.storage);peer.setClock(new Date(2026,10,3));await peer.submit('Anita','add','10');
+  const raw=app.storage.get('khata');
+  app.get('daily-report-export').onclick();
+  const csv=await app.downloaded();
+  assert.match(csv,/2026-11-03,10\.00,50\.01,2/);
+  assert.ok(!csv.includes('Ravi')&&!csv.includes('Meera')&&!csv.includes('Anita'));
+  assert.equal(app.storage.get('khata'),raw);
+  app.get('lang').value='te';app.get('lang').onchange();
+  assert.match(app.get('daily-report-label').textContent,/రోజువారీ/);
+  app.storage.set('khata','{broken');app.notifyStorage();
+  assert.equal(table.children.length,0);assert.equal(app.get('daily-report-export').hidden,true);
+  const practice=page(new Map(),'?practice=1');
+  assert.equal(practice.get('daily-report-export').hidden,true);
+  practice.get('daily-report-export').onclick();assert.equal(await practice.downloaded(),undefined);
+});

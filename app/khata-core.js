@@ -811,6 +811,35 @@
     return {opening:before,closing:after,netChange:after.net-before.net};
   }
 
+  // Use local calendar dates, not fixed 24-hour intervals (DST-safe).
+  function localDayKey(date) {
+    return [String(date.getFullYear()).padStart(4,'0'),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+  }
+
+  function dailyPeriod(entries, period, now=new Date()) {
+    const {start,end}=periodTotals([],period,now);
+    const byDay=new Map();
+    for(const date=new Date(start);+date<end;date.setDate(date.getDate()+1)){
+      byDay.set(localDayKey(date),{date:localDayKey(date),start:+date,given:0,received:0,count:0});
+    }
+    for(const entry of entries){
+      if(entry.ts<start||entry.ts>=end)continue;
+      const day=byDay.get(localDayKey(new Date(entry.ts)));
+      if(!day)continue;
+      if(entry.type==='add')day.given+=toPaise(entry.amount);
+      else if(entry.type==='pay')day.received+=toPaise(entry.amount);
+      else continue;
+      day.count++;
+    }
+    return [...byDay.values()];
+  }
+
+  function dailyPeriodCsv(entries,period,now=new Date()){
+    const decimal=paise=>Math.floor(paise/100)+'.'+String(paise%100).padStart(2,'0');
+    return ['Local date,Credit given (INR),Repayments (INR),Transactions',
+      ...dailyPeriod(entries,period,now).map(day=>[day.date,decimal(day.given),decimal(day.received),day.count].join(','))].join('\r\n')+'\r\n';
+  }
+
   function transactionCsv(entries, aliases) {
     const customers = customerBalances(entries, aliases);
     const rows = ['Timestamp (UTC),Customer,Transaction type,Amount (INR)'];
@@ -827,6 +856,6 @@
     return rows.join('\r\n') + '\r\n';
   }
 
-  g.KhataCore = { parse, canSaveImmediately, isSimpleSpokenName, readAmount, revisedAmount, key, accountKey, recentRepeat, balanceOf, customerBalances, outstandingTotals, creditAging, utf8Size, ledgerAmountsFit, maxExactPaise, todayTotal, periodTotals, periodPosition, entryPaise, transactionCsv };
+  g.KhataCore = { parse, canSaveImmediately, isSimpleSpokenName, readAmount, revisedAmount, key, accountKey, recentRepeat, balanceOf, customerBalances, outstandingTotals, creditAging, utf8Size, ledgerAmountsFit, maxExactPaise, todayTotal, periodTotals, periodPosition, dailyPeriod, dailyPeriodCsv, entryPaise, transactionCsv };
   if (typeof module !== 'undefined') module.exports = g.KhataCore;
 })(typeof window !== 'undefined' ? window : globalThis);

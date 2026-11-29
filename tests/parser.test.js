@@ -637,3 +637,21 @@ test('period position reconciles corrected and linked account dues separately fr
   const zero=K.periodPosition([],links,'month',now);
   assert.deepEqual(zero,{opening:{due:0,advance:0,net:0},closing:{due:0,advance:0,net:0},netChange:0});
 });
+
+test('daily report includes idle days and reconciles exact paise across month boundaries',()=>{
+  const at=(month,day,hour=0)=>+new Date(2026,month,day,hour);
+  const rows=[{ts:at(9,31,23),type:'add',amount:0.29},{ts:at(10,1),type:'pay',amount:0.1},{ts:at(10,1,23),type:'add',amount:0.2},{ts:at(10,3),type:'pay',amount:0.11},{ts:at(10,4),type:'add',amount:999}];
+  const now=new Date(2026,10,3,12);
+  const days=K.dailyPeriod(rows,'month',now);
+  assert.deepEqual(days.map(({date,given,received,count})=>({date,given,received,count})),[
+    {date:'2026-11-01',given:20,received:10,count:2},
+    {date:'2026-11-02',given:0,received:0,count:0},
+    {date:'2026-11-03',given:0,received:11,count:1}]);
+  const totals=K.periodTotals(rows,'month',now);
+  assert.equal(days.reduce((s,d)=>s+d.given,0),Math.round(totals.given*100));
+  assert.equal(days.reduce((s,d)=>s+d.received,0),Math.round(totals.received*100));
+  assert.equal(days.reduce((s,d)=>s+d.count,0),totals.count);
+  assert.equal(K.dailyPeriod([], 'previousMonth',new Date(2028,2,1)).length,29);
+  assert.deepEqual(K.dailyPeriod(rows,'week',now).map(d=>d.date),['2026-10-28','2026-10-29','2026-10-30','2026-10-31','2026-11-01','2026-11-02','2026-11-03']);
+  assert.equal(K.dailyPeriodCsv(rows,'month',now),'Local date,Credit given (INR),Repayments (INR),Transactions\r\n2026-11-01,0.20,0.10,2\r\n2026-11-02,0.00,0.00,0\r\n2026-11-03,0.00,0.11,1\r\n');
+});

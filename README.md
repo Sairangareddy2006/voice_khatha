@@ -132,6 +132,8 @@ Period reports also show opening and closing receivables and customer advances s
 
 Correction and undo confirmations require the same serialized ledger snapshot that was reviewed. Even an identical-looking replacement recorded after undo invalidates an old confirmation. Reopen the transaction after any intervening ledger change. Full settlement drafts cannot be edited into partial payments; discard the draft and enter a separate repayment instead. Opening customer history refreshes storage first.
 
+Period reports also contain a collapsible daily breakdown (including days with no transactions) and a downloadable aggregate CSV in shop mode. Local calendar dates are used rather than fixed 24-hour intervals. CSV contains only dates, credit totals, repayment totals and transaction counts, never customer names. It is not a total-revenue report.
+
 Amounts are tracked to the paise. Saves and backup restores that would exceed the ledger’s exact range or include fractions of a paise are refused before storage changes.
 
 Choose **Start hands-free** on a compatible browser to record a sale, record a repayment, or ask for the balance without tapping the mic between commands. A clear transaction saves and reads back the new balance. The app listens again after each reply. Say **“stop hands-free”**, tap **Stop hands-free**, or leave the tab to end the session. A listening timeout, browser audio error, or reply that fails to finish within 30 seconds also ends the session and opens the fallback controls.
