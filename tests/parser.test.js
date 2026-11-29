@@ -588,3 +588,29 @@ test('explicit advance payments and polite suffixes preserve the named account',
   }
   const p=K.parse('Next paid 100');assert.equal(K.key(p.name),'next');
 });
+
+test('FIFO aging reconciles exact dues, advances, aliases, date boundaries and future-dated records',()=>{
+  const now=new Date(2026,10,29,12),at=age=>+new Date(2026,10,29-age);
+  const e=(name,type,amount,age)=>({name,key:K.key(name),type,amount,ts:at(age)});
+  const entries=[e('Ravi','add',100.25,95),e('Ravi','add',200.1,31),e('Ravi','add',50,7),e('Ravi','pay',120.15,1),e('Ravi alias','add',10,8),e('Meera','pay',500,100),e('Meera','add',350,60),e('Nila','add',10,91),e('Nila','add',20,-1),e('Nila','add',1,30)];
+  const aliases=new Map([['ravialias',{alias:'Ravi alias',name:'Ravi',key:'ravi'}]]);
+  const before=JSON.stringify(entries),r=K.creditAging(entries,aliases,now);
+  assert.deepEqual(r.buckets,[5000,1100,18020,1000,2000]);
+  assert.equal(r.byAccount.get('ravi').oldestDays,31);
+  assert.equal(r.byAccount.has('meera'),false);
+  assert.equal(r.buckets.reduce((a,b)=>a+b,0),Math.round(K.outstandingTotals(entries,aliases).due*100));
+  assert.deepEqual(K.creditAging(entries.slice().reverse(),aliases,now).buckets,r.buckets);
+  assert.equal(JSON.stringify(entries),before);
+  for(const command of ['credit aging report','बकाया की उम्र','బాకీ వయస్సు నివేదిక'])assert.equal(K.parse(command).intent,'aging');
+});
+test('aging allocation reconciles with account totals across seeded mixed ledgers',()=>{
+  let seed=2893;const random=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%n;};
+  const now=new Date(2026,10,29);
+  const entries=Array.from({length:1500},()=>{const key='c'+random(37);return {key,name:key,type:random(3)?'add':'pay',amount:(random(100000)+1)/100,ts:+new Date(2026,10,29-random(180))};});
+  const r=K.creditAging(entries,new Map(),now);
+  for(const [key,customer] of K.customerBalances(entries)){
+    const sum=r.byAccount.get(key)?.buckets.reduce((a,b)=>a+b,0)??0;
+    assert.equal(sum,Math.max(customer.paise,0),key);
+  }
+  assert.equal(r.buckets.reduce((a,b)=>a+b,0),Math.round(K.outstandingTotals(entries).due*100));
+});

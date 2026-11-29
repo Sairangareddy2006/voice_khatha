@@ -2092,3 +2092,23 @@ test('unsupported context never creates a review draft or changes the ledger; ad
   assert.equal(KhataCore.balanceOf(app.entries(),'ravi'),-50);
   assert.equal(KhataCore.customerBalances(app.entries()).size,1);
 });
+
+test('aging report is localized, read-only, sorted by oldest unpaid credit and hidden on storage failure',async()=>{
+  const app=page();app.setClock(new Date(2026,7,1));await app.submit('Ravi','add','500');
+  app.setClock(new Date(2026,10,21));await app.submit('Meera','add','1000');
+  app.setClock(new Date(2026,10,29));await app.submit('Ravi','pay','100');
+  const before=app.storage.get('khata');
+  await app.speak('credit aging report');
+  assert.equal(app.get('credit-aging').open,true);
+  assert.match(app.get('aging-result').textContent,/₹1,400/);
+  assert.equal(app.get('aging-table').children[1].children[1].textContent,'₹1,000');
+  assert.equal(app.get('aging-table').children[3].children[1].textContent,'₹400');
+  app.get('customer-sort').value='age';app.get('customer-sort').onchange();
+  assert.equal(app.get('list').children[0].children[0].children[0].textContent,'Ravi');
+  app.get('lang').value='te';app.get('lang').onchange();
+  assert.match(app.get('aging-label').textContent,/బాకీ/);
+  assert.equal(app.storage.get('khata'),before);
+  app.storage.set('khata','{broken');app.notifyStorage();
+  assert.equal(app.get('credit-aging').hidden,true);
+  assert.equal(app.get('aging-table').children.length,0);
+});

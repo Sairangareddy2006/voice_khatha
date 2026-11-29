@@ -422,6 +422,8 @@
     const has = group => tokens.some(word => group.has(word));
     const phrase = tokens.filter(word => word !== '(').join(' ');
     const undoText = phrase.replace(/^please | please$/g, '');
+    if (['credit aging report','show credit aging','बकाया की उम्र','బాకీ వయస్సు నివేదిక'].includes(undoText))
+      return {intent:'aging',explicitIntent:'aging',name:'',amount:null,invalidAmount:false,multipleAmounts:false};
     if (periodQuestions.has(undoText)) {
       const intent = 'report:' + periodQuestions.get(undoText);
       return { intent, explicitIntent: intent, name: '', amount: null, invalidAmount: false, multipleAmounts: false };
@@ -687,6 +689,39 @@
     return { due: due / 100, advance: advance / 100, dueAccounts, advanceAccounts };
   }
 
+  // Allocate repayments and advances to oldest credits first for an estimated
+  // aging view. No invoice-level allocation is stored or asserted.
+  function creditAging(entries, aliases, now = new Date()) {
+    const days = value => {
+      const d = new Date(value);
+      const utc = new Date(0);
+      utc.setUTCFullYear(d.getFullYear(),d.getMonth(),d.getDate());
+      return utc.getTime()/86400000;
+    };
+    const today = days(now);
+    const remaining = new Map([...customerBalances(entries,aliases)].filter(([,c])=>c.paise>0).map(([k,c])=>[k,c.paise]));
+    const byAccount = new Map();
+    const buckets = [0,0,0,0,0]; // 0–7, 8–30, 31–90, 91+, future/unknown
+    // Net positive balance consists of newest credits after FIFO repayment.
+    // Sorting only credit entries is sufficient, even with prior advances.
+    const credits = entries.filter(e=>e.type==='add').sort((a,b)=>b.ts-a.ts);
+    for (const entry of credits) {
+      const k = accountKey(entry.key,aliases), due=remaining.get(k) ?? 0;
+      if (due<=0) continue;
+      const paid = Math.min(due,toPaise(entry.amount));
+      if (paid<=0) continue;
+      remaining.set(k,due-paid);
+      const age=today-days(entry.ts);
+      const bucket=!Number.isFinite(age)||age<0?4:age<=7?0:age<=30?1:age<=90?2:3;
+      buckets[bucket]+=paid;
+      const item=byAccount.get(k)??{buckets:[0,0,0,0,0],oldestDays:null};
+      item.buckets[bucket]+=paid;
+      if(bucket!==4) item.oldestDays=Math.max(item.oldestDays??0,age);
+      byAccount.set(k,item);
+    }
+    return {buckets,byAccount};
+  }
+
   function ledgerAmountsFit(entries) {
     let remaining = maxExactPaise;
     for (const entry of entries) {
@@ -758,6 +793,6 @@
     return rows.join('\r\n') + '\r\n';
   }
 
-  g.KhataCore = { parse, canSaveImmediately, isSimpleSpokenName, readAmount, revisedAmount, key, accountKey, recentRepeat, balanceOf, customerBalances, outstandingTotals, ledgerAmountsFit, maxExactPaise, todayTotal, periodTotals, entryPaise, transactionCsv };
+  g.KhataCore = { parse, canSaveImmediately, isSimpleSpokenName, readAmount, revisedAmount, key, accountKey, recentRepeat, balanceOf, customerBalances, outstandingTotals, creditAging, ledgerAmountsFit, maxExactPaise, todayTotal, periodTotals, entryPaise, transactionCsv };
   if (typeof module !== 'undefined') module.exports = g.KhataCore;
 })(typeof window !== 'undefined' ? window : globalThis);

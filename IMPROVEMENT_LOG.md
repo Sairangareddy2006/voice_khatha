@@ -64,3 +64,7 @@ Branch: improvement. Never change main or use GitHub Actions or scheduled tasks.
 ## Milestone 14 — ambiguous monetary context protection
 - Refuse recognized unsupported future, repetition, refund, third-party and arithmetic wording (including native digit arithmetic); recognize explicit advance payment and polite endings without altering the stored customer identity.
 - 167 isolated callbacks passed, including the existing 61-case development corpus. Native crypto tests remain applicable to unchanged blobs; browser/audio/Docker not verified.
+
+## Milestone 15 — FIFO credit aging estimate
+- Alias-aware integer-paise remaining credit allocation, local calendar age buckets including future/unknown, oldest-unpaid sorting and three-language voice/dashboard access. No invoice allocation or due-date claim.
+- 170 isolated callbacks passed, including 1,500-entry reconciliation stress case. Native crypto unchanged. Native browser and audio outstanding; source archive needs refresh.
