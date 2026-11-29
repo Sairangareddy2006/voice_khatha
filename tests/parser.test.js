@@ -614,3 +614,7 @@ test('aging allocation reconciles with account totals across seeded mixed ledger
   }
   assert.equal(r.buckets.reduce((a,b)=>a+b,0),Math.round(K.outstandingTotals(entries).due*100));
 });
+
+test('UTF-8 storage measurement counts multilingual and malformed Unicode exactly',()=>{
+  for(const [s,size] of [['',0],['Ravi',4],['₹',3],['రవి',9],['रवि',9],['😀',4],['\ud800',3],['a😀₹',8]])assert.equal(K.utf8Size(s),size,s);
+});

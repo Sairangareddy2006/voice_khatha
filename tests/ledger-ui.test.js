@@ -2112,3 +2112,29 @@ test('aging report is localized, read-only, sorted by oldest unpaid credit and h
   assert.equal(app.get('credit-aging').hidden,true);
   assert.equal(app.get('aging-table').children.length,0);
 });
+
+test('backup is compact, recoverable and inaccessible in practice mode',async()=>{
+  const app=page();await app.submit('రవి','add','250');
+  const raw=app.storage.get('khata'), exported=await app.backup();
+  assert.equal(exported,raw);
+  assert.match(app.get('backup-size').textContent,/8 MiB import limit/);
+  const fresh=page();fresh.allowClear();await fresh.restore(exported);
+  assert.deepEqual(fresh.entries(),app.entries());
+  const practice=page(new Map(),'?practice=1');
+  assert.equal(practice.get('backup-size').hidden,true);
+  practice.get('export').onclick();
+  assert.equal(await practice.downloaded(),undefined);
+});
+test('oversize migration is rejected without losing legacy data or a reviewed entry',async()=>{
+  const row={name:'Ravi',key:'ravi',type:'add',amount:100,ts:1234567890000,memo:'అ'.repeat(1400000)};
+  const raw=JSON.stringify({version:2,entries:[row],aliases:[]});
+  const app=page(new Map([['khata',raw]]));
+  assert.equal(app.get('storage').hidden,true);
+  assert.match(app.get('backup-size').textContent,/exceeds the restorable backup size/);
+  await app.speak('Ravi paid 25');await app.speak('confirm');
+  assert.equal(app.storage.get('khata'),raw);
+  assert.equal(app.get('review').hidden,false);
+  assert.match(app.get('msg').textContent,/exceed the restorable backup size/);
+  app.get('export').onclick();
+  assert.match(app.get('msg').textContent,/exceeds the restorable backup size/);
+});

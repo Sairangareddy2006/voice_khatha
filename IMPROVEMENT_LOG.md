@@ -68,3 +68,7 @@ Branch: improvement. Never change main or use GitHub Actions or scheduled tasks.
 ## Milestone 15 — FIFO credit aging estimate
 - Alias-aware integer-paise remaining credit allocation, local calendar age buckets including future/unknown, oldest-unpaid sorting and three-language voice/dashboard access. No invoice allocation or due-date claim.
 - 170 isolated callbacks passed, including 1,500-entry reconciliation stress case. Native crypto unchanged. Native browser and audio outstanding; source archive needs refresh.
+
+## Milestone 16 — restore-compatible storage capacity
+- Accurate allocation-free UTF-8 size measurement, compact backup export, visible restore limit, refusal of growing un-restorable snapshots, preservation of original data and draft on oversized migration. Practice-mode export guard.
+- 173 isolated callbacks passed. Native crypto unchanged. Browser quota may be lower than the import limit; browser/audio/Docker unverified.

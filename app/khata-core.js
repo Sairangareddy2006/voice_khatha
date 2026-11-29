@@ -722,6 +722,17 @@
     return {buckets,byAccount};
   }
 
+  // Matches UTF-8 encoding, including astral characters and replacement
+  // characters for unpaired UTF-16 surrogates; no large byte allocation.
+  function utf8Size(text) {
+    let size=0;
+    for(const char of text){
+      const code=char.codePointAt(0);
+      size+=code<=0x7f?1:code<=0x7ff?2:code<=0xffff?3:4;
+    }
+    return size;
+  }
+
   function ledgerAmountsFit(entries) {
     let remaining = maxExactPaise;
     for (const entry of entries) {
@@ -793,6 +804,6 @@
     return rows.join('\r\n') + '\r\n';
   }
 
-  g.KhataCore = { parse, canSaveImmediately, isSimpleSpokenName, readAmount, revisedAmount, key, accountKey, recentRepeat, balanceOf, customerBalances, outstandingTotals, creditAging, ledgerAmountsFit, maxExactPaise, todayTotal, periodTotals, entryPaise, transactionCsv };
+  g.KhataCore = { parse, canSaveImmediately, isSimpleSpokenName, readAmount, revisedAmount, key, accountKey, recentRepeat, balanceOf, customerBalances, outstandingTotals, creditAging, utf8Size, ledgerAmountsFit, maxExactPaise, todayTotal, periodTotals, entryPaise, transactionCsv };
   if (typeof module !== 'undefined') module.exports = g.KhataCore;
 })(typeof window !== 'undefined' ? window : globalThis);

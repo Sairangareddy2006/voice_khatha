@@ -245,6 +245,7 @@ form input{box-sizing:border-box;width:100%;font:inherit;padding:8px;border:1px 
   <p id="audit-summary"></p><ol id="audit-list"></ol><button id="audit-more" type="button" hidden></button>
 </details>
 <details><summary id="data-label"></summary><div id="data-actions">
+  <p id="backup-size" role="status"></p>
   <button id="export"></button><button id="export-csv" type="button" hidden></button><button id="restore"></button><button id="clear"></button>
   <input id="backup-file" type="file" accept=".json,application/json" hidden>
 </div></details>
@@ -1190,6 +1191,20 @@ function drawRecovery() {
   $('recover-journal').textContent = labels.recover;
 }
 const maxBackupBytes = 8 * 1024 * 1024;
+const capacityLabels={
+  en:{usage:(size)=>'Backup size: '+size+' of 8 MiB import limit (browser quota may be lower).',large:'This ledger exceeds the restorable backup size. Keep the original data and export CSV; no larger ledger can be saved.',limit:'Nothing saved: this change would exceed the restorable backup size. Export your data before making more changes.'},
+  hi:{usage:(size)=>'बैकअप आकार: '+size+' / 8 MiB आयात सीमा (ब्राउज़र सीमा कम हो सकती है)।',large:'खाता आयात सीमा से बड़ा है। मूल डेटा और CSV सुरक्षित रखें; खाता और बड़ा नहीं किया जा सकता।',limit:'सेव नहीं हुआ: बदलाव से बैकअप आयात सीमा पार होगी। पहले डेटा सुरक्षित करें।'},
+  te:{usage:(size)=>'బ్యాకప్ పరిమాణం: '+size+' / 8 MiB దిగుమతి పరిమితి (బ్రౌజర్ పరిమితి తక్కువ కావచ్చు).',large:'ఖాతా దిగుమతి పరిమితిని మించింది. అసలు డేటా, CSV భద్రపరచండి; ఖాతాను ఇంకా పెంచలేరు.',limit:'నమోదు కాలేదు: బ్యాకప్ పరిమితి మించుతుంది. ముందు డేటాను భద్రపరచండి.'}
+};
+const capacityText=()=>capacityLabels[$('lang').value];
+function drawCapacity(){
+  const node=$('backup-size');
+  node.hidden=practiceMode||!$('storage').hidden;
+  node.textContent='';
+  if(node.hidden)return;
+  const size=KhataCore.utf8Size(JSON.stringify(snapshot(entries,aliases,journal)));
+  node.textContent=size>maxBackupBytes?capacityText().large:capacityText().usage((size/1048576).toFixed(2)+' MiB');
+}
 const accountName = (key, fallback, links = aliases) => links.get(KhataCore.key(key))?.name ?? fallback;
 let dayRollover;
 
@@ -1333,6 +1348,7 @@ function draw() {
   else $('today').textContent = '';
   drawReports();
   drawAging();
+  drawCapacity();
   $('storage').textContent = message().unreadable;
   const names = $('customers');
   names.replaceChildren();
@@ -1521,6 +1537,8 @@ async function updateLedger(change, { reset = false, restore = null, expectedRaw
     if (!KhataCore.ledgerAmountsFit(items)) return { amountLimit: true };
     const nextAudit = restore ? restore.audit : appendAudit(audit, before, beforeLinks, items, links);
     const nextRaw = JSON.stringify(snapshot(items, links, nextAudit));
+    const size=KhataCore.utf8Size(nextRaw);
+    if(size>maxBackupBytes && (originalRaw===null || size>=KhataCore.utf8Size(originalRaw)))return {backupLimit:true};
     if (localStorage.getItem(ledgerKey) !== originalRaw) throw Error('Concurrent ledger update');
     localStorage.setItem(ledgerKey, nextRaw);
     entries = items;
@@ -1535,6 +1553,10 @@ async function updateLedger(change, { reset = false, restore = null, expectedRaw
   } catch {
     refreshLedger();
     say(message().saveFailed);
+    return null;
+  }
+  if (committed?.backupLimit) {
+    say(capacityText().limit);
     return null;
   }
   if (committed?.amountLimit) {
@@ -2416,9 +2438,13 @@ $('recover-journal').onclick = async () => {
   }
 };
 $('export').onclick = () => {
+  if(practiceMode)return;
   try {
     const { items, links, audit } = readLedger();
-    downloadLedgerFile(JSON.stringify(snapshot(items, links, audit), null, 2), 'application/json', 'voice-khata-backup.json');
+    const raw=JSON.stringify(snapshot(items,links,audit));
+    const oversized=KhataCore.utf8Size(raw)>maxBackupBytes;
+    downloadLedgerFile(raw,'application/json',oversized?'voice-khata-oversized-original.json':'voice-khata-backup.json');
+    if(oversized)say(capacityText().large);
   } catch {
     say(message().unreadable);
   }
@@ -2621,7 +2647,7 @@ $('backup-file').onchange = async event => {
   try {
     if (typeof file.size === 'number' && file.size > maxBackupBytes) return say(recoveryText().tooLarge);
     const raw = await file.text();
-    if (raw.length > maxBackupBytes || (typeof TextEncoder !== 'undefined' && new TextEncoder().encode(raw).length > maxBackupBytes))
+    if (KhataCore.utf8Size(raw) > maxBackupBytes)
       return say(recoveryText().tooLarge);
     backup = decodeLedger(JSON.parse(raw), { backup: true });
   } catch {
