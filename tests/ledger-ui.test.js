@@ -41,7 +41,7 @@ function page(storage = new Map(), search = '', SpeechRecognition, KhataBackupCr
   let timer;
   let dayTimer;
   let clock;
-  const windowEvents = new Map();
+  const windowEvents = new Map(),documentEvents=new Map();
   const speechEvents = new Map();
   get('mic-cancel').hidden = true;
   get('mic').classList.remove = get('mic').classList.delete.bind(get('mic').classList);
@@ -55,7 +55,7 @@ function page(storage = new Map(), search = '', SpeechRecognition, KhataBackupCr
     clearTimeout(id) { if (timer === id) timer = null; },
     SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } },
     URL: { createObjectURL(blob) { backupBlob = blob; return 'blob:backup'; } },
-    document: { documentElement: {}, getElementById: get, addEventListener() {}, createElement: () => ({ ...element(), click() {} }) },
+    document: { documentElement: {}, hidden:false,getElementById: get, addEventListener(name,fn){documentEvents.set(name,fn);}, createElement: () => ({ ...element(), click() {} }) },
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
     navigator: { locks: { request: async (_key, callback) => callback() }, storage:browserStorage },
     window: {
@@ -86,6 +86,7 @@ function page(storage = new Map(), search = '', SpeechRecognition, KhataBackupCr
     setClock: date => { clock = +date; },
     dayTimer: () => dayTimer,
     focus: () => windowEvents.get('focus')(),
+    visibility:hidden=>{context.document.hidden=hidden;documentEvents.get('visibilitychange')?.();},
     entries: () => {
       const key = new URLSearchParams(search).get('practice') === '1' ? 'khata-practice' : 'khata';
       const data = JSON.parse(storage.get(key) ?? '[]');
@@ -2172,4 +2173,36 @@ test('persistent storage permission is requested only by an explicit action and 
   await practice.get('protect-storage').onclick();
   assert.equal(requests,1);assert.equal(checks,1);
   assert.equal(practice.get('storage-protection').hidden,true);
+});
+
+test('amount correction is bound to a reviewed transaction and never alters a settlement or question',async()=>{
+  const app=page();await app.submit('Ravi','add','500');
+  const raw=app.storage.get('khata');
+  await app.speak('change amount to 100');assert.equal(app.get('review').hidden,true);
+  await app.speak('Ravi paid 200');const review=app.get('review-entry').textContent;
+  await app.speak('change amount to 100?');assert.equal(app.get('review-entry').textContent,review);
+  await app.speak('discard draft');await app.speak('settle balance for Ravi');
+  const settlement=app.get('review-entry').textContent;
+  await app.speak('change amount to 100');assert.equal(app.get('review-entry').textContent,settlement);
+  assert.equal(app.storage.get('khata'),raw);
+});
+test('a pending spoken amount cannot move to a different linked account across tabs',async()=>{
+  const first=page();await first.submit('Ravi','add','500');await first.submit('Meera','add','200');
+  await first.speak('Ravi paid');assert.match(first.get('msg').textContent,/How much/);
+  const second=page(first.storage);second.allowClear();await second.link('Ravi','Meera');
+  const raw=first.storage.get('khata');
+  await first.speak('100 rupees');assert.equal(first.get('review').hidden,true);
+  assert.equal(first.storage.get('khata'),raw);
+  await first.speak('Ravi paid 100');assert.match(first.get('review-entry').textContent,/Meera.*₹100/);
+});
+test('hiding a page stops one-shot speech recognition and cancels private audio',async()=>{
+  let active,aborts=0;
+  class Recognition {start(){active=this;}abort(){aborts++;}}
+  const app=page(new Map(),'',Recognition);await app.submit('Ravi','add','500');
+  app.get('mic').onclick();const cancelCount=app.cancellations();
+  const before=app.storage.get('khata');app.visibility(true);
+  assert.equal(aborts,1);assert.ok(app.cancellations()>cancelCount);
+  if(active.onresult)await active.onresult({results:[[{transcript:'Ravi paid 100',confidence:0.99}]]});
+  assert.equal(app.storage.get('khata'),before);
+  assert.equal(app.get('review').hidden,true);
 });

@@ -1661,13 +1661,15 @@ async function handle(text, { review = false, fromMic = false, sample = false } 
     }
     if (draft.repeat && repeatCommands.has(command)) return saveDraft();
   }
-  if (draft && review) {
-    const amount = KhataCore.revisedAmount(text);
-    if (amount !== undefined) {
-      if (editingDraft) return say(counter().finish);
-      if (amount === null) return say(message().invalid);
-      return proposeEntry(draft.name, draft.key, amount, draft.type);
-    }
+  const revised = KhataCore.revisedAmount(text);
+  if (revised !== undefined) {
+    if (!draft || !review) return showCommandError(counter().proposalMissing, fromMic ? text : null);
+    if (editingDraft) return say(counter().finish);
+    if (draft.settlement) return say(settlementText().finish);
+    if (revised === null) return say(message().invalid);
+    if (!refreshLedger()) return say(message().unreadable);
+    if (KhataCore.accountKey(draft.key, aliases) !== draft.account) return say(ui().accountChanged);
+    return proposeEntry(draft.name, draft.key, revised, draft.type);
   }
   const hadQuestion = Boolean(pending);
   const expectingAmount = Boolean(pending?.name && pending.amount === null);
@@ -1775,6 +1777,11 @@ async function handle(text, { review = false, fromMic = false, sample = false } 
     p.name = pending.name;
     p.amount = pending.amount;
   } else if (pending?.intent && !p.explicitIntent) {
+    if (!refreshLedger()) return say(message().unreadable);
+    if (pending.name && KhataCore.accountKey(pending.name, aliases) !== pending.account) {
+      pending = null;
+      return say(ui().accountChanged);
+    }
     const differentCustomer = pending.name && p.name &&
       KhataCore.accountKey(pending.name, aliases) !== KhataCore.accountKey(p.name, aliases);
     const differentAmount = pending.amount !== null && p.amount !== null &&
@@ -1812,12 +1819,13 @@ async function handle(text, { review = false, fromMic = false, sample = false } 
 
   const key = KhataCore.key(p.name);
   if (!key) {
-    pending = p;
+    pending = {...p, account:null};
     return say(l.askn);
   }
   if (p.intent === 'balance') return lookupBalance(p.name, fromMic ? text : null);
   if (p.amount === null) {
-    pending = p;
+    if (!refreshLedger()) return say(message().unreadable);
+    pending = {...p, account:KhataCore.accountKey(key,aliases)};
     return say(p.invalidAmount ? message().invalid : receiptLabels[$('lang').value].ask(p.name));
   }
 
@@ -2195,11 +2203,8 @@ handsFreeButton.onclick = () => {
 };
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return refreshOnFocus();
-  if (!handsFree) return;
-  setHandsFree(false);
-  abortListening();
-  ++speechGeneration;
-  window.speechSynthesis.cancel();
+  // Backgrounding must stop even one-shot microphone capture or a private reply.
+  stopVoiceForChange();
 });
 mic.onclick = listen;
 function listen() {

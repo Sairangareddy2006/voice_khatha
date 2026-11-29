@@ -76,3 +76,7 @@ Branch: improvement. Never change main or use GitHub Actions or scheduled tasks.
 ## Milestone 17 — counter privacy and storage persistence
 - Optional quiet mode suppresses financial readback, cancels active hands-free sessions and propagates across tabs. Browser persistence status and explicit permission request; no guarantee against deletion. Practice mode does not request persistence.
 - 175 isolated callbacks passed; browser speech and persistence APIs simulated. Native crypto blobs unchanged; real browser, audio and Docker remain outstanding.
+
+## Milestone 18 — dialogue account binding and background privacy
+- Reject correction questions or foreign units; require an existing review, preserve settlement semantics, refresh and recheck the bound account before applying a correction or amount follow-up. Stop all speech capture and readback on page hiding.
+- 179 isolated callbacks passed, including cross-tab relinking and simulated visibility transitions. Native browser/audio/Docker remain outstanding. Source archive needs refresh.

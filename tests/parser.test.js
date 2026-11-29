@@ -618,3 +618,9 @@ test('aging allocation reconciles with account totals across seeded mixed ledger
 test('UTF-8 storage measurement counts multilingual and malformed Unicode exactly',()=>{
   for(const [s,size] of [['',0],['Ravi',4],['₹',3],['రవి',9],['रवि',9],['😀',4],['\ud800',3],['a😀₹',8]])assert.equal(K.utf8Size(s),size,s);
 });
+
+test('question and foreign-unit punctuation cannot revise a draft amount',()=>{
+  for(const command of ['change amount to 100?','change amount to 100？','మొత్తం మార్చి ౧౦౦?','राशि बदलकर सौ कर दो?','change amount to $100','change amount to 100%'])
+    assert.equal(K.revisedAmount(command),null,command);
+  assert.equal(K.revisedAmount('change amount to ₹100.'),100);
+});

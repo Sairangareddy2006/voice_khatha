@@ -378,6 +378,7 @@
     const match = text.trim().match(/^(?:(?:change|correct|set)\s+(?:the\s+)?amount\s+to|(?<hindi>राशि\s+बदलकर)|మొత్తం\s+మార్చి)\s+(?<amountText>.+)$/iu);
     if (!match) return undefined;
     const { hindi, amountText } = match.groups;
+    if (/[?？%$€£¥]/u.test(amountText)) return null;
     const tokens = tokenize(amountText);
     if (hindi) {
       if (tokens.at(-2) === 'कर' && tokens.at(-1) === 'दो') tokens.splice(-2);

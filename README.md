@@ -126,6 +126,8 @@ Backup capacity is displayed in UTF-8 bytes against the 8 MiB plaintext import l
 
 Quiet counter mode stops spoken replies and hands-free listening while preserving screen feedback and tap-to-speak commands. It synchronizes through the browser's shared preference when available; it does not make microphone recognition offline or encrypt the ledger. In shop mode the app can report browser persistent-storage status and request protection only on a deliberate button press. The browser may deny the request; persistent storage does not prevent deliberate site-data deletion or replace regular backups.
 
+An incomplete spoken transaction is bound to the account selected when the amount question was asked. If a linked name changes across tabs, the follow-up is refused. Amount corrections require an open reviewed entry and cannot silently change a settlement into a partial repayment. Hiding the page stops one-shot and hands-free recognition and cancels spoken replies.
+
 Amounts are tracked to the paise. Saves and backup restores that would exceed the ledger’s exact range or include fractions of a paise are refused before storage changes.
 
 Choose **Start hands-free** on a compatible browser to record a sale, record a repayment, or ask for the balance without tapping the mic between commands. A clear transaction saves and reads back the new balance. The app listens again after each reply. Say **“stop hands-free”**, tap **Stop hands-free**, or leave the tab to end the session. A listening timeout, browser audio error, or reply that fails to finish within 30 seconds also ends the session and opens the fallback controls.
