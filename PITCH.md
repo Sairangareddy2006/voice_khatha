@@ -38,6 +38,14 @@ At source commit `a74f936`, the isolated test harness passed 143 callbacks (83 p
 
 Ask “prepare payment reminder for Sharma ji” after recording a fictional balance in practice mode. The app prepares a local draft, supports an independent Hindi/Telugu/English recipient language, and never sends it. It refuses a settled balance and spoken product quantities such as “Ravi took 2 kg rice”; the latter is deliberately not a rupee entry. Do not claim itemized billing or automatic messaging.
 
+## Latest verified evidence — improvement branch
+
+The same 61 original, targeted development transcripts produced 31 correct outcomes on stable main and 61 correct outcomes on the improved parser. Strict slot matching was 30/61 versus 60/61; the remaining case is explicitly refused by the multiple-amount path. Unsafe examples refused: 9/14 versus 14/14. Four unsafe cases on main produced non-null transaction candidates; the improvement branch produced none. These are deliberately targeted development examples, not independent or live microphone accuracy results.
+
+Source commit `8603011`: 164 isolated test callbacks passed (89 parser, 67 simulated UI, 4 simulated offline, 2 release, 2 evaluation). Three separate native Node 22 Web Crypto tests passed, and their exact source/test blob identities were checked. Optional encrypted backup exports use AES-256-GCM and PBKDF2; live browser storage is not encrypted. The local journal detects inconsistent snapshots, not a malicious rewrite of all browser data.
+
+For Q&A: demonstrate a Telugu compound amount, a read-only daily account query, a private reminder with recipient language selection, and an encrypted backup in a separate shop profile. Keep the original three-minute voice-first story focused. No rival runtime ranking is established. The older video/deck remain historical; full native browser/Docker and physical microphone tests are outstanding.
+
 ## Before presenting
 
 Run the server from the project directory. This is the Python 3 command for Windows.
