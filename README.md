@@ -96,6 +96,8 @@ If stored data cannot be verified, the recovery panel offers a raw-data download
 
 Where a recognition engine provides multiple transcripts, Voice Khata requests up to three and compares their parsed financial meaning, including action, customer and amount. Plausible conflicting hypotheses stop the voice loop and offer an editable choice; choosing a transcript does not execute it. Equivalent hypotheses may use the normal fast path. Confidence filtering is a conservative heuristic, not a calibrated accuracy guarantee; engines that return only one hypothesis keep the existing behavior.
 
+Unreadable storage hides balance, receipt, and history displays until validated data returns; a previous read is never presented as a current balance. Journal validation checks intermediate financial totals as well as the final snapshot. Conflicting spoken customer-selection commands are also compared before execution.
+
 Amounts are tracked to the paise. Saves and backup restores that would exceed the ledger’s exact range or include fractions of a paise are refused before storage changes.
 
 Choose **Start hands-free** on a compatible browser to record a sale, record a repayment, or ask for the balance without tapping the mic between commands. A clear transaction saves and reads back the new balance. The app listens again after each reply. Say **“stop hands-free”**, tap **Stop hands-free**, or leave the tab to end the session. A listening timeout, browser audio error, or reply that fails to finish within 30 seconds also ends the session and opens the fallback controls.

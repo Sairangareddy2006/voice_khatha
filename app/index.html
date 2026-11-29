@@ -757,6 +757,13 @@ function speechFingerprint(text) {
     ['confirm', reviewCommands], ['repeat', repeatCommands], ['undo-confirm', confirmUndoCommands],
     ['discard', discardDraftCommands], ['keep', keepUndoCommands], ['stop', stopCommands]
   ]) if (vocabulary.has(command)) return kind;
+  const selection = command.match(/^(?:use customer|खाता चुनें|ఖాతా ఎంచుకోండి)(?:\s+(.*))?$/u);
+  if (selection) {
+    const value = selection[1] ?? '';
+    const index = choiceNumbers.findIndex(words => words.includes(value));
+    // Selection numbers and customer names are action operands, not money.
+    return JSON.stringify(['select', index >= 0 ? index + 1 : KhataCore.key(value)]);
+  }
   if (typeReplies.has(command)) return 'type:' + typeReplies.get(command);
   const correction = KhataCore.revisedAmount(text);
   if (correction !== undefined) return JSON.stringify(['correction', correction]);
@@ -948,21 +955,32 @@ function replayJournal(audit) {
   if (!audit?.baseline || !validEntries(audit.baseline.entries) || !Array.isArray(audit.events)) throw Error('Invalid journal');
   const items = audit.baseline.entries.slice();
   const links = readAliases(audit.baseline.aliases);
+  const absolutePaise = entry => Math.abs(KhataCore.entryPaise(entry.type, entry.amount));
+  let usedPaise = items.reduce((total, entry) => total + absolutePaise(entry), 0);
+  // Validate every historical prefix, not only the final active snapshot.
+  const applyAmount = (removed, added) => {
+    const remaining = KhataCore.maxExactPaise - (usedPaise - removed);
+    if (added > remaining) throw Error('Invalid intermediate ledger total');
+    usedPaise = usedPaise - removed + added;
+  };
   for (const event of audit.events) {
     if (!event || !validTimestamp(event.ts)) throw Error('Invalid event time');
     switch (event.kind) {
       case 'add':
         if (event.index !== items.length || !validEntry(event.after)) throw Error('Invalid add');
+        applyAmount(0, absolutePaise(event.after));
         items.push(event.after);
         break;
       case 'undo':
         if (event.index !== items.length - 1 || !items.length || !sameRecord(items.at(-1), event.before)) throw Error('Invalid undo');
+        applyAmount(absolutePaise(items.at(-1)), 0);
         items.pop();
         break;
       case 'correct':
         if (!Number.isInteger(event.index) || event.index < 0 || event.index >= items.length ||
           !sameRecord(items[event.index], event.before) || !validEntry(event.after) ||
           event.before.ts !== event.after.ts) throw Error('Invalid correction');
+        applyAmount(absolutePaise(items[event.index]), absolutePaise(event.after));
         items[event.index] = event.after;
         break;
       case 'link': {
@@ -1050,6 +1068,7 @@ const accountName = (key, fallback, links = aliases) => links.get(KhataCore.key(
 let dayRollover;
 
 function drawToday(now = new Date()) {
+  if (!$('storage').hidden) return;
   const totals = KhataCore.todayTotal(entries, now);
   const display = $('today');
   const summary = language().tot(format(totals.given), format(totals.received));
@@ -1107,8 +1126,16 @@ $('customer-search').oninput = () => drawCustomerList();
 function draw() {
   const customers = KhataCore.customerBalances(entries, aliases);
   drawCustomerList(customers);
-  $('outstanding').textContent = outstandingText();
-  drawToday();
+  const readable = $('storage').hidden;
+  $('customer-search').disabled = !readable;
+  $('list').hidden = !readable;
+  $('outstanding').hidden = !readable;
+  $('today').hidden = !readable;
+  $('history').hidden = !readable;
+  $('audit-history').hidden = !readable;
+  $('outstanding').textContent = readable ? outstandingText() : '';
+  if (readable) drawToday();
+  else $('today').textContent = '';
   $('storage').textContent = message().unreadable;
   const names = $('customers');
   names.replaceChildren();
@@ -1254,10 +1281,20 @@ function refreshLedger() {
     journal = saved.audit;
     $('storage').hidden = true;
   } catch {
+    // Do not display a previous successful read as the current balance.
+    entries = [];
+    aliases = new Map();
+    journal = null;
+    receipt = null;
+    historyAccount = null;
+    balanceChoices = [];
+    $('balance-options').hidden = true;
+    closeUndoReview();
     $('storage').hidden = false;
     readable = false;
   }
   draw();
+  drawReceipt();
   drawReview();
   drawRecovery();
   return readable;
@@ -1286,6 +1323,7 @@ async function updateLedger(change, { reset = false, restore = null, expectedRaw
   try {
     committed = navigator.locks ? await navigator.locks.request(ledgerLock, update) : update();
   } catch {
+    refreshLedger();
     say(message().saveFailed);
     return null;
   }
@@ -1867,8 +1905,8 @@ function listen() {
       // Confidence is a recognizer hint, not a calibrated probability.
       // Never execute a financial command from an explicitly uncertain result.
       const confidence = alternative.confidence;
-      if (typeof confidence === 'number' && Number.isFinite(confidence) &&
-        confidence >= 0 && confidence < 0.65) {
+      if (typeof confidence === 'number' &&
+        (!Number.isFinite(confidence) || confidence < 0.65 || confidence > 1)) {
         setHandsFree(false);
         fallback.open = true;
         $('transcript').open = true;

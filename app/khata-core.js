@@ -635,6 +635,6 @@
     return rows.join('\r\n') + '\r\n';
   }
 
-  g.KhataCore = { parse, canSaveImmediately, isSimpleSpokenName, readAmount, revisedAmount, key, accountKey, recentRepeat, balanceOf, customerBalances, outstandingTotals, ledgerAmountsFit, todayTotal, entryPaise, transactionCsv };
+  g.KhataCore = { parse, canSaveImmediately, isSimpleSpokenName, readAmount, revisedAmount, key, accountKey, recentRepeat, balanceOf, customerBalances, outstandingTotals, ledgerAmountsFit, maxExactPaise, todayTotal, entryPaise, transactionCsv };
   if (typeof module !== 'undefined') module.exports = g.KhataCore;
 })(typeof window !== 'undefined' ? window : globalThis);

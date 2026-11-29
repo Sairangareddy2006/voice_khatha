@@ -19,3 +19,7 @@ Branch: improvement. Never change main or use GitHub Actions or scheduled tasks.
 ## Milestone 3 — semantic speech-hypothesis verification
 - Compare up to three recognizer alternatives using transaction/control fingerprints. Conflicting plausible alternatives require transcript selection and explicit action; choosing a transcript never writes. Equivalent commands retain fast path. Single-hypothesis engines remain supported.
 - 81 parser, 52 simulated UI, 2 offline callbacks passed. Alternative confidence thresholds are heuristic and not calibrated with actual audio. Next: usability/accessibility and release packaging.
+
+## Milestone 4 — fail-closed balances and historical arithmetic
+- Hide stale financial displays on unreadable storage and refresh after failed writes. Validate every journal prefix within the exact paise bound in linear time. Explicitly distinguish customer-selection operands; reject invalid confidence values.
+- 81 parser, 55 simulated UI, 2 offline callbacks passed. Native browser/Node/Docker verification remains outstanding.

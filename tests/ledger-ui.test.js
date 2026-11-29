@@ -1817,3 +1817,51 @@ test('equivalent speech hypotheses and weak alternatives preserve the fast path'
   assert.equal(KhataCore.balanceOf(app.entries(),'ravi'),400);
   assert.equal(app.get('speech-choices').hidden,true);
 });
+
+test('failed storage refresh hides previously verified balances and restores them after recovery', async () => {
+  const app=page();await app.submit('Ravi','add','500');
+  const good=app.storage.get('khata');
+  assert.equal(app.get('outstanding').hidden,false);
+  app.storage.set('khata','{broken');app.notifyStorage();
+  assert.equal(app.get('storage').hidden,false);
+  for(const id of ['list','outstanding','today','history','audit-history','receipt']) assert.equal(app.get(id).hidden,true,id);
+  assert.equal(app.get('outstanding').textContent,'');
+  app.focus();assert.equal(app.get('today').textContent,'');
+  app.storage.set('khata',good);app.notifyStorage();
+  assert.equal(app.get('list').hidden,false);
+  assert.match(app.get('outstanding').textContent,/₹500 due/);
+});
+test('journal replay rejects a historical total outside the safe paise range even after undo',async()=>{
+  const large={name:'Ravi',key:'ravi',type:'add',amount:30000000000000,ts:1234567890000};
+  const other={...large,name:'Meera',key:'meera'};
+  const audit={baseline:{entries:[large],aliases:[]},events:[
+    {kind:'add',ts:large.ts,index:1,after:other},
+    {kind:'undo',ts:large.ts,index:1,before:other}
+  ]};
+  const raw=JSON.stringify({version:3,entries:[large],aliases:[],journal:audit});
+  const app=page(new Map([['khata',raw]]));
+  assert.equal(app.get('storage').hidden,false);
+  app.allowClear();await app.get('recover-journal').onclick();
+  assert.equal(app.storage.get('khata'),raw);
+  assert.match(app.get('msg').textContent,/No valid journal recovery/);
+  const fresh=page();fresh.allowClear();await fresh.restore(raw);
+  assert.equal(fresh.storage.has('khata'),false);
+});
+test('conflicting spoken customer choices and invalid recognizer confidence cannot select or save',async()=>{
+  let active;class Recognition{start(){active=this;}abort(){}}
+  const app=page(new Map(),'?practice=1',Recognition);
+  await app.submit('Ravi','add','500');await app.submit('Meera','add','300');
+  await app.speak('Unknown paid 100');
+  const before=app.storage.get('khata-practice');
+  const original=app.get('review-entry').textContent;
+  const dictate=async options=>{app.get('mic').onclick();return active.onresult({results:[options]});};
+  await dictate([{transcript:'use customer one',confidence:.92},{transcript:'use customer two',confidence:.87}]);
+  assert.equal(app.get('speech-choices').hidden,false);
+  assert.equal(app.get('review-entry').textContent,original);
+  assert.equal(app.storage.get('khata-practice'),before);
+  for(const confidence of [-1,NaN,Infinity,1.5]){
+    await dictate([{transcript:'confirm',confidence}]);
+    assert.equal(app.get('review-entry').textContent,original);
+    assert.equal(app.storage.get('khata-practice'),before);
+  }
+});
