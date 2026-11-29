@@ -52,3 +52,7 @@ Branch: improvement. Never change main or use GitHub Actions or scheduled tasks.
 ## Milestone 11 — Telugu amount normalization and per-account daily queries
 - Finite joined Telugu hundreds/thousands/lakh vocabulary, common Tenglish variants, honorific matching and explicit daily customer credit/repayment queries. Reject balance statements as transaction writes and unsupported returned-goods wording. Exact alias-aware daily totals.
 - 88 parser, 64 simulated UI, 4 simulated offline and 2 structural release callbacks passed. Three native crypto tests remain applicable to unchanged matched blobs. Real spoken Telugu recognition remains unmeasured.
+
+## Milestone 12 — reproducible multilingual development evaluation
+- Original 61-transcript development corpus with exact slot/negative refusal metrics; narrow English credit-sale frame and Tenglish balance phrasing fixes. Baseline main 31/61, current 61/61; strict exact 30/61 vs 60/61. This is not held-out or audio evaluation and does not establish rival superiority.
+- 162 isolated callbacks passed (including 2 evaluation callbacks); 3 native crypto tests apply to unchanged matched blobs. Release archive requires resynchronization.

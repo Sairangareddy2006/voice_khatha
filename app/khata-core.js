@@ -95,7 +95,7 @@
   const uncertain = words('if maybe suppose perhaps might will would shayad अगर शायद ఒకవేళ');
   const payment = words('paid pay payment repay repaid repayment jama diya diye chukaya ichadu icchadu ichindi icharu iccharu kattadu kattaru kattindi జమ ఇచ్చాడు ఇచ్చారు ఇచ్చింది కట్టాడు కట్టారు కట్టింది जमा दिया दिए दिये चुकाया चुकाए चुकाई चुकाईं भुगतान చెల్లించాడు చెల్లించారు చెల్లించింది');
   const balance = words('baaki balance bakaya bakki outstanding kitna entha enta much owe బాకీ ఎంత బ్యాలెన్స్ बाकी बकाया कितना बैलेंस');
-  const bakiEnding = words('kitna kitni hai hain');
+  const bakiEnding = words('kitna kitni hai hain entha enta undi');
   const accountGenitive = words('ke के');
   const accountParticle = words('ka me mein का में मे');
   const hindiAccount = words('khate खाते');
@@ -510,7 +510,7 @@
     // that drop "kitna". Keep it in names on writes and explicit English queries.
     const bakiIndex = !amount.used.size && !paid && !has(credit) && !has(gave) && !has(total) &&
       (!expectingName || tokens.includes('kitna') || tokens.includes('kitni')) &&
-      (!has(balance) || tokens.includes('kitna'))
+      (!has(balance) || tokens.some(word=>['kitna','entha','enta'].includes(word)))
       ? tokens.findIndex((word, i) => i > 0 && word === 'baki' && tokens.slice(i + 1).every(tail => bakiEnding.has(tail)))
       : -1;
     const canRead = amount.value === null && !amount.invalid;
@@ -601,10 +601,23 @@
       ? tokens.findIndex((word, i) => i > 0 && word === 'has' &&
         ['paid', 'repaid'].includes(tokens[i + 1]) && [...amount.used].some(index => index > i + 1))
       : -1;
+    // Recognize a narrow completed English credit-sale frame. Preserve all
+    // other words for explicit review; do not guess item names or quantities.
+    const saleNoise = new Set();
+    if (intent === 'add' && amount.value !== null && tokens.at(-2) === 'on' && tokens.at(-1) === 'credit') {
+      const bought = tokens.indexOf('bought');
+      const first = Math.min(...amount.used), last = Math.max(...amount.used);
+      const prefix = tokens.slice(bought + 1, first).filter(word=>!currency.has(word)).join(' ');
+      const suffix = tokens.slice(last + 1, -2);
+      if (bought > 0 && bought < first && (prefix === '' || prefix === 'goods worth') && suffix.every(word=>currency.has(word))) {
+        for(let i=bought;i<first;i++) saleNoise.add(i);
+        saleNoise.add(tokens.length-2);
+      }
+    }
     const nameWords = tokens.filter((word, i) => (bakiIndex < 0 || i < bakiIndex) &&
       (!incoming || (i >= incoming[0] && i < incoming[1])) &&
       i !== goodsIndex && i !== returnIndex && i !== returnModifier && i !== auxiliaryIndex &&
-      !suffixNoise.has(i) && !queryNoise?.has(i) && word !== '(' &&
+      !suffixNoise.has(i) && !saleNoise.has(i) && !queryNoise?.has(i) && word !== '(' &&
       !(accountIndex >= 0 && i >= accountIndex && i <= accountIndex + 2) &&
       !amount.used.has(i) && !ignored.some(group => group.has(word)) &&
       !(word === 'दो' && tokens[i - 1] === 'लिख'));

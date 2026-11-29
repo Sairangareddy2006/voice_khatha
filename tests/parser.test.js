@@ -561,3 +561,14 @@ test('daily customer payment and credit questions never return an outstanding ba
     assert.equal(K.parse(text).intent,'blocked',text);
   assert.equal(K.parse('how much does Ravi owe').intent,'balance');
 });
+
+test('explicit bought-on-credit phrases and Tenglish baki queries retain only the account name',()=>{
+  for(const text of ['Ravi bought goods worth 250 on credit','Ravi bought ₹250 on credit']){
+    const p=K.parse(text);assert.equal(p.intent,'add');assert.equal(K.key(p.name),'ravi');assert.equal(p.amount,250);
+    assert.equal(K.canSaveImmediately(text,p.name,p.intent),false);
+  }
+  for(const text of ['Ravi garu entha baki','Ravi garu baki entha']){
+    const p=K.parse(text);assert.equal(p.intent,'balance');assert.equal(K.key(p.name),'ravi');
+  }
+  assert.equal(K.parse('Ravi bought 2 kg rice on credit').intent,'blocked');
+});

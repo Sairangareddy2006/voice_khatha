@@ -21,7 +21,9 @@ const SOURCE_FILES = Object.freeze([
   "tests/ledger-ui.test.js",
   "IMPROVEMENT_LOG.md",
   "scripts/release.js",
-  "tests/release.test.js"
+  "tests/release.test.js",
+  "scripts/evaluate.js",
+  "tests/evaluate.test.js"
 ]);
 const ARCHIVE = 'submission/Voice Khata - Source.zip';
 const crcTable = Uint32Array.from({length:256}, (_, i) => {

@@ -1,5 +1,20 @@
 # India Runs on Voice public source benchmark
 
+## Reproducible 61-transcript development comparison (29 November)
+
+The original corpus in `scripts/evaluate.js` covers English, Hindi, Telugu and mixed-script/Latin regional commands. It was authored during the improvement process and deliberately includes known errors; it is neither held out nor a speech-recognition dataset. Both versions were evaluated on the same labels in an isolated JavaScript runtime. A valid write/read must match intent, normalized customer and exact amount; negative commands pass only on explicit blocking or a multiple-amount refusal. Strict exact matching is also reported.
+
+| Metric | Main `c29c3b9` | Improved source |
+| --- | ---: | ---: |
+| Correct outcomes | 31/61 | 61/61 |
+| Strict exact slot matches | 30/61 | 60/61 |
+| Unsafe cases refused | 9/14 | 14/14 |
+| Unsafe cases producing non-null write candidates | 4 | 0 |
+| Unsafe cases eligible for parser fast path | 0 | 0 |
+
+These are targeted parser-level outcomes, not end-to-end audio, usability, financial safety certification or a ranking against competing apps. Rival source/README review informs priorities but no rival runtime was benchmarked. Re-run `node scripts/evaluate.js` or provide a path to the baseline parser. Native crypto tests are independently executed; native browser/Docker and real microphone evaluation are still outstanding.
+
+
 ## 29 November — verified follow-up improvements
 
 The follow-up work focused on product reliability rather than the number of commits. Voice Khata now has confidence-aware speech recovery, exact all-customer dues and advances, confirmed full-balance repayment, Indian number fractions, safer payment-context parsing, data validation, resilient drafts, alias-aware ambiguity checks, local customer search and statements, and optional confirmation-first speech entry. All changes use the project's own implementation; no competitor source was copied.

@@ -2031,3 +2031,14 @@ test('fused Telugu amount writes and daily account queries reconcile the same le
   assert.equal(app.storage.get('khata'),before);
   assert.equal(KhataCore.customerBalances(app.entries()).size,1);
 });
+
+test('natural English credit purchases require review and Tenglish balance queries match one account',async()=>{
+  const app=page();await app.submit('Ravi','add','100');
+  await app.speak('Ravi bought goods worth 250 on credit');
+  assert.match(app.get('review-entry').textContent,/Ravi.*₹250/);
+  assert.equal(app.entries().length,1);
+  await app.speak('confirm');
+  await app.speak('Ravi garu entha baki');
+  assert.match(app.get('msg').textContent,/Ravi owes ₹350/);
+  assert.equal(KhataCore.customerBalances(app.entries()).size,1);
+});
