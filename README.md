@@ -8,8 +8,10 @@ Run these commands from the project directory with Docker running.
 
 ```sh
 docker compose config --quiet
-docker compose up --build
+docker compose up
 ```
+
+The app requires no environment variables, API keys, or `.env` file.
 
 If Docker is unavailable, run Python's static server from the project directory. Both methods use port 3000, so stop the first server before starting the other.
 
@@ -38,25 +40,41 @@ If a voice attempt stalls, tap **Stop listening** to open the typed and manual c
 - Credit — “Sharma ji ne 300 ka saman liya, udhaar likh do”
 - Repayment — “Sharma ji ne 100 rupaye diye”
 - Credit to an account — “शर्मा जी के खाते में पाँच सौ रुपये उधार लिख दो”
+- Hindi credit and repayment — “शर्मा जी ने ३०० रुपये उधार ले लिए” and “शर्मा जी ने १०० रुपये दे दिए”
 - English credit and repayment — “Add ₹500 credit for Sharma ji” and “Record a repayment of ₹100 for Sharma ji”
-- Incoming repayment — “I received ₹100 from Sharma ji” or “शर्मा जी से सौ रुपये मिले”
+- Incoming repayment — “I collected ₹100 from Sharma ji”, “Sharma ji ka 100 rupees received”, or “शर्मा जी से सौ रुपये मिले”
+- Telugu repayment — “శర్మ గారు వంద రూపాయలు ఇచ్చారు”
+- Roman-letter Telugu — “Ramesh gariki 300 rupayalu appu rayandi”, “Ramesh garu 100 rupayalu iccharu”, and “Ramesh gari khata lo entha baaki”
 - Telugu credit — “రమేష్ కి 500 రూపాయలు అప్పు రాయి”
-- Telugu repayment — “శర్మ గారు వంద రూపాయలు ఇచ్చారు” or “రమేష్ గారు 500 రూపాయలు చెల్లించారు”
 - Hindi spoken amount — “रमेश ने पैंतालीस रुपये चुकाए”
 - Balance — “Sharma ji ka kitna baaki hai?”
+- Balance with a shorter command — “Sharma ji ka baki batao”
 - Today's totals — “aaj ka total”
+- Outstanding credit across the shop — “total outstanding”
+- Highest outstanding customer balance — “who owes the most?”
+- Undo the latest entry — “undo”
 - Indian spoken amounts — “Ravi paid paune do sau in cash” (₹175), “Ravi paid saadhe teen sau” (₹350), or “रवि ने सवा सौ रुपये दिए” (₹125). Unscaled ambiguous fractions are rejected rather than guessed. Recognized trailing payment-method words do not become part of the customer name; this does not store the payment method.
 - Full repayment — “Settle balance for Ravi”, “रवि का पूरा बकाया जमा करें”, or “రవి పూర్తి బాకీ చెల్లింపు నమోదు చేయండి”. The saved due amount is shown for confirmation; zero balances and advances never produce repayments. If another tab changes the account balance before confirmation, the settlement is cancelled and must be requested again.
 - All customer balances — “total outstanding”, “सबका कितना बाकी है?” or “అందరి బాకీ ఎంత?”
-
 All-customer dues and advances are shown separately above today's totals. A customer's advance never offsets a different customer's debt. The query is read-only, including during an open transaction review.
 
 Today's totals follow the device's local date and update at midnight or when you return to the ledger. Customer balances and saved history carry over.
-- Undo the latest entry — “undo”
+
+If **Reload app** appears, an update is ready. Finish the current entry before reloading to load the new version.
+
+The outstanding figure adds customer debts across all days. Customer advances are shown separately, so an advance on one account does not reduce the amount owed by others.
 
 A clear microphone command such as **“Sharma ji took ₹500”** saves immediately and shows a receipt. A possible duplicate, a close spelling or a longer unsaved name on a new credit sale, an unmatched repayment name, or a repayment greater than the balance opens a review. When asked for missing details, speak the answer and check the resulting proposal. Use **Edit proposal** or say **“change amount to 100”** to correct a draft. Tap **Save entry** or say the displayed confirmation phrase to save a reviewed draft. To drop the draft, tap **Discard** or say **“discard draft”**, **“इसे छोड़ दो”**, or **“వదిలేయండి”**.
 
+Use a familiar title in a spoken name, such as “Ramesh bhai took ₹300.” If Ramesh or Ramesh Bhai already exists under the other spelling, select the suggested account and review the entry.
+
 While a proposal is open, you can ask for a customer's saved balance or today's totals and then return to the same proposal. An unrelated price or an ambiguous command leaves the proposal open. If the app was waiting for an amount, you can answer the amount question after checking a saved balance.
+
+Ask “How much did I collect today?” or “आज कितना जमा हुआ?” to hear today’s credit sales and repayments.
+
+Ask “How much did Sharma ji pay today?” for that customer’s activity since local midnight. Ask “What is Sharma ji’s balance?” for the outstanding amount across all days.
+
+Ask “How much did Sharma ji pay yesterday?” for that customer’s activity on the previous local day. “What was yesterday’s total?” gives the shop-wide figures.
 
 If you say only an existing customer’s name and an amount, Voice Khata asks whether it was a credit sale or a repayment. Say **“credit sale”** or **“repayment”** to open the review.
 
@@ -92,6 +110,22 @@ Payment phrasing such as “Ravi paid only ₹100 with UPI today” is interpret
 
 Amounts are tracked to the paise. Saves and backup restores that would exceed the ledger’s exact range or include fractions of a paise are refused before storage changes.
 
+Amounts that include paise show both decimal digits on receipts, balances, and in transaction history, such as ₹499.50.
+
+For a fractional repayment, say “Sharma ji paid 50 paise” or “Sharma ji paid 12 rupees and 50 paise”.
+
+English decimal wording also works, such as “Sharma ji paid zero point five rupees” for ₹0.50.
+
+For a credit purchase in English, say “Sharma ji bought goods worth ₹300 on credit” or “Sharma ji took ₹300 in goods”.
+
+For money a customer gives back, say “Sharma ji returned ₹100 to me”.
+
+You can also say “I received ₹100 in cash from Sharma ji” or “Sharma ji repaid ₹100 by UPI”. These commands record repayments in the ledger.
+
+“Sharma ji paid 100 rupees only” and “Sharma ji repaid 100 by UPI” also record ₹100 on the account.
+
+For a repayment, describe the money received against the account. A phrase such as “Sharma ji paid ₹100 for the items” is ambiguous and leaves the balance unchanged.
+
 Choose **Start hands-free** on a compatible browser to record a sale, record a repayment, or ask for the balance without tapping the mic between commands. A clear transaction saves and reads back the new balance. The app listens again after each reply. Say **“stop hands-free”**, tap **Stop hands-free**, or leave the tab to end the session. A listening timeout, browser audio error, or reply that fails to finish within 30 seconds also ends the session and opens the fallback controls.
 
 If the browser blocks the microphone, cannot capture audio, hears no speech, or cannot connect to recognition, the app explains the issue and opens typed and manual entry. Demo buttons are available in the practice ledger.
@@ -99,6 +133,8 @@ If the browser blocks the microphone, cannot capture audio, hears no speech, or 
 In a browser with local speech support, open **On-device speech recognition**, select **Recognize microphone audio on this device**, and choose **Set up speech pack** if prompted. Setup can require internet access. Pack support depends on the browser and language. If the selected pack is unavailable, use typed or manual entry or explicitly turn off on-device recognition. Enabling the setting stops standard listening in other open Voice Khata tabs on the same origin and profile. Turn it off explicitly in any open tab where you want standard recognition again. On-device mode also uses local voices for replies. If a local reply voice is missing, read the reply on screen and use the microphone one command at a time.
 
 If a balance query names a customer the ledger cannot find, tap a suggested customer or say **“use customer one”** after tapping the mic. This only reads the selected balance. You can also tap **Edit heard command** after a missed balance query or an unrecognized command, correct the transcript, and choose **Run command**.
+
+If counter chatter adds a second amount, the app leaves the ledger untouched. Use **Edit heard command** to remove the interruption, choose **Run command**, and review the corrected entry.
 
 Open **Practice ledger** at `?practice=1` to try samples on a separate ledger. After installation on HTTPS or localhost, the page and parser are cached together. The app uses that pair until a complete update installs. Typed and manual entry work in the cached app. Browser microphone recognition may still need internet.
 
@@ -112,6 +148,14 @@ Use **Link another spelling** to put two spellings or scripts on the same accoun
 
 Open **Transaction history** to check saved entries and choose **Correct entry** beside an older mistake. A correction keeps the original date and shows the previous details. Under **Ledger data**, download a JSON backup or restore one into an empty ledger. Review the transaction and linked-name counts in the restore prompt before confirming. The file includes customer names, links and transactions. Keep it somewhere you control. Both stored ledgers and imported backups are validated for exact paise, customer identity consistency, correction details, timestamps and total precision. Invalid stored data is retained unchanged rather than silently repaired or overwritten.
 
+While a saved entry is open for correction, say “change amount to 100” to fill in ₹100. After checking the amount, say “save correction” or choose **Save correction**.
+
+If an older entry should be removed instead, open **Correct entry** and choose **Remove this entry**. Confirm the saved date, customer, transaction type, and amount before removing it.
+
+If the shop ledger reports that its saved data cannot be read, choose **Download unreadable ledger** to keep a copy for inspection. You can then choose **Restore backup** and select a valid Voice Khata JSON file. The app validates the backup and asks before replacing the unreadable data. A readable ledger with existing entries must be empty before a restore.
+
+Review the ledger again if it changes during a clear confirmation. The app keeps the entries and asks you to check them before clearing.
+
 Tap a name in **Customer balances** to see that account’s current balance and transactions, including entries under linked spellings. In the shop ledger, **Download this account’s CSV** exports only those transactions. Choose **Show all transactions** to return to the full history and undo the latest saved entry.
 
 The history opens with the latest 25 entries. Select **Show older transactions** to see earlier entries and correct them in place.
@@ -122,7 +166,7 @@ The [presenter script and judge Q&A](PITCH.md) include the three-minute demo, ex
 
 ## How it works
 
-`app/index.html` handles the interface, browser speech recognition and synthesis, and the ledger in localStorage. `app/khata-core.js` parses transcripts and calculates balances and daily totals. Docker serves the `app/` directory through Nginx. The app needs no package installation, paid API, API key or `.env` file.
+`app/index.html` handles the interface, browser speech recognition and synthesis, and the ledger in localStorage. `app/khata-core.js` parses transcripts and calculates balances and daily totals. Docker serves the `app/` directory through Nginx. The app needs no package installation or paid API.
 
 ## Tests
 

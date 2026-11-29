@@ -4,7 +4,7 @@ Voice Khata is a voice-first udhaar ledger for kirana shopkeepers. This demo fol
 
 ## Judging criteria
 
-Voice Khata is for **Livelihoods and small business** at Scaler × Wispr Flow’s **India Runs on Voice**. The signed-in Round 2 dashboard allows one submission by **30 November 2026 at 11:59 p.m. IST**. It asks for a public GitHub repository that starts with Docker Compose and has no required secret keys. The other required items are a public or unlisted YouTube demo of at most three minutes and a text-readable PDF pitch deck. The hosted interactive demo is optional. The requirements also ask for approximately 300 or more lines of original code written during the hackathon. [Organizer dashboard](https://hackos.scaler.com/wispr/dashboard.html)
+Voice Khata is for **Livelihoods and small business** at Scaler × Wispr Flow’s **India Runs on Voice**. The signed-in Round 2 dashboard allows one submission by **30 November 2026 at 11:59 p.m. IST**. Prepare a public GitHub repository that starts with `docker compose up`, a **Public** YouTube video of at most three minutes, and a text-readable PDF pitch deck. The organizer's latest checkpoint specifies Public visibility for the video. The hosted interactive demo is optional. The requirements also ask for approximately 300 or more lines of original code written during the hackathon. [Organizer dashboard](https://hackos.scaler.com/wispr/dashboard.html)
 
 | Build brief | What judges can see or verify |
 | --- | --- |
@@ -26,7 +26,7 @@ Keep the three-minute core demo focused on the shopkeeper's sale, repayment and 
 | Enable Voice transaction safety → Confirm every spoken transaction | Even clear microphone transactions require review. Turn this off for the original quick-mode timed rehearsal. |
 | Search for a linked customer spelling, then open the account statement in the shop ledger | Show only the selected customer's transactions; preview or download locally with no automatic sharing. |
 
-At source commit `11b7a4e`, 127 regression callbacks passed in an isolated JavaScript harness (81 parser, 44 simulated UI handler, 2 offline). The suite includes a 500-case adversarial command matrix and a deterministic 2,000-entry arithmetic check against BigInt. These are software regression results, not microphone word-error rates or real-user usability scores. Repeat native Node, Docker and live-device checks before final submission. The source ZIP should match the current build; the recorded video and PDF may depict an earlier build.
+The merged build passed 128 native Node tests, including 81 parser tests, 45 simulated UI handler tests and two offline tests. The suite includes 500 adversarial command cases and a deterministic 2,000-entry arithmetic check against BigInt. The video shows the core flow on an earlier build. A fresh Docker Engine run and a timed live microphone rehearsal are still pending.
 
 ## Before presenting
 
@@ -62,9 +62,11 @@ These are stage time targets. The measured browser checks below exclude speaking
 
 ## Judge Q&A
 
+**Can I check what the whole shop is owed?** Say “total outstanding” or read the figure below the customer balances. The shop total adds positive balances across all days and shows customer advances separately. Today’s credit and payments stay in their own summary.
+
 **Can a shopkeeper mix languages?** The browser uses the **Microphone language** setting. You can keep English controls while selecting Hindi recognition. The parser accepts tested Telugu, Hindi, English, and mixed transcripts. If a repayment name has no exact match, the review offers up to three accounts and puts close spellings first. Tap a choice or say **“use customer one”** or **“खाता चुनें एक”**. Verify the updated details and confirm separately. Link alternate spellings when the same account is regularly spoken or transcribed in different ways.
 
-**Can an older mistake be corrected?** Tap the customer’s name to see their current balance and transaction history. Choose **Correct entry** on the row. The correction keeps the original date and shows the previous details. If a bookkeeper needs just that account, the shop ledger can export its CSV without including other accounts.
+**Can an older mistake be corrected?** Tap the customer’s name to see their balance and transaction history. Choose **Correct entry** on the row. A correction keeps the original date and shows the previous details. If the transaction never happened, choose **Remove this entry** and check the date, name, type, and amount in the confirmation.
 
 **What if the same payment is entered twice?** A recent match on customer, transaction type, and amount triggers a second-entry warning. If the payment was separate, choose **Save another entry** or say **“confirm again”**. To undo by microphone, say **“undo”**, check the named entry, and say **“confirm undo”**. You can also confirm an undo in **Transaction history**.
 
@@ -76,11 +78,13 @@ These are stage time targets. The measured browser checks below exclude speaking
 
 **What happens if the microphone is blocked or misses a name?** Type or dictate into the command box or use the manual form. If a spoken balance query names a customer the ledger cannot find, **Edit heard command** opens the transcript so you can correct the name. If a transaction omits the amount, the app asks how much for the named account and waits before saving. If it hears conflicting amounts or the follow-up names another customer, it asks for the full transaction again.
 
-**What if I clear browser data or change devices?** Entries live in `localStorage` for the current site origin and browser profile. Refreshing preserves them. Clearing site data removes them. Download a backup before changing profiles or devices, and restore it into an empty ledger. The file contains customer and transaction data. There is no automatic sync. The browser’s speech service may process microphone audio separately from ledger storage. [Web Speech API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API/Using_the_Web_Speech_API)
+**What if a second customer calls out a price during a repayment?** With ₹300 due, choose **Try a payment interrupted by a price quote** in the practice ledger. The app flags both amounts and leaves ₹300 due. Choose **Edit heard command**, remove the milk-price clause, and select **Run command**. Check the ₹100 repayment and the projected ₹200 balance before saving. This sample demonstrates transcript recovery. Live testing at a busy counter is still pending.
+
+**What if I clear browser data or change devices?** Entries live in `localStorage` for the current site origin and browser profile. Refreshing preserves them. Clearing site data removes them. Download a backup before changing profiles or devices, and restore it into an empty ledger. If a saved ledger becomes unreadable, download a recovery copy and confirm the restore from a valid backup. The file contains customer and transaction data. There is no automatic sync. The browser’s speech service may process microphone audio separately from ledger storage. [Web Speech API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API/Using_the_Web_Speech_API)
 
 ## Rehearsal results
 
-- **Automated tests** — `node --test` passed all 100 tests. Coverage includes one-command microphone saves, possible duplicates, overlapping saves, microphone-free undo, balance previews and saved advances, the Hindi-script demo, offline routing, and backup validation.
+- **Automated tests** — `node --test` passed all 128 tests. Coverage includes one-command microphone saves, possible duplicates, overlapping saves, microphone-free undo, balance previews and saved advances, the Hindi-script demo, offline routing, update notices, and backup validation.
 - **Automated transcript timing** — In a 390 px Chrome window, the simulated review and confirmation flow, balance query, reload, and undo took 88 ms in one run. It reached ₹200, retained it after refresh, and restored ₹300 after undo. This measures browser automation and excludes speech recognition and human response time.
 - **Browser checks** — At 390 px, Chrome exercised native microphone denial, an interrupted repayment, correcting a simulated ₹1,000 mishearing to ₹100, reopening offline, and recording a typed repayment while offline. Resetting practice left the shop ledger unchanged. This was browser automation with sample transcripts.
 - **Native offline audio check** — With Chrome's English (India) pack installed, a test harness supplied three synthesized English recordings to the browser's on-device recognizer. It passed the final transcripts through the same app handlers used by microphone input. The review appeared after 5.29 seconds for the ₹300 sale and 4.79 seconds for the ₹100 repayment. The balance query produced a final transcript after 4.21 seconds, and the app returned ₹200. ₹200 survived an offline reload and confirmed undo restored ₹300. A separate synthesized Hinglish query did not produce a final transcript. Voice Khata defaults to standard browser recognition and offers on-device recognition when a pack is available.

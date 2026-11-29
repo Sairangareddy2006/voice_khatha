@@ -1,5 +1,208 @@
 # India Runs on Voice public source benchmark
 
+## 29 November afternoon refresh across all tracks
+
+Six paginated GitHub Repository Search queries returned 292 distinct public records for pushes on or after 29 November UTC. Of those, **101** were absent from the earlier benchmark. **89** referred to the event in repository metadata or a README. GitHub results establish public repository activity. The organizer does not provide a public roster that verifies submissions. [Organizer dashboard](https://hackos.scaler.com/wispr/dashboard.html)
+
+An automated pass read **799,961 lines** across **5,376 selected UTF-8 source, test, and configuration files** in **99** repositories. A Git tree pass covered selected source from three repositories whose full archives exceeded the download cap. Two records contained no selected files. The scan skipped binaries, lockfiles, environment files, dependency folders, and oversized files. It ran no third-party code.
+
+| Public implementation | What its source shows | Voice Khata result |
+| --- | --- | --- |
+| BolDukaan | The shop snapshot sums positive customer balances and includes a list of customers. [Snapshot code](https://github.com/abhinavshrivastava950/boldukaan/blob/main/backend/app/engine.py#L158) | The dashboard and the voice command **total outstanding** report total due and customer advances separately from local ledger data. |
+| VoiceLedger | The query engine computes outstanding credit per customer and sorts the summaries by amount owed. [Customer summaries](https://github.com/Dev-tech11/VoiceLedger/blob/main/backend/app/query_engine.py#L244) | Voice Khata keeps individual account balances and groups linked spellings before reporting the shop total in integer paise. |
+| KadaiOS | Its commerce totals query has a separate aggregate for credit-sale line items. [Commerce totals query](https://github.com/Mvignesh10/KadaiOS/blob/main/backend/app/commerce.py#L145) | Voice Khata shows outstanding debt alongside today's credit and payments. Advances on one customer's account do not reduce the debt owed by other customers. |
+
+Offline Chrome verified the new command with synthesized English. The example ledger reported **₹200 due** and **₹50.25 in advances**, while today's totals showed **₹300 given** and **₹150.25 received**. The query left storage byte-identical and the summary survived offline reload.
+
+| Repository | Event mentioned | Selected files | Lines read |
+| --- | --- | ---: | ---: |
+| [Aakash074/jaagte-raho](https://github.com/Aakash074/jaagte-raho) | Yes | 26 | 4,401 |
+| [AarthiHonguthi/parchi-clinic](https://github.com/AarthiHonguthi/parchi-clinic) | Yes | 47 | 534 |
+| [aarushithakur16/DUKAAN-SAATHI](https://github.com/aarushithakur16/DUKAAN-SAATHI) | Yes | 52 | 5,924 |
+| [AayushBITSDES/Udyam-Saathi](https://github.com/AayushBITSDES/Udyam-Saathi) | Yes | 22 | 7,305 |
+| [abhinavshrivastava950/boldukaan](https://github.com/abhinavshrivastava950/boldukaan) | Yes | 23 | 6,311 |
+| [AbhishekParita/Awaaz-Finance-](https://github.com/AbhishekParita/Awaaz-Finance-) | Yes | 24 | 3,759 |
+| [Abishek-Suresh/voice-shopper](https://github.com/Abishek-Suresh/voice-shopper) | Yes | 10 | 1,630 |
+| [adi-online/workora](https://github.com/adi-online/workora) | Yes | 35 | 3,680 |
+| [AdiCodes032/skillscalar](https://github.com/AdiCodes032/skillscalar) | Unconfirmed | 0 | 0 |
+| [AI-Innovation-India/Saywhere_Hackthon](https://github.com/AI-Innovation-India/Saywhere_Hackthon) | Yes | 50 | 36,600 |
+| [Akash1070/Archana-AI](https://github.com/Akash1070/Archana-AI) | Yes | 39 | 7,683 |
+| [AMAANALI70/Bayaan](https://github.com/AMAANALI70/Bayaan) | Yes | 73 | 6,897 |
+| [amankumarjha006/DawaiSaathi](https://github.com/amankumarjha006/DawaiSaathi) | Yes | 44 | 7,099 |
+| [amansinghlingwal/PakkaBol](https://github.com/amansinghlingwal/PakkaBol) | Yes | 33 | 7,006 |
+| [anbuchan/kuralconnect](https://github.com/anbuchan/kuralconnect) | Yes | 18 | 6,421 |
+| [AnimeshJhawar/DawaDaar](https://github.com/AnimeshJhawar/DawaDaar) | Yes | 342 | 11,865 |
+| [anki0476/Alfred](https://github.com/anki0476/Alfred) | Yes | 128 | 12,169 |
+| [AnshulMohanty/Munshi](https://github.com/AnshulMohanty/Munshi) | Yes | 50 | 5,916 |
+| [aravindh-bloop/Vispr_flow](https://github.com/aravindh-bloop/Vispr_flow) | Yes | 110 | 9,464 |
+| [Aryan-2902/BolSetu](https://github.com/Aryan-2902/BolSetu) | Yes | 57 | 1,870 |
+| [AshishShilvant/wispr-build](https://github.com/AshishShilvant/wispr-build) | Yes | 8 | 496 |
+| [ashmitamanikandan-sys/Urai](https://github.com/ashmitamanikandan-sys/Urai) | Yes | 6 | 5,117 |
+| [AtharvK-28/Haq](https://github.com/AtharvK-28/Haq) | Yes | 223 | 26,664 |
+| [avrojitduttaj/BhashaBahi](https://github.com/avrojitduttaj/BhashaBahi) | Yes | 49 | 4,998 |
+| [balaji-sivasakthi/awesome-mac-apps](https://github.com/balaji-sivasakthi/awesome-mac-apps) | Unconfirmed | 9 | 13,630 |
+| [CALL-ME-TATA/ScalerXWisprflow](https://github.com/CALL-ME-TATA/ScalerXWisprflow) | Yes | 30 | 4,664 |
+| [chakradhar09/dawakhoj](https://github.com/chakradhar09/dawakhoj) | Yes | 20 | 1,536 |
+| [chethangowda-web/Munim-Voice-first-business-assistant](https://github.com/chethangowda-web/Munim-Voice-first-business-assistant) | Yes | 43 | 5,761 |
+| [Collaboration95/wspr-hk](https://github.com/Collaboration95/wspr-hk) | Yes | 87 | 16,266 |
+| [dhruv-ns/Mandi-khata](https://github.com/dhruv-ns/Mandi-khata) | Yes | 49 | 12,349 |
+| [ematty246/WorkOS-AI](https://github.com/ematty246/WorkOS-AI) | Unconfirmed | 109 | 48,687 |
+| [emilmaria27-gif/Saathi](https://github.com/emilmaria27-gif/Saathi) | Yes | 21 | 1,923 |
+| [exoticx26-del/Bolo-Khata](https://github.com/exoticx26-del/Bolo-Khata) | Yes | 3 | 106 |
+| [flaneur1116/dawai-saathi](https://github.com/flaneur1116/dawai-saathi) | Yes | 20 | 3,056 |
+| [flynnrider0506-cmyk/Vaidya-Vani](https://github.com/flynnrider0506-cmyk/Vaidya-Vani) | Yes | 6 | 1,366 |
+| [gokul-2008/ArivuKadai-AI](https://github.com/gokul-2008/ArivuKadai-AI) | Yes | 59 | 7,657 |
+| [harshitaukv/sayback](https://github.com/harshitaukv/sayback) | Yes | 55 | 7,872 |
+| [ihtesham-chowdhury/Flow](https://github.com/ihtesham-chowdhury/Flow) | Unconfirmed | 101 | 18,409 |
+| [ishaanchowdhury1/KarDo](https://github.com/ishaanchowdhury1/KarDo) | Yes | 6 | 931 |
+| [jai00271/hath-free-desk](https://github.com/jai00271/hath-free-desk) | Yes | 23 | 44,756 |
+| [janani1503/pixel-perfect-replay-17662](https://github.com/janani1503/pixel-perfect-replay-17662) | Yes | 77 | 6,795 |
+| [jaswanth422/bolo-dukaan](https://github.com/jaswanth422/bolo-dukaan) | Unconfirmed | 7 | 102 |
+| [jayeshpal139-hub/KiranaVoice-AI](https://github.com/jayeshpal139-hub/KiranaVoice-AI) | Yes | 1 | 14 |
+| [jonnarajkumarreddy/invitezz-voice](https://github.com/jonnarajkumarreddy/invitezz-voice) | Yes | 8 | 679 |
+| [KavuriGreeshma2326/mirchi-mitra](https://github.com/KavuriGreeshma2326/mirchi-mitra) | Yes | 29 | 1,460 |
+| [Keth14/Vachan](https://github.com/Keth14/Vachan) | Yes | 66 | 12,649 |
+| [Khayumshaik/ducktrace](https://github.com/Khayumshaik/ducktrace) | Yes | 18 | 5,318 |
+| [kirtisharma-sudo/echolearn-ai](https://github.com/kirtisharma-sudo/echolearn-ai) | Yes | 49 | 6,577 |
+| [libraaitek-codehub/heli-saaku](https://github.com/libraaitek-codehub/heli-saaku) | Unconfirmed | 78 | 11,151 |
+| [MaanasEgamamidi/Controlify](https://github.com/MaanasEgamamidi/Controlify) | Unconfirmed | 10 | 3,190 |
+| [madhavmadupu/bolke-hisab](https://github.com/madhavmadupu/bolke-hisab) | Yes | 19 | 1,984 |
+| [Madhuri-4596/unanimous](https://github.com/Madhuri-4596/unanimous) | Yes | 11 | 329 |
+| [manishchandraraturi/dawaisaathi](https://github.com/manishchandraraturi/dawaisaathi) | Yes | 43 | 9,833 |
+| [manusree-07/CivicFix](https://github.com/manusree-07/CivicFix) | Unconfirmed | 90 | 7,414 |
+| [mohdkhatab/bolosikho](https://github.com/mohdkhatab/bolosikho) | Yes | 6 | 742 |
+| [Mukulyadav2004/Bol-Form](https://github.com/Mukulyadav2004/Bol-Form) | Yes | 61 | 8,680 |
+| [muneeb0404-oss/sunwai](https://github.com/muneeb0404-oss/sunwai) | Yes | 4 | 908 |
+| [muskankakwani06/bolo-scalerxflowhackathon](https://github.com/muskankakwani06/bolo-scalerxflowhackathon) | Yes | 45 | 3,320 |
+| [nbcareer1-tech/oli-source-of-illumination](https://github.com/nbcareer1-tech/oli-source-of-illumination) | Unconfirmed | 29 | 2,235 |
+| [Nikhil-kus/retlex-scaler-hackathon-2026](https://github.com/Nikhil-kus/retlex-scaler-hackathon-2026) | Yes | 169 | 27,082 |
+| [NITISH-027/mozhi](https://github.com/NITISH-027/mozhi) | Yes | 9 | 1,435 |
+| [pavithragc31/MITRAVANI](https://github.com/pavithragc31/MITRAVANI) | Yes | 7 | 2,265 |
+| [prabhavkumargarg-arch/aushadhivaani](https://github.com/prabhavkumargarg-arch/aushadhivaani) | Yes | 2 | 934 |
+| [Pranjal-mahajan113/voicesync-ai](https://github.com/Pranjal-mahajan113/voicesync-ai) | Yes | 29 | 1,393 |
+| [pratikbhadane24/bol-pao](https://github.com/pratikbhadane24/bol-pao) | Yes | 137 | 5,865 |
+| [Pratyaksha462/vyapar-voice](https://github.com/Pratyaksha462/vyapar-voice) | Yes | 10 | 1,422 |
+| [Punith-Angajala-tech/kaarya](https://github.com/Punith-Angajala-tech/kaarya) | Yes | 229 | 13,221 |
+| [raghuramuppu/voice-omni](https://github.com/raghuramuppu/voice-omni) | Yes | 44 | 2,791 |
+| [Rahulkalagadda/Arogya-Setu---WIsprFlowxScaler](https://github.com/Rahulkalagadda/Arogya-Setu---WIsprFlowxScaler) | Yes | 179 | 43,081 |
+| [Rey004/CivitasLens](https://github.com/Rey004/CivitasLens) | Yes | 51 | 11,543 |
+| [rizrai-ui/padhaiguru](https://github.com/rizrai-ui/padhaiguru) | Yes | 12 | 719 |
+| [rohith-1205/BharatByte](https://github.com/rohith-1205/BharatByte) | Yes | 84 | 9,389 |
+| [rohitp97/bolo-ticket](https://github.com/rohitp97/bolo-ticket) | Yes | 16 | 1,563 |
+| [saibalaji511/ashavani](https://github.com/saibalaji511/ashavani) | Yes | 14 | 6,055 |
+| [saibhargava2552008/MargaFlow-Verecel](https://github.com/saibhargava2552008/MargaFlow-Verecel) | Yes | 29 | 8,723 |
+| [saivenukiran/saivenukiran](https://github.com/saivenukiran/saivenukiran) | Yes | 0 | 0 |
+| [sakshi-db/shiftLog](https://github.com/sakshi-db/shiftLog) | Yes | 22 | 1,565 |
+| [saltbo/awesome-stars](https://github.com/saltbo/awesome-stars) | Unconfirmed | 1 | 33 |
+| [Sambhavj789/nilamibol](https://github.com/Sambhavj789/nilamibol) | Yes | 17 | 1,690 |
+| [samyak1hub/HaqBol](https://github.com/samyak1hub/HaqBol) | Yes | 6 | 559 |
+| [samyuktha2004/buildforbharat](https://github.com/samyuktha2004/buildforbharat) | Yes | 25 | 2,251 |
+| [sandip89600/Haajari-Ai-Voice](https://github.com/sandip89600/Haajari-Ai-Voice) | Unconfirmed | 83 | 14,556 |
+| [shakthipriyadarshini/zubaan](https://github.com/shakthipriyadarshini/zubaan) | Yes | 8 | 648 |
+| [ShanmukSaiPeketi/clin-vox](https://github.com/ShanmukSaiPeketi/clin-vox) | Yes | 13 | 2,552 |
+| [sheshank346/sunwai](https://github.com/sheshank346/sunwai) | Yes | 19 | 1,263 |
+| [shindesneha123/sahayak-voice](https://github.com/shindesneha123/sahayak-voice) | Yes | 3 | 546 |
+| [siddhrth1122-stack/Abhyas](https://github.com/siddhrth1122-stack/Abhyas) | Yes | 127 | 13,300 |
+| [SOURABHMISHRA5221/gloss-voice](https://github.com/SOURABHMISHRA5221/gloss-voice) | Yes | 97 | 12,132 |
+| [sunidhi-chouhan/business-saathi](https://github.com/sunidhi-chouhan/business-saathi) | Yes | 216 | 44,051 |
+| [Sunny-H-12-NIAT/evolve](https://github.com/Sunny-H-12-NIAT/evolve) | Yes | 64 | 5,076 |
+| [SyedYousufFaizan/zubaan](https://github.com/SyedYousufFaizan/zubaan) | Yes | 21 | 3,973 |
+| [Tushar-7035/Nivaran-voice](https://github.com/Tushar-7035/Nivaran-voice) | Yes | 6 | 619 |
+| [umarmohd64/hissa-voice-companion](https://github.com/umarmohd64/hissa-voice-companion) | Yes | 10 | 1,962 |
+| [Vaibhavpai/Dhanarad](https://github.com/Vaibhavpai/Dhanarad) | Yes | 39 | 4,127 |
+| [vedant-achh/daymark](https://github.com/vedant-achh/daymark) | Yes | 464 | 40,447 |
+| [vikassrathi/Nitisarathi](https://github.com/vikassrathi/Nitisarathi) | Yes | 122 | 22,268 |
+| [vinayakahosamani787-stack/Campus-Saarthi](https://github.com/vinayakahosamani787-stack/Campus-Saarthi) | Yes | 6 | 1,951 |
+| [vineelsreshta/clin-vox](https://github.com/vineelsreshta/clin-vox) | Yes | 13 | 2,552 |
+| [yashchugh1/voice-fit](https://github.com/yashchugh1/voice-fit) | Yes | 153 | 20,004 |
+| [yogeesh2007-bit/voicebridge-ai](https://github.com/yogeesh2007-bit/voicebridge-ai) | Unconfirmed | 18 | 1,301 |
+| [YRSevra/vanikirana](https://github.com/YRSevra/vanikirana) | Yes | 41 | 6,896 |
+
+## 29 November follow-up across all tracks
+
+Six GitHub Repository Search queries used the event name, organizer names, Round 2 language or event topic. The search used pushes on or after 28 November, with no theme filter. It paginated all six queries after retrying an initial rate-limit response. Compared with the existing benchmark, it surfaced **72** additional public repository records. **60** mentioned the event in the repository name, description or README. The organizer dashboard does not provide a public roster that verifies submission status. [Organizer dashboard](https://hackos.scaler.com/wispr/dashboard.html)
+
+The automated pass read **738,246 lines** across **3,816 selected UTF-8 source, test and configuration files** in **68** repositories. A separate Git tree pass recovered 28 selected files from an archive that exceeded the download limit. Four candidates had no selected files. The pass skipped binaries, lockfiles, environment files and files larger than 900,000 bytes. No third-party code ran.
+
+- **GallaVoice** presents an interruption and a staged transaction for review. Voice Khata now preserves the complete transcript when a second price interrupts a repayment. Its existing editor lets the shopkeeper correct the phrase and review the resulting amount and balance before a write. [GallaVoice staging screen](https://github.com/U-Gaurav187/GullaVoice/blob/master/src/components/StagingCard.jsx)
+- **BolKhata** applies a confirmation gate using amount and model confidence. Voice Khata covers deterministic ambiguity such as two amounts without a model, key, or new backend. [BolKhata confirmation gate](https://github.com/reachmegyan3/bolkhata/blob/main/backend/app/engine.py#L242)
+- **Bazaar Maths** has automated coverage for its hold-to-talk workflow. The Voice Khata interruption regression exercises the microphone callback, transcript recovery and ledger write separately. The 390 px Chrome check used simulated transcripts and also verified keyboard focus and persistence after reload. [Bazaar Maths interaction tests](https://github.com/subwaycookiecrunch/bazaar-maths/blob/main/tests/hold_to_talk.test.mjs)
+
+| Repository | Event mentioned | Selected files | Lines read |
+| --- | --- | ---: | ---: |
+| [24CS008Mishri/Mehmaan](https://github.com/24CS008Mishri/Mehmaan) | Yes | 20 | 2,143 |
+| [abhipsit733/janvaani](https://github.com/abhipsit733/janvaani) | Yes | 22 | 4,528 |
+| [Aditigoyal2496/sunwai](https://github.com/Aditigoyal2496/sunwai) | Yes | 13 | 2,013 |
+| [AdityaTeltia/paisa-aaya](https://github.com/AdityaTeltia/paisa-aaya) | Yes | 18 | 1,983 |
+| [afzalAscend/ScalerXwispr](https://github.com/afzalAscend/ScalerXwispr) | Yes | 9 | 1,541 |
+| [Ak759-wq/udhaar-vaani](https://github.com/Ak759-wq/udhaar-vaani) | Yes | 60 | 4,677 |
+| [akshay-data-ai/vyapaarvoice-ai](https://github.com/akshay-data-ai/vyapaarvoice-ai) | Yes | 25 | 14,531 |
+| [ankita-mondal28/dinkatha](https://github.com/ankita-mondal28/dinkatha) | Yes | 25 | 1,764 |
+| [ankitxraj001/DUKAAN-BOL](https://github.com/ankitxraj001/DUKAAN-BOL) | Yes | 11 | 2,616 |
+| [BhanuDhakad88/gyaansetu](https://github.com/BhanuDhakad88/gyaansetu) | Yes | 4 | 1,612 |
+| [Brindha-m/MadeIt_Voice_Wispr](https://github.com/Brindha-m/MadeIt_Voice_Wispr) | Yes | 60 | 24,268 |
+| [charlesnchr/bento](https://github.com/charlesnchr/bento) | Unconfirmed | 884 | 234,428 |
+| [CodingwithMohit/BolKhata](https://github.com/CodingwithMohit/BolKhata) | Yes | 40 | 3,893 |
+| [Coyenn/awesome-roblox-ts](https://github.com/Coyenn/awesome-roblox-ts) | Unconfirmed | 1 | 32 |
+| [Dev-tech11/VoiceLedger](https://github.com/Dev-tech11/VoiceLedger) | Yes | 61 | 11,470 |
+| [freakun0025/Swarlekhak](https://github.com/freakun0025/Swarlekhak) | Unconfirmed | 44 | 4,581 |
+| [GauravSRC/Bima-Bolo](https://github.com/GauravSRC/Bima-Bolo) | Yes | 29 | 7,772 |
+| [Gokzz-glitch/chakra-voice-hud](https://github.com/Gokzz-glitch/chakra-voice-hud) | Yes | 19 | 737 |
+| [haapuchu/fluencymirror](https://github.com/haapuchu/fluencymirror) | Yes | 28 | 8,247 |
+| [haripalakat87/swara](https://github.com/haripalakat87/swara) | Yes | 14 | 1,076 |
+| [harish03334/kural-kavasam](https://github.com/harish03334/kural-kavasam) | Yes | 23 | 3,482 |
+| [Harshithr-ui/noteai](https://github.com/Harshithr-ui/noteai) | Yes | 72 | 9,915 |
+| [heatblast0421/voice-fit](https://github.com/heatblast0421/voice-fit) | Yes | 137 | 17,505 |
+| [hemanth-ashok/asha-bol](https://github.com/hemanth-ashok/asha-bol) | Yes | 0 | 0 |
+| [imran786asus/bharat-voice-sahayak](https://github.com/imran786asus/bharat-voice-sahayak) | Yes | 4 | 688 |
+| [ipshitabhardwaj/swayam](https://github.com/ipshitabhardwaj/swayam) | Unconfirmed | 67 | 5,496 |
+| [jdecool/stars-feed](https://github.com/jdecool/stars-feed) | Unconfirmed | 1 | 22 |
+| [jeetendrareddy/zehreense-bacho](https://github.com/jeetendrareddy/zehreense-bacho) | Unconfirmed | 42 | 5,680 |
+| [Josh3005sumanth/voice-gram-sabha](https://github.com/Josh3005sumanth/voice-gram-sabha) | Yes | 27 | 4,655 |
+| [Kiran-bioinfo/SwasthVaani](https://github.com/Kiran-bioinfo/SwasthVaani) | Yes | 44 | 8,178 |
+| [KIREETI001/wapas](https://github.com/KIREETI001/wapas) | Yes | 57 | 6,717 |
+| [landedjobs/visa-sponsorship-tech-jobs](https://github.com/landedjobs/visa-sponsorship-tech-jobs) | Unconfirmed | 1 | 5,167 |
+| [Madhav064/asha-saathi](https://github.com/Madhav064/asha-saathi) | Yes | 51 | 5,898 |
+| [manasa-bommisetti/worker-setu](https://github.com/manasa-bommisetti/worker-setu) | Yes | 7 | 455 |
+| [ManveerAnand/asha-didi](https://github.com/ManveerAnand/asha-didi) | Yes | 37 | 4,556 |
+| [mitulkheni/pehle-bolo](https://github.com/mitulkheni/pehle-bolo) | Yes | 20 | 3,794 |
+| [Mvignesh10/KadaiOS](https://github.com/Mvignesh10/KadaiOS) | Yes | 103 | 11,360 |
+| [Nandu1207/After-the-Status](https://github.com/Nandu1207/After-the-Status) | Yes | 27 | 1,435 |
+| [Nikhil0075/ScalarXwisprflow](https://github.com/Nikhil0075/ScalarXwisprflow) | Yes | 346 | 78,395 |
+| [Nitishamadeshiya/aaram-se](https://github.com/Nitishamadeshiya/aaram-se) | Yes | 26 | 5,775 |
+| [omsrajput977/BolMunim](https://github.com/omsrajput977/BolMunim) | Yes | 81 | 20,079 |
+| [OmxKamesh/voice-khata](https://github.com/OmxKamesh/voice-khata) | Yes | 46 | 6,022 |
+| [Prathamesh9284/voiceopd-india-runs-on-voice](https://github.com/Prathamesh9284/voiceopd-india-runs-on-voice) | Yes | 130 | 5,403 |
+| [Prathyusha-degala/JanSaathi](https://github.com/Prathyusha-degala/JanSaathi) | Yes | 11 | 1,524 |
+| [Praveenraj15/NurseBuddy](https://github.com/Praveenraj15/NurseBuddy) | Yes | 10 | 878 |
+| [reachmegyan3/bolkhata](https://github.com/reachmegyan3/bolkhata) | Yes | 39 | 9,446 |
+| [RedPillCoder1/sauda](https://github.com/RedPillCoder1/sauda) | Yes | 75 | 6,796 |
+| [rghvbgdi/wisprflow_eduflow](https://github.com/rghvbgdi/wisprflow_eduflow) | Yes | 33 | 3,518 |
+| [ronitpahuja08/saakh](https://github.com/ronitpahuja08/saakh) | Yes | 32 | 3,450 |
+| [Roshan15062006/AarogyaVaani-AI.](https://github.com/Roshan15062006/AarogyaVaani-AI.) | Yes | 0 | 0 |
+| [saiganeshcurious/tula](https://github.com/saiganeshcurious/tula) | Yes | 22 | 3,346 |
+| [SandeshSatishhNaik/bolobharo](https://github.com/SandeshSatishhNaik/bolobharo) | Yes | 13 | 6,233 |
+| [sanjucoder-96/kaam-ki-rasid](https://github.com/sanjucoder-96/kaam-ki-rasid) | Yes | 28 | 6,279 |
+| [Shivyoddha/kirana-saathi](https://github.com/Shivyoddha/kirana-saathi) | Yes | 46 | 6,388 |
+| [shubhanshu-a32/Sahayata](https://github.com/shubhanshu-a32/Sahayata) | Yes | 16 | 1,493 |
+| [staymotivated24rr-bot/clearn-build-for-bharat](https://github.com/staymotivated24rr-bot/clearn-build-for-bharat) | Yes | 28 | 3,744 |
+| [subwaycookiecrunch/bazaar-maths](https://github.com/subwaycookiecrunch/bazaar-maths) | Yes | 22 | 8,417 |
+| [suyashpradhan/haq-saathi](https://github.com/suyashpradhan/haq-saathi) | Yes | 125 | 8,779 |
+| [tanilkumar0001/bol-ke-likho](https://github.com/tanilkumar0001/bol-ke-likho) | Yes | 16 | 2,710 |
+| [TAYAASHRI/guru-mode](https://github.com/TAYAASHRI/guru-mode) | Yes | 10 | 1,587 |
+| [UdaySoni32/cueify-web](https://github.com/UdaySoni32/cueify-web) | Yes | 51 | 8,753 |
+| [varunvanteru/ScalerWisperFlowHackathon](https://github.com/varunvanteru/ScalerWisperFlowHackathon) | Yes | 30 | 5,781 |
+| [vimalthanikachalam/CuriosityCorner](https://github.com/vimalthanikachalam/CuriosityCorner) | Yes | 12 | 705 |
+| [Viscous106/lehja](https://github.com/Viscous106/lehja) | Yes | 23 | 2,040 |
+| [VishaalPillay/Lawtion](https://github.com/VishaalPillay/Lawtion) | Yes | 68 | 3,290 |
+| [Vitalii-Yemets/holdtotype](https://github.com/Vitalii-Yemets/holdtotype) | Unconfirmed | 251 | 72,804 |
+| [Vivek492005/JARVIS-Elder-Mode](https://github.com/Vivek492005/JARVIS-Elder-Mode) | Yes | 20 | 1,656 |
+| [WOODWERD/WOODWERD](https://github.com/WOODWERD/WOODWERD) | Unconfirmed | 0 | 0 |
+| [Yashjadeja7/ponder](https://github.com/Yashjadeja7/ponder) | Yes | 47 | 17,907 |
+| [yashsarkar1806-creator/marketing-ai-ideas](https://github.com/yashsarkar1806-creator/marketing-ai-ideas) | Unconfirmed | 0 | 0 |
+| [yashvardhan24101-source/pehla-farq](https://github.com/yashvardhan24101-source/pehla-farq) | Unconfirmed | 51 | 6,096 |
+| [zzhhub6/awesome-verified-free-ai](https://github.com/zzhhub6/awesome-verified-free-ai) | Unconfirmed | 1 | 37 |
+
 ## 29 November — verified follow-up improvements
 
 The follow-up work focused on product reliability rather than the number of commits. Voice Khata now has confidence-aware speech recovery, exact all-customer dues and advances, confirmed full-balance repayment, Indian number fractions, safer payment-context parsing, data validation, resilient drafts, alias-aware ambiguity checks, local customer search and statements, and optional confirmation-first speech entry. All changes use the project's own implementation; no competitor source was copied.

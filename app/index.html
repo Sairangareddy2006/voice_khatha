@@ -78,8 +78,15 @@ form input{box-sizing:border-box;width:100%;font:inherit;padding:8px;border:1px 
 <button id="install-app" type="button" hidden></button>
 <p id="practice-banner" hidden></p>
 <p id="offline-banner" role="status" hidden></p>
+<div id="update-notice" hidden>
+  <p id="update-message" role="status"></p>
+  <button id="reload-update" type="button"></button>
+</div>
 <p id="warn" hidden>Voice input is unavailable. Use the demo commands below, or open the app in a speech-enabled browser on localhost or HTTPS.</p>
-<p id="storage" role="alert" hidden></p>
+<div id="storage" hidden>
+  <p id="storage-message" role="alert"></p>
+  <button id="export-raw" type="button" hidden></button>
+</div>
 <button id="mic" aria-label="Speak">🎤</button>
 <button id="mic-cancel" type="button" hidden></button>
 <button id="hands-free" type="button" hidden></button>
@@ -130,7 +137,7 @@ form input{box-sizing:border-box;width:100%;font:inherit;padding:8px;border:1px 
   <p id="balance-options-label"></p><div id="balance-choice-buttons"></div>
 </section>
 <label id="customer-search-wrap"><span id="customer-search-label"></span><input id="customer-search" type="search" autocomplete="off"></label>
-<table id="list"></table><p id="outstanding"></p><p id="today"></p>
+<table id="list"></table><p id="outstanding" hidden></p><p id="today"></p>
 <details id="transcript"><summary id="transcript-label"></summary>
   <form id="transcript-form">
     <label><span id="transcript-input-label"></span><input id="transcript-input" required></label>
@@ -146,6 +153,7 @@ form input{box-sizing:border-box;width:100%;font:inherit;padding:8px;border:1px 
     <label><span id="manual-amount-label"></span><input id="manual-amount" inputmode="decimal" required></label>
     <button id="manual-save" type="submit"></button>
     <button id="edit-cancel" type="button" hidden></button>
+    <button id="edit-remove" type="button" hidden></button>
   </form>
 </details>
 <details id="demo-fallback"><summary>No microphone? Try demo commands</summary>
@@ -184,9 +192,9 @@ form input{box-sizing:border-box;width:100%;font:inherit;padding:8px;border:1px 
 <script src="khata-core.js"></script>
 <script>
 const L={
-en:{v:'en-IN',rec:(n,a,t,b)=>`${n}: ₹${a} ${t=='add'?'credit':'payment'} saved. Balance ₹${b}.`,bal:(n,b)=>`${n} owes ₹${b}.`,tot:(g,r)=>`Today: credit given ₹${g}, received ₹${r}.`,und:'Last entry removed.',askn:'Whose account?',unk:"Sorry, I didn't catch that. Please say it again.",none:'Nothing to undo.'},
-hi:{v:'hi-IN',rec:(n,a,t,b)=>`${n}: ₹${a} ${t=='add'?'उधार':'जमा'} लिख दिया। बाकी ₹${b}।`,bal:(n,b)=>`${n} का ₹${b} बाकी है।`,tot:(g,r)=>`आज उधार ₹${g}, वसूली ₹${r}।`,und:'आखिरी एंट्री हटा दी।',askn:'किसका खाता?',unk:'माफ़ कीजिए, फिर से बोलिए।',none:'हटाने के लिए कुछ नहीं है।'},
-te:{v:'te-IN',rec:(n,a,t,b)=>`${n}: ₹${a} ${t=='add'?'అప్పు':'జమ'} రాశాను. బాకీ ₹${b}.`,bal:(n,b)=>`${n} బాకీ ₹${b}.`,tot:(g,r)=>`ఈరోజు అప్పు ₹${g}, వసూలు ₹${r}.`,und:'చివరి ఎంట్రీ తీసేశాను.',askn:'ఎవరి ఖాతా?',unk:'క్షమించండి, మళ్ళీ చెప్పండి.',none:'తీసేయడానికి ఏమీ లేదు.'}};
+en:{v:'en-IN',rec:(n,a,t,b)=>`${n}: ₹${a} ${t=='add'?'credit':'payment'} saved. Balance ₹${b}.`,bal:(n,b)=>`${n} owes ₹${b}.`,tot:(g,r,period,date)=>`${date ?? (period === 'yesterday' ? 'Yesterday' : 'Today')}: credit given ₹${g}, received ₹${r}.`,und:'Last entry removed.',askn:'Whose account?',unk:"Sorry, I didn't catch that. Please say it again.",none:'Nothing to undo.'},
+hi:{v:'hi-IN',rec:(n,a,t,b)=>`${n}: ₹${a} ${t=='add'?'उधार':'जमा'} लिख दिया। बाकी ₹${b}।`,bal:(n,b)=>`${n} का ₹${b} बाकी है।`,tot:(g,r,period,date)=>`${date ?? (period === 'yesterday' ? 'बीते कल' : 'आज')} उधार ₹${g}, वसूली ₹${r}।`,und:'आखिरी एंट्री हटा दी।',askn:'किसका खाता?',unk:'माफ़ कीजिए, फिर से बोलिए।',none:'हटाने के लिए कुछ नहीं है।'},
+te:{v:'te-IN',rec:(n,a,t,b)=>`${n}: ₹${a} ${t=='add'?'అప్పు':'జమ'} రాశాను. బాకీ ₹${b}.`,bal:(n,b)=>`${n} బాకీ ₹${b}.`,tot:(g,r,period,date)=>`${date ?? (period === 'yesterday' ? 'నిన్న' : 'ఈరోజు')} అప్పు ₹${g}, వసూలు ₹${r}.`,und:'చివరి ఎంట్రీ తీసేశాను.',askn:'ఎవరి ఖాతా?',unk:'క్షమించండి, మళ్ళీ చెప్పండి.',none:'తీసేయడానికి ఏమీ లేదు.'}};
 const teluguSale = 'శర్మ గారికి ౩౦౦ రూపాయలు అప్పు రాయండి';
 const demoPhrases = {
   en: ['Sharma ji ne 300 ka saman liya, udhaar likh do', 'Sharma ji ka kitna baaki hai?',
@@ -315,8 +323,12 @@ const controls = {
   en: {
     manual: 'Enter a transaction', name: 'Customer', kind: 'Transaction type', amount: 'Amount (₹)', save: 'Save entry',
     history: 'Transaction history', data: 'Ledger data', export: 'Download backup', exportCsv: 'Download transaction CSV', restore: 'Restore backup', clear: 'Clear all data',
+    exportRaw: 'Download unreadable ledger', unreadableLedger: 'The saved ledger could not be read. Download a copy before clearing anything.',
     confirm: 'Delete every entry from this browser? Download a backup first if you want to restore them later.',
+    clearChanged: 'The ledger changed while the confirmation was open. Review it before clearing.',
     invalidBackup: 'Choose a valid Voice Khata backup.', restoreFull: 'Restore requires an empty ledger.', restored: 'Backup restored.',
+    restoreUnreadable: 'Replace the unreadable ledger? Download its recovery copy first if you want to keep it.',
+    restoreChanged: 'The ledger changed while the confirmation was open. Review it before restoring.',
     confirmRestore: (entries, links) => 'Restore ' + entries + (entries === 1 ? ' transaction' : ' transactions') +
       ' and ' + links + (links === 1 ? ' linked name' : ' linked names') + ' from this backup?',
     blocked: 'No change made. Say one clear command, or enter the transaction below.',
@@ -327,6 +339,7 @@ const controls = {
     speechUnavailable: 'Speech recognition is unavailable. Type a command or enter a transaction below.',
     speechNetwork: 'Speech recognition could not connect. Check your internet connection, try this page in Google Chrome, or type a command below.',
     noSpeech: 'No speech was heard. Try the microphone again or type a command below.',
+    partialSpeech: 'Speech recognition ended early. Try again or edit what was heard.',
     lowConfidence: 'The microphone was unsure. Nothing changed. Say it again or check and edit the heard command below.',
     cancelListening: 'Stop listening', listeningStopped: 'Listening stopped. You can type a command or enter a transaction below.',
     demo: 'No microphone? Try demo commands'
@@ -334,8 +347,12 @@ const controls = {
   hi: {
     manual: 'लेन-देन दर्ज करें', name: 'ग्राहक', kind: 'लेन-देन का प्रकार', amount: 'राशि (₹)', save: 'एंट्री सेव करें',
     history: 'लेन-देन का इतिहास', data: 'खाते का डेटा', export: 'बैकअप डाउनलोड करें', exportCsv: 'लेन-देन CSV डाउनलोड करें', restore: 'बैकअप बहाल करें', clear: 'सभी एंट्री मिटाएँ',
+    exportRaw: 'खाते की मूल फ़ाइल डाउनलोड करें', unreadableLedger: 'सेव किया हुआ खाता पढ़ा नहीं जा सका। कुछ भी मिटाने से पहले उसकी कॉपी डाउनलोड करें।',
     confirm: 'इस ब्राउज़र की सभी एंट्री मिटाएँ? बाद में वापस लाने के लिए पहले बैकअप डाउनलोड करें।',
+    clearChanged: 'पुष्टि के दौरान खाता बदल गया। मिटाने से पहले उसे जाँच लें।',
     invalidBackup: 'Voice Khata की सही बैकअप फ़ाइल चुनें।', restoreFull: 'बैकअप बहाल करने के लिए खाता खाली होना चाहिए।', restored: 'बैकअप बहाल हो गया।',
+    restoreUnreadable: 'जिस खाते को पढ़ा नहीं जा सका, उसे बदलें? उसकी कॉपी रखने के लिए पहले डाउनलोड करें।',
+    restoreChanged: 'पुष्टि के दौरान खाता बदल गया। बैकअप बहाल करने से पहले उसे जाँच लें।',
     confirmRestore: (entries, links) => 'इस बैकअप से ' + entries + ' लेन-देन और ' + links + ' जुड़े नाम बहाल करें?',
     blocked: 'कोई बदलाव नहीं हुआ। एक साफ़ निर्देश बोलें या नीचे लेन-देन दर्ज करें।',
     review: 'एंट्री जाँचें। सेव करें या “पुष्टि करें” बोलें।', cancel: 'छोड़ें', discarded: 'एंट्री छोड़ दी गई।',
@@ -345,6 +362,7 @@ const controls = {
     speechUnavailable: 'बोलकर निर्देश देना अभी उपलब्ध नहीं है। नीचे निर्देश लिखें या लेन-देन दर्ज करें।',
     speechNetwork: 'बोलकर निर्देश देने के लिए कनेक्शन नहीं हो पाया। इंटरनेट जाँचें या नीचे निर्देश लिखें।',
     noSpeech: 'कोई आवाज़ सुनाई नहीं दी। माइक फिर से आज़माएँ या नीचे निर्देश लिखें।',
+    partialSpeech: 'आवाज़ पहचान बीच में रुक गई। फिर से बोलें या सुना गया निर्देश सुधारें।',
     lowConfidence: 'आवाज़ साफ़ नहीं समझ आई। कोई बदलाव नहीं हुआ। फिर से बोलें या नीचे सुने गए निर्देश को जाँचें और सुधारें।',
     cancelListening: 'सुनना बंद करें', listeningStopped: 'माइक बंद है। नीचे निर्देश टाइप करें या लेन-देन दर्ज करें।',
     demo: 'माइक के बिना डेमो आज़माएँ'
@@ -352,8 +370,12 @@ const controls = {
   te: {
     manual: 'లావాదేవీ నమోదు చేయండి', name: 'ఖాతాదారు', kind: 'లావాదేవీ రకం', amount: 'మొత్తం (₹)', save: 'నమోదు చేయండి',
     history: 'లావాదేవీల చరిత్ర', data: 'ఖాతా సమాచారం', export: 'బ్యాకప్ డౌన్‌లోడ్ చేయండి', exportCsv: 'లావాదేవీల CSV డౌన్‌లోడ్ చేయండి', restore: 'బ్యాకప్ పునరుద్ధరించండి', clear: 'అన్ని ఎంట్రీలను తొలగించండి',
+    exportRaw: 'ఖాతా అసలు ఫైల్‌ను డౌన్‌లోడ్ చేయండి', unreadableLedger: 'సేవ్ చేసిన ఖాతాను చదవలేకపోయాం. ఏదైనా తొలగించే ముందు దాని కాపీని డౌన్‌లోడ్ చేయండి.',
     confirm: 'ఈ బ్రౌజర్‌లోని అన్ని ఎంట్రీలను తొలగించాలా? తిరిగి పొందాలంటే ముందుగా బ్యాకప్ తీసుకోండి.',
+    clearChanged: 'నిర్ధారణ తెరిచి ఉండగా ఖాతా మారింది. తొలగించే ముందు దాన్ని చూసుకోండి.',
     invalidBackup: 'సరైన Voice Khata బ్యాకప్ ఫైల్ ఎంచుకోండి.', restoreFull: 'బ్యాకప్ పునరుద్ధరించడానికి ఖాతా ఖాళీగా ఉండాలి.', restored: 'బ్యాకప్ పునరుద్ధరించబడింది.',
+    restoreUnreadable: 'చదవలేని ఖాతాను భర్తీ చేయాలా? దాని కాపీ కావాలంటే ముందుగా డౌన్‌లోడ్ చేయండి.',
+    restoreChanged: 'నిర్ధారణ తెరిచి ఉండగా ఖాతా మారింది. పునరుద్ధరించే ముందు దాన్ని చూసుకోండి.',
     confirmRestore: (entries, links) => 'ఈ బ్యాకప్ నుంచి ' + entries + ' లావాదేవీలు, ' + links + ' జత చేసిన పేర్లను పునరుద్ధరించాలా?',
     blocked: 'మార్పు జరగలేదు. ఒక స్పష్టమైన ఆదేశం చెప్పండి లేదా కింద నమోదు చేయండి.',
     review: 'ఎంట్రీని చూడండి. నమోదు చేయండి లేదా “నిర్ధారించండి” అని చెప్పండి.', cancel: 'వదిలేయండి', discarded: 'ఎంట్రీని వదిలేశాం.',
@@ -363,13 +385,15 @@ const controls = {
     speechUnavailable: 'మాటలను గుర్తించే సదుపాయం అందుబాటులో లేదు. కింద ఆదేశాన్ని టైప్ చేయండి లేదా లావాదేవీని నమోదు చేయండి.',
     speechNetwork: 'మాటలను గుర్తించే సేవకు కనెక్ట్ కాలేదు. ఇంటర్నెట్ కనెక్షన్ చూసుకోండి లేదా కింద ఆదేశాన్ని టైప్ చేయండి.',
     noSpeech: 'మాటలు వినిపించలేదు. మైక్‌ను మళ్లీ ప్రయత్నించండి లేదా కింద ఆదేశాన్ని టైప్ చేయండి.',
+    partialSpeech: 'మాటలను గుర్తించడం మధ్యలో ఆగింది. మళ్లీ చెప్పండి లేదా విన్న ఆదేశాన్ని మార్చండి.',
     lowConfidence: 'మాటలు స్పష్టంగా అర్థం కాలేదు. ఏ మార్పూ జరగలేదు. మళ్లీ చెప్పండి లేదా కింద వినిపించిన ఆదేశాన్ని సరిచూడండి.',
     cancelListening: 'వినడం ఆపండి', listeningStopped: 'మైక్ ఆగింది. కింద ఆదేశాన్ని టైప్ చేయండి లేదా లావాదేవీని నమోదు చేయండి.',
     demo: 'మైక్ లేకుండా డెమో ప్రయత్నించండి'
   }
 };
-const money = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
-const format = amount => money.format(amount);
+const wholeRupees = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+const rupeesAndPaise = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const format = amount => (Number.isInteger(amount) ? wholeRupees : rupeesAndPaise).format(amount);
 const language = () => L[$('lang').value];
 const speechLocale = () => Object.hasOwn(L, $('speech-language').value) ? $('speech-language').value : $('lang').value;
 const confirmationWords = {
@@ -394,7 +418,13 @@ const control = () => controls[$('lang').value];
 const maintenance = {
   en: {
     greeting: 'Tap the mic to record a sale, repayment, or ask for a balance.', speak: 'Speak', review: 'Review entry',
+    unchangedCorrection: 'This entry already has those details.',
     edit: 'Correct entry', edited: 'Corrected', editing: 'Correcting a saved entry', saveEdit: 'Save correction', cancel: 'Cancel correction',
+    spokenEdit: 'To set the amount by voice, say “change amount to 100”.',
+    correctionAmount: (amount, cue) => 'Correction amount ₹' + amount + '. Choose Save correction' +
+      (cue ? ' or say “' + cue + '”' : '') + ' to apply it.',
+    remove: 'Remove this entry', removePrompt: description => 'Remove this saved entry?\n\n' + description,
+    removed: 'Selected entry removed.',
     previous: 'Previous details',
     stale: 'This entry changed in another tab. Open it again from transaction history.',
     accountChanged: 'The linked account changed. Repeat the transaction and check the customer before saving.',
@@ -407,7 +437,13 @@ const maintenance = {
   },
   hi: {
     greeting: 'उधार, भुगतान या बकाया जानने के लिए माइक दबाएँ।', speak: 'बोलें', review: 'एंट्री जाँचें',
+    unchangedCorrection: 'इस एंट्री में यही जानकारी पहले से है।',
     edit: 'एंट्री सुधारें', edited: 'सुधारा गया', editing: 'सेव की गई एंट्री में सुधार', saveEdit: 'सुधार सेव करें', cancel: 'सुधार रद्द करें',
+    spokenEdit: 'राशि बोलकर बदलने के लिए कहें, “राशि बदलकर सौ कर दो”।',
+    correctionAmount: (amount, cue) => 'सुधार की राशि ₹' + amount + '। लागू करने के लिए सुधार सेव करें' +
+      (cue ? ' या बोलें “' + cue + '”' : '') + '।',
+    remove: 'यह एंट्री हटाएँ', removePrompt: description => 'यह सेव की गई एंट्री हटाएँ?\n\n' + description,
+    removed: 'चुनी गई एंट्री हटा दी गई।',
     previous: 'पिछली जानकारी',
     stale: 'यह एंट्री दूसरे टैब में बदल गई है। इसे इतिहास से फिर खोलें।',
     accountChanged: 'जुड़ा हुआ खाता बदल गया है। लेन-देन फिर बोलें और ग्राहक जाँचें।',
@@ -420,7 +456,13 @@ const maintenance = {
   },
   te: {
     greeting: 'అమ్మకం, చెల్లింపు లేదా బాకీ తెలుసుకోవడానికి మైక్ నొక్కండి.', speak: 'మాట్లాడండి', review: 'ఎంట్రీని పరిశీలించండి',
+    unchangedCorrection: 'ఈ వివరాలు ఇప్పటికే ఈ ఎంట్రీలో ఉన్నాయి.',
     edit: 'ఎంట్రీని సరిచేయండి', edited: 'సరిచేశారు', editing: 'నమోదైన ఎంట్రీని సరిచేస్తున్నారు', saveEdit: 'సవరణను నమోదు చేయండి', cancel: 'సవరణను రద్దు చేయండి',
+    spokenEdit: 'మొత్తాన్ని మాటతో మార్చడానికి “మొత్తం మార్చి వంద” అని చెప్పండి.',
+    correctionAmount: (amount, cue) => 'సవరణ మొత్తం ₹' + amount + '. వర్తింపజేయడానికి సవరణను నమోదు చేయండి' +
+      (cue ? ' లేదా “' + cue + '” అని చెప్పండి' : '') + '.',
+    remove: 'ఈ ఎంట్రీని తొలగించండి', removePrompt: description => 'నమోదైన ఈ ఎంట్రీని తొలగించాలా?\n\n' + description,
+    removed: 'ఎంచుకున్న ఎంట్రీని తొలగించాం.',
     previous: 'మునుపటి వివరాలు',
     stale: 'ఈ ఎంట్రీ మరో ట్యాబ్‌లో మారింది. చరిత్ర నుంచి మళ్లీ తెరవండి.',
     accountChanged: 'జత చేసిన ఖాతా మారింది. లావాదేవీ మళ్లీ చెప్పి ఖాతాదారుని చూడండి.',
@@ -469,6 +511,15 @@ const counterText = {
     cancelQuestion: 'Cancel question', questionCancelled: 'Question cancelled.',
     draftKept: 'Your draft is still open. Review it, correct it, or discard it.',
     namedBalance: 'Say the customer’s name with the balance question.',
+    ledgerChanged: 'The ledger changed in another tab. The current balances are shown below.',
+    updateReady: 'An update is ready. Reload when you are ready.',
+    reloadUpdate: 'Reload app',
+    updateBusy: 'Wait for the current save to finish, then reload.',
+    confirmReload: 'Reload now? The current unsaved work will be discarded.',
+    highestDue: (due, names, more) => 'The highest outstanding balance is ₹' + due + ', owed by ' + names +
+      (more ? ' and ' + more + ' more customers.' : '.'),
+    noDue: 'No customer has an outstanding balance.',
+    paymentPeriod: 'Say today or yesterday with the payment question.',
     askType: (name, amount) => name + ' · ₹' + amount + '. Credit sale or repayment?',
     offline: 'No internet connection. You can still type a command or enter a transaction. The microphone may need internet.'
   },
@@ -507,6 +558,15 @@ const counterText = {
     cancelQuestion: 'सवाल रद्द करें', questionCancelled: 'सवाल रद्द कर दिया गया।',
     draftKept: 'एंट्री अभी खुली है। इसे जाँचें, सुधारें या छोड़ दें।',
     namedBalance: 'बकाया पूछते समय ग्राहक का नाम भी बोलें।',
+    ledgerChanged: 'खाता दूसरे टैब में बदल गया। नीचे मौजूदा बकाया दिख रहा है।',
+    updateReady: 'ऐप का नया संस्करण तैयार है। सुविधा होने पर फिर खोलें।',
+    reloadUpdate: 'ऐप फिर खोलें',
+    updateBusy: 'सेव पूरा होने के बाद ऐप फिर खोलें।',
+    confirmReload: 'अभी फिर खोलें? वर्तमान अधूरा काम हट जाएगा।',
+    highestDue: (due, names, more) => 'सबसे ज़्यादा बकाया ₹' + due + ' है। ' + names +
+      (more ? ' और ' + more + ' ग्राहकों पर भी यही बकाया है।' : '।'),
+    noDue: 'किसी ग्राहक का बकाया नहीं है।',
+    paymentPeriod: 'भुगतान पूछते समय आज या बीता कल भी बताइए।',
     askType: (name, amount) => name + ' · ₹' + amount + '। उधार बिक्री या भुगतान?',
     offline: 'इंटरनेट कनेक्शन नहीं है। निर्देश लिखें या लेन-देन दर्ज करें। माइक को इंटरनेट की ज़रूरत हो सकती है।'
   },
@@ -545,6 +605,15 @@ const counterText = {
     cancelQuestion: 'ప్రశ్నను రద్దు చేయండి', questionCancelled: 'ప్రశ్న రద్దయింది.',
     draftKept: 'ఎంట్రీ ఇంకా తెరిచి ఉంది. దాన్ని చూసి, సరిచేయండి లేదా వదిలేయండి.',
     namedBalance: 'బాకీ అడిగేటప్పుడు ఖాతాదారు పేరు కూడా చెప్పండి.',
+    ledgerChanged: 'ఖాతా మరో ట్యాబ్‌లో మారింది. ప్రస్తుత బాకీలు కింద కనిపిస్తాయి.',
+    updateReady: 'యాప్ నవీకరణ సిద్ధంగా ఉంది. వీలైనప్పుడు మళ్లీ తెరవండి.',
+    reloadUpdate: 'యాప్‌ను మళ్లీ తెరవండి',
+    updateBusy: 'ప్రస్తుత నమోదు పూర్తయ్యాక యాప్‌ను మళ్లీ తెరవండి.',
+    confirmReload: 'ఇప్పుడే మళ్లీ తెరవాలా? సేవ్ చేయని పని తొలగిపోతుంది.',
+    highestDue: (due, names, more) => 'అత్యధిక బాకీ ₹' + due + '. ' + names +
+      (more ? ', ఇంకా ' + more + ' మందికి అదే మొత్తం బాకీ ఉంది.' : '.'),
+    noDue: 'ఏ ఖాతాదారుకూ బాకీ లేదు.',
+    paymentPeriod: 'చెల్లింపుల గురించి అడిగేటప్పుడు ఈరోజా నిన్నా అని చెప్పండి.',
     askType: (name, amount) => name + ' · ₹' + amount + '. అప్పు అమ్మకమా లేదా చెల్లింపా?',
     offline: 'ఇంటర్నెట్ కనెక్షన్ లేదు. ఆదేశాన్ని టైప్ చేయవచ్చు లేదా లావాదేవీ నమోదు చేయవచ్చు. మైక్‌కు ఇంటర్నెట్ అవసరం కావచ్చు.'
   }
@@ -559,6 +628,8 @@ let receipt = null;
 let draft = null;
 let editingDraft = false;
 let editing = null;
+let writesInProgress = 0;
+let lastRunCommand = '';
 let historyAccount = null;
 const historyPageSize = 25;
 let historyLimit = historyPageSize;
@@ -568,6 +639,11 @@ const repeatCommands = new Set(confirmationVocabulary.map(words => words.repeat)
 const confirmUndoCommands = new Set(confirmationVocabulary.map(words => words.undo));
 const discardDraftCommands = new Set(['discard', 'discard draft', 'इसे छोड़ दो', 'इज छोड़ दो', 'వదిలేయండి']);
 const keepUndoCommands = new Set(['keep entry', 'cancel undo', 'एंट्री रखें', 'ఎంట్రీని ఉంచండి']);
+const saveCorrectionCommands = new Set([
+  ...Object.values(maintenance).map(labels => labels.saveEdit.toLowerCase()),
+  // On-device Hindi can write "सेवा" for "सेव" in this exact instruction.
+  'सुधार सेवा करें'
+]);
 const typeReplies = new Map([
   ['credit', 'add'], ['credit sale', 'add'], ['उधार', 'add'], ['उधार बिक्री', 'add'],
   ['అప్పు', 'add'], ['అప్పు అమ్మకం', 'add'],
@@ -638,8 +714,8 @@ function saveDraft() {
 
 function drawReceipt() {
   const card = $('receipt');
-  card.hidden = !receipt;
-  if (!receipt) return;
+  card.hidden = !receipt || !$('storage').hidden;
+  if (card.hidden) return;
   const labels = receiptLabels[$('lang').value];
   card.dataset.type = receipt.type;
   $('receipt-name').textContent = receipt.name;
@@ -649,7 +725,7 @@ function drawReceipt() {
   $('receipt-amount').textContent = '₹' + format(receipt.amount);
   $('receipt-balance').textContent = '₹' + format(Math.abs(receipt.balance));
   const undo = $('receipt-undo');
-  undo.hidden = !receipt.undo;
+  undo.hidden = !receipt.undoable;
   undo.textContent = counter().undoLast;
 }
 
@@ -708,7 +784,10 @@ function say(text, transaction = null, spokenText = text, { keepRecovery = false
 
 function showCommandError(feedback, transcript, readback = feedback, { keepRecovery = false } = {}) {
   say(feedback, null, readback, { keepRecovery });
-  if (!transcript) return;
+  if (transcript) offerTranscriptEdit(transcript);
+}
+
+function offerTranscriptEdit(transcript) {
   const edit = $('edit-heard');
   edit.hidden = false;
   edit.onclick = () => {
@@ -730,11 +809,21 @@ function sayBalance(customer) {
   say(customer.paise < 0 ? advance().query(customer.name, amount) : language().bal(customer.name, amount));
 }
 
-function lookupBalance(name, transcript) {
+function replyToCustomerQuery(customer, key, period, askedAt) {
+  if (!period) return sayBalance(customer);
+  const accountEntries = entries.filter(entry => KhataCore.accountKey(entry.key, aliases) === key);
+  const now = new Date();
+  const queryTime = askedAt ?? now;
+  const showDate = queryTime.toDateString() !== now.toDateString();
+  say(customer.name + ' · ' + ledgerDaySummary(accountEntries, queryTime, period, showDate));
+}
+
+function lookupCustomer(name, transcript, period) {
   if (!refreshLedger()) return say(message().unreadable);
   const customers = KhataCore.customerBalances(entries, aliases);
-  const account = customers.get(KhataCore.accountKey(name, aliases));
-  return account ? sayBalance(account) : offerBalanceChoices(name, customers, transcript);
+  const key = KhataCore.accountKey(name, aliases);
+  const account = customers.get(key);
+  return account ? replyToCustomerQuery(account, key, period) : offerBalanceChoices(name, customers, transcript, period);
 }
 
 function differsByOneNameEdit(left, right) {
@@ -750,8 +839,14 @@ function differsByOneNameEdit(left, right) {
     shorter[index + 1] === longer[index] && sameTail(index + 2, index + 2);
 }
 
+function isSimilarCustomer(heardKey, spokenKey, savedKey, savedName) {
+  return differsByOneNameEdit(heardKey, savedKey) ||
+    (heardKey !== savedKey && Boolean(spokenKey) && spokenKey === KhataCore.spokenNameKey(savedName));
+}
+
 function customerChoices(name, customers, items = entries, links = aliases) {
   const heard = KhataCore.key(name);
+  const spoken = KhataCore.spokenNameKey(name);
   const prefix = KhataCore.key(name.split(/\s+/)[0]);
   const variants = new Map();
   for (const [key, customer] of customers) variants.set(key, [{ key, name: customer.name }]);
@@ -761,7 +856,7 @@ function customerChoices(name, customers, items = entries, links = aliases) {
   const recent = [...new Set(items.map(entry => KhataCore.accountKey(entry.key, links)).reverse())];
   const choices = recent.map(key => {
     const score = Math.max(0, ...variants.get(key).map(candidate => {
-      if (differsByOneNameEdit(heard, candidate.key)) return 3;
+      if (isSimilarCustomer(heard, spoken, candidate.key, candidate.name)) return 3;
       const candidateFirst = KhataCore.key(candidate.name.split(/\s+/)[0]);
       // A short given name is ambiguous when a longer saved account shares it.
       if (prefix.length > 1 && prefix === candidateFirst &&
@@ -775,8 +870,9 @@ function customerChoices(name, customers, items = entries, links = aliases) {
 
 const customerChoiceLabel = (choice, index) => (index + 1) + '. ' + choice.name;
 
-function offerBalanceChoices(name, customers, transcript) {
-  const choices = customerChoices(name, customers);
+function offerBalanceChoices(name, customers, transcript, period) {
+  const askedAt = period ? new Date() : undefined;
+  const choices = customerChoices(name, customers).map(choice => ({ ...choice, period, askedAt }));
   const feedback = ui().missing(name);
   const names = choices.map(customerChoiceLabel);
   showCommandError(feedback, transcript, choices.length
@@ -791,18 +887,18 @@ function offerBalanceChoices(name, customers, transcript) {
     button.type = 'button';
     button.textContent = names[index];
     button.onclick = () => {
-      if (balanceChoices.includes(choice)) selectBalanceCustomer(choice.key);
+      if (balanceChoices.includes(choice)) selectBalanceCustomer(choice);
     };
     buttons.append(button);
   }
   $('balance-options').hidden = false;
 }
 
-function selectBalanceCustomer(key) {
+function selectBalanceCustomer(choice) {
   if (!refreshLedger()) return say(message().unreadable);
-  const customer = KhataCore.customerBalances(entries, aliases).get(key);
+  const customer = KhataCore.customerBalances(entries, aliases).get(choice?.key);
   if (!customer) return say(counter().customerMissing, null, undefined, { keepRecovery: true });
-  sayBalance(customer);
+  replyToCustomerQuery(customer, choice.key, choice.period, choice.askedAt);
 }
 
 function validDetails(item) {
@@ -816,7 +912,7 @@ function validTimestamp(value) {
 }
 
 function validEntry(item) {
-  return Boolean(validDetails(item) && typeof item.key === 'string' &&
+  return Boolean(validDetails(item) && typeof item.key === 'string' && KhataCore.key(item.key) &&
     KhataCore.key(item.name) === KhataCore.key(item.key) &&
     (item.previous === undefined || validDetails(item.previous)) &&
     validTimestamp(item.ts) && (item.editedAt === undefined || validTimestamp(item.editedAt)));
@@ -847,10 +943,17 @@ const emptyLedger = () => ({ items: [], links: new Map() });
 const accountName = (key, fallback, links = aliases) => links.get(KhataCore.key(key))?.name ?? fallback;
 let dayRollover;
 
+function ledgerDaySummary(items, now, period = 'today', showDate = false) {
+  const day = new Date(now);
+  if (period === 'yesterday') day.setDate(day.getDate() - 1);
+  const { given, received } = KhataCore.todayTotal(items, day);
+  const date = showDate ? new Intl.DateTimeFormat(language().v, { dateStyle: 'medium' }).format(day) : undefined;
+  return language().tot(format(given), format(received), period, date);
+}
+
 function drawToday(now = new Date()) {
-  const totals = KhataCore.todayTotal(entries, now);
   const display = $('today');
-  const summary = language().tot(format(totals.given), format(totals.received));
+  const summary = ledgerDaySummary(entries, now);
   if (display.textContent === summary) return;
   if (display.textContent && $('msg').textContent === display.textContent) $('msg').textContent = summary;
   display.textContent = summary;
@@ -864,8 +967,7 @@ function scheduleDayRollover() {
   dayRollover = window.setTimeout(scheduleDayRollover, midnight - now);
 }
 
-function readLedger() {
-  const saved = localStorage.getItem(ledgerKey);
+function readLedger(saved = localStorage.getItem(ledgerKey)) {
   if (saved === null) return emptyLedger();
   const data = JSON.parse(saved);
   if (data?.version === 2) {
@@ -878,6 +980,11 @@ function readLedger() {
 
 function drawCustomerList(customers = KhataCore.customerBalances(entries, aliases)) {
   const list = $('list');
+  const unavailable = !$('storage').hidden;
+  list.hidden = unavailable;
+  $('customer-search-wrap').hidden = unavailable;
+  $('today').hidden = unavailable;
+  $('history').hidden = unavailable;
   list.replaceChildren();
   const query = KhataCore.key($('customer-search').value);
   const matchingAliases = new Set([...aliases].filter(([key, link]) =>
@@ -911,9 +1018,11 @@ $('customer-search').oninput = () => drawCustomerList();
 function draw() {
   const customers = KhataCore.customerBalances(entries, aliases);
   drawCustomerList(customers);
-  $('outstanding').textContent = outstandingText();
+  const outstanding = $('outstanding');
+  outstanding.textContent = outstandingText();
+  outstanding.hidden = !customers.size || !$('storage').hidden;
   drawToday();
-  $('storage').textContent = message().unreadable;
+  $('storage-message').textContent = $('export-raw').hidden ? message().unreadable : control().unreadableLedger;
   const names = $('customers');
   names.replaceChildren();
   for (const customer of customers.values()) {
@@ -982,7 +1091,7 @@ function drawHistory(customers = KhataCore.customerBalances(entries, aliases)) {
     const edit = document.createElement('button');
     edit.textContent = ui().edit;
     edit.setAttribute('aria-label', ui().edit + ' · ' + description.textContent);
-    edit.onclick = () => openCorrection(entry, index);
+    edit.onclick = () => openCorrection(entry, index, description.textContent);
     item.append(edit);
     history.append(item);
   }
@@ -1014,22 +1123,41 @@ $('history-more').onclick = () => {
 
 function refreshLedger() {
   let readable = true;
+  const wasReadable = $('storage').hidden;
+  const recovery = $('export-raw');
+  recovery.hidden = true;
   try {
     const saved = readLedger();
     entries = saved.items;
     aliases = saved.links;
     $('storage').hidden = true;
+    const target = receipt?.target;
+    if (target && !matchesLedgerEntry(entries[target.index], aliases, target)) {
+      receipt = null;
+      $('msg').textContent = counter().ledgerChanged;
+    }
   } catch {
     $('storage').hidden = false;
     readable = false;
+    if (wasReadable) {
+      receipt = null;
+      $('msg').textContent = message().unreadable;
+    }
+    if (!practiceMode) {
+      try { recovery.hidden = localStorage.getItem(ledgerKey) === null; }
+      catch { /* Browser storage itself is inaccessible. */ }
+    }
   }
   draw();
+  drawReceipt();
   drawReview();
   return readable;
 }
 
-async function updateLedger(change, { reset = false } = {}) {
+async function updateLedger(change, { resetFrom } = {}) {
   const update = () => {
+    const reset = resetFrom !== undefined;
+    if (reset && localStorage.getItem(ledgerKey) !== resetFrom) return { result: false };
     const { items, links } = reset ? emptyLedger() : readLedger();
     const originalCount = items.length;
     const result = change(items, links);
@@ -1041,17 +1169,21 @@ async function updateLedger(change, { reset = false } = {}) {
     return { result };
   };
   let committed;
+  writesInProgress++;
   try {
     committed = navigator.locks ? await navigator.locks.request(ledgerLock, update) : update();
   } catch {
     say(message().saveFailed);
     return null;
+  } finally {
+    writesInProgress--;
   }
   if (committed?.amountLimit) {
     say(message().amountLimit);
     return null;
   }
   $('storage').hidden = true;
+  $('export-raw').hidden = true;
   draw();
   drawReview();
   return committed;
@@ -1077,7 +1209,7 @@ async function handle(text, { review = false, fromMic = false, sample = false } 
     const index = choiceNumbers.findIndex(words => words.includes(value));
     const choice = index >= 0 ? balanceChoices[index] : balanceChoices.find(item =>
       KhataCore.key(item.name) === KhataCore.key(value));
-    return selectBalanceCustomer(choice?.key);
+    return selectBalanceCustomer(choice);
   }
   if (draft && review) {
     if (discardDraftCommands.has(command)) {
@@ -1091,12 +1223,18 @@ async function handle(text, { review = false, fromMic = false, sample = false } 
     }
     if (draft.repeat && repeatCommands.has(command)) return saveDraft();
   }
-  if (draft && review) {
+  if (editing && !draft && review && saveCorrectionCommands.has(command)) {
+    return $('entry-form').requestSubmit();
+  }
+  if ((draft || editing) && review) {
     const amount = KhataCore.revisedAmount(text);
     if (amount !== undefined) {
       if (editingDraft) return say(counter().finish);
       if (amount === null) return say(message().invalid);
-      return proposeEntry(draft.name, draft.key, amount, draft.type);
+      if (draft) return proposeEntry(draft.name, draft.key, amount, draft.type);
+      $('manual-amount').value = String(amount);
+      const cue = voiceAvailable ? maintenance[speechLocale()].saveEdit : '';
+      return say(ui().correctionAmount(format(amount), cue));
     }
   }
   const hadQuestion = Boolean(pending);
@@ -1105,15 +1243,12 @@ async function handle(text, { review = false, fromMic = false, sample = false } 
     expectingAmount,
     expectingName: Boolean(pending?.intent && !pending.name)
   });
-  if (p.intent === 'blocked') {
-    if (draft) return showCommandError(counter().draftKept, fromMic ? text : null);
+  if (p.intent === 'blocked' || p.multipleAmounts) {
+    const transcript = fromMic || sample ? text : null;
+    if (draft) return showCommandError(counter().draftKept, transcript);
     pending = null;
-    return say(control().blocked);
-  }
-  if (p.multipleAmounts) {
-    if (draft) return showCommandError(counter().draftKept, fromMic ? text : null);
-    pending = null;
-    return say(counter().amounts);
+    const feedback = p.multipleAmounts ? counter().amounts : control().blocked;
+    return showCommandError(feedback, transcript);
   }
   if (practiceMode && sample && sampleCustomerKeys.has(KhataCore.key(p.name))) {
     if (!refreshLedger()) return say(message().unreadable);
@@ -1138,9 +1273,21 @@ async function handle(text, { review = false, fromMic = false, sample = false } 
     return say(refreshLedger() ? outstandingText() : message().unreadable);
   }
   if (p.intent === 'total') {
-    return say(refreshLedger() ? $('today').textContent : message().unreadable);
+    if (!refreshLedger()) return say(message().unreadable);
+    return say(p.period === 'yesterday' ? ledgerDaySummary(entries, new Date(), p.period) : $('today').textContent);
   }
-  if (p.intent === 'balance' && p.name) return lookupBalance(p.name, fromMic ? text : null);
+  if (p.intent === 'highest-due') {
+    if (!refreshLedger()) return say(message().unreadable);
+    const { due, names } = KhataCore.highestDue(KhataCore.customerBalances(entries, aliases));
+    if (!names.length) return say(counter().noDue);
+    const shown = names.slice(0, 3);
+    const list = new Intl.ListFormat(language().v).format(shown);
+    return say(counter().highestDue(format(due), list, names.length - shown.length));
+  }
+  if (p.intent === 'payment-period') return showCommandError(counter().paymentPeriod, fromMic ? text : null);
+  if ((p.intent === 'balance' || p.intent === 'customer-total') && p.name) {
+    return lookupCustomer(p.name, fromMic ? text : null, p.period);
+  }
   if (p.intent === 'balance' && (draft || pending)) return say(counter().namedBalance);
   // Even a complete second command must not silently replace a pending review.
   // Use explicit correction, discard or confirm to resolve the first entry.
@@ -1175,7 +1322,7 @@ async function handle(text, { review = false, fromMic = false, sample = false } 
     p.amount = pending.amount ?? p.amount;
   } else if (review && p.intent === 'add' && !p.explicitIntent) {
     pending = null;
-    if (p.invalidAmount) return say(message().invalid);
+    if (p.invalidAmount) return showCommandError(message().invalid, fromMic ? text : null);
     if (!p.name || p.amount === null) return say(counter().specifyType);
     if (!refreshLedger()) return say(message().unreadable);
     const account = KhataCore.accountKey(p.name, aliases);
@@ -1202,10 +1349,11 @@ async function handle(text, { review = false, fromMic = false, sample = false } 
     pending = p;
     return say(l.askn);
   }
-  if (p.intent === 'balance') return lookupBalance(p.name, fromMic ? text : null);
+  if (p.intent === 'balance') return lookupCustomer(p.name, fromMic ? text : null);
   if (p.amount === null) {
     pending = p;
-    return say(p.invalidAmount ? message().invalid : receiptLabels[$('lang').value].ask(p.name));
+    if (p.invalidAmount) return showCommandError(message().invalid, fromMic ? text : null);
+    return say(receiptLabels[$('lang').value].ask(p.name));
   }
 
   if (review) {
@@ -1231,9 +1379,16 @@ async function undoLatest(expected) {
 }
 
 function matchesUndoTarget(items, links, expected) {
-  const latest = items.at(-1);
-  return latest && items.length === expected.count && JSON.stringify(latest) === expected.entry &&
-    KhataCore.accountKey(latest.key, links) === expected.account;
+  return items.length === expected.index + 1 && matchesLedgerEntry(items.at(-1), links, expected);
+}
+
+function matchesLedgerEntry(entry, links, expected) {
+  return entry && JSON.stringify(entry) === expected.entry &&
+    KhataCore.accountKey(entry.key, links) === expected.account;
+}
+
+function ledgerEntryTarget(index, entry, links) {
+  return { index, entry: JSON.stringify(entry), account: KhataCore.accountKey(entry.key, links) };
 }
 
 function undoTarget(items = entries, links = aliases) {
@@ -1241,9 +1396,7 @@ function undoTarget(items = entries, links = aliases) {
   if (!entry) return null;
   const type = receiptLabels[$('lang').value][entry.type];
   return {
-    count: items.length,
-    entry: JSON.stringify(entry),
-    account: KhataCore.accountKey(entry.key, links),
+    ...ledgerEntryTarget(items.length - 1, entry, links),
     description: accountName(entry.key, entry.name, links) + ' · ' + type + ' · ₹' + format(entry.amount)
   };
 }
@@ -1275,7 +1428,7 @@ function confirmUndoReview() {
 
 $('undo-confirm').onclick = confirmUndoReview;
 $('receipt-undo').onclick = () => {
-  if (receipt?.undo) openUndoReview(receipt.undo);
+  if (receipt?.undoable) openUndoReview(receipt.target);
 };
 $('undo-keep').onclick = () => {
   if (undoReview) say(counter().undoKept);
@@ -1379,9 +1532,11 @@ async function recordEntry(name, key, amount, type, reviewed, { automatic = fals
         return false;
       }
     }
-    next.push({ name, key, amount, type, ts: now });
+    const entry = { name, key, amount, type, ts: now };
+    next.push(entry);
     const customer = KhataCore.customerBalances(next, links).get(account);
-    return { name: customer.name, balance: customer.paise / 100, undo: undoTarget(next, links) };
+    return { name: customer.name, balance: customer.paise / 100,
+      target: ledgerEntryTarget(next.length - 1, entry, links), undoable: true };
   });
   if (!committed && reviewed && !draft) {
     // A rejected storage write must not erase the transaction the user reviewed.
@@ -1408,11 +1563,11 @@ async function recordEntry(name, key, amount, type, reviewed, { automatic = fals
 
 function showSaved(committed, type, amount) {
   if (!committed?.result) return false;
-  const { name, balance, undo } = committed.result;
+  const { name, balance, target, undoable } = committed.result;
   const saved = balance < 0
     ? name + ' · ' + receiptLabels[$('lang').value][type] + ' ₹' + format(amount) + '. ' + advance().afterEntry + ' ₹' + format(-balance) + '.'
     : language().rec(name, format(amount), type, format(balance));
-  say(saved, { name, type, amount, balance, undo });
+  say(saved, { name, type, amount, balance, target, undoable });
   return true;
 }
 
@@ -1534,13 +1689,16 @@ $('local-speech-install').onclick = () => {
   if (localSpeechOnly && canSetUpSpeech.has(localSpeechState) && navigator.onLine !== false) return updateSpeechPack(true);
 };
 
-function offerDemo(text) {
+function offerDemo(text, partial) {
   setHandsFree(false);
   fallback.open = true;
   $('transcript').open = true;
   $('manual').open = true;
-  // A microphone failure supplies no new transcript to replace the last one.
   say(text, null, undefined, { keepRecovery: true });
+  if (partial) {
+    $('heard').textContent = '“' + partial + '”';
+    offerTranscriptEdit(partial);
+  }
 }
 function finishListening(recognition) {
   if (recognition !== activeRecognition) return false;
@@ -1607,9 +1765,14 @@ function listen() {
       if (recognition.processLocally !== true) return offerDemo(localSpeechText().unavailable);
       recognition.interimResults = true;
     }
+    let partial = '';
+    const offerPartial = () => offerDemo(control().partialSpeech, partial);
     recognition.onresult = event => {
       const result = event.results[event.resultIndex ?? 0];
-      if (result?.isFinal === false || (local && !result?.isFinal)) return;
+      if (result?.isFinal === false || (local && !result?.isFinal)) {
+        if (recognition === activeRecognition) partial = result?.[0]?.transcript?.trim() || partial;
+        return;
+      }
       if (!finishListening(recognition)) return;
       const alternative = result?.[0];
       const transcript = alternative?.transcript;
@@ -1634,6 +1797,7 @@ function listen() {
     };
     recognition.onerror = event => {
       if (!finishListening(recognition)) return;
+      if (partial && event.error === 'no-speech') return offerPartial();
       if (!local && supportsLocalSpeech && event.error === 'network') {
         $('speech-language-settings').open = true;
         $('local-speech').open = true;
@@ -1655,7 +1819,9 @@ function listen() {
       offerDemo(Object.hasOwn(reasons, event.error) ? reasons[event.error] : language().unk);
     };
     recognition.onend = () => {
-      if (finishListening(recognition)) offerDemo(language().unk);
+      if (!finishListening(recognition)) return;
+      if (partial) return offerPartial();
+      offerDemo(language().unk);
     };
     clearTimeout(readbackTimeout);
     ++speechGeneration;
@@ -1666,7 +1832,12 @@ function listen() {
     mic.classList.add('on');
     cancelMic.hidden = false;
     if (focused) cancelMic.focus();
-    listeningTimeout = setTimeout(cancelListening, 12000);
+    listeningTimeout = setTimeout(() => {
+      if (recognition !== activeRecognition) return;
+      if (!partial) return cancelListening();
+      abortListening();
+      offerPartial();
+    }, 12000);
     if (!local && storedLocalSpeech()) {
       finishListening(recognition);
       enforceLocalSpeech();
@@ -1692,14 +1863,24 @@ demoLabels.en.forEach((_, index) => {
   $('demo').append(button);
 });
 $('clear').onclick = async () => {
+  let resetFrom;
+  try {
+    // Keep the raw snapshot so a deliberately confirmed clear also works on unreadable data.
+    resetFrom = localStorage.getItem(ledgerKey);
+  } catch {
+    return say(message().unreadable);
+  }
   if (!window.confirm(practiceMode ? counter().confirmReset : control().confirm)) return;
+  const committed = await updateLedger(() => {}, { resetFrom });
+  if (!committed) return;
+  if (committed.result === false) {
+    refreshLedger();
+    return say(control().clearChanged);
+  }
   pending = null;
   takeDraft();
-  const committed = await updateLedger(() => {}, { reset: true });
-  if (committed) {
-    if (editing) closeCorrection();
-    say(message().empty);
-  }
+  if (editing) closeCorrection();
+  say(message().empty);
 };
 $('review-save').onclick = saveDraft;
 $('review-edit').onclick = () => {
@@ -1723,7 +1904,9 @@ $('review-form').onsubmit = event => {
 };
 $('transcript-form').onsubmit = event => {
   event.preventDefault();
-  return handle($('transcript-input').value, { review: true });
+  const text = $('transcript-input').value;
+  lastRunCommand = text.trim();
+  return handle(text, { review: true });
 };
 $('review-cancel').onclick = () => {
   takeDraft();
@@ -1731,13 +1914,16 @@ $('review-cancel').onclick = () => {
 };
 function drawCorrection() {
   $('edit-note').hidden = !editing;
-  $('edit-note').textContent = ui().editing;
+  $('edit-note').textContent = [ui().editing, voiceAvailable ? maintenance[speechLocale()].spokenEdit : '']
+    .filter(Boolean).join('. ');
   $('edit-cancel').hidden = !editing;
+  $('edit-remove').hidden = !editing;
+  $('edit-remove').textContent = ui().remove;
   $('manual-save').textContent = editing ? ui().saveEdit : control().save;
 }
 
-function openCorrection(entry, index) {
-  editing = { index, original: JSON.stringify(entry), aliases };
+function openCorrection(entry, index, description) {
+  editing = { index, original: JSON.stringify(entry), aliases, description };
   $('manual').open = true;
   $('manual-name').value = entry.name;
   $('manual-kind').value = entry.type;
@@ -1753,19 +1939,55 @@ function closeCorrection() {
 }
 $('edit-cancel').onclick = closeCorrection;
 
+function matchesCorrectionTarget(entry, links, edit) {
+  return Boolean(entry && JSON.stringify(entry) === edit.original &&
+    KhataCore.accountKey(entry.key, edit.aliases) === KhataCore.accountKey(entry.key, links));
+}
+
+$('edit-remove').onclick = async () => {
+  const button = $('edit-remove');
+  const edit = editing;
+  if (!edit || button.disabled || !window.confirm(ui().removePrompt(edit.description))) return;
+  button.disabled = true;
+  try {
+    const committed = await updateLedger((next, links) => {
+      if (!matchesCorrectionTarget(next[edit.index], links, edit)) return false;
+      next.splice(edit.index, 1);
+      return true;
+    });
+    if (!committed) return;
+    if (!committed.result) {
+      refreshLedger();
+      return say(ui().stale);
+    }
+    if (editing === edit) closeCorrection();
+    say(ui().removed);
+  } finally {
+    button.disabled = false;
+  }
+};
+
 async function correctEntry(edit, name, key, amount, type) {
+  let unchanged = false;
   const committed = await updateLedger((next, links) => {
     const original = next[edit.index];
-    if (JSON.stringify(original) !== edit.original) return false;
-    for (const accountKey of [original.key, key]) {
-      if (KhataCore.accountKey(accountKey, edit.aliases) !== KhataCore.accountKey(accountKey, links)) return false;
-    }
+    if (!matchesCorrectionTarget(original, links, edit) ||
+      KhataCore.accountKey(key, edit.aliases) !== KhataCore.accountKey(key, links)) return false;
+    unchanged = original.name.trim().replace(/\s+/g, ' ') === name &&
+      original.amount === amount && original.type === type;
+    if (unchanged) return false;
     const previous = { name: original.name, amount: original.amount, type: original.type };
-    next[edit.index] = { ...original, name, key, amount, type, previous, editedAt: Date.now() };
-    return { name: accountName(key, name, links), balance: KhataCore.balanceOf(next, key, links) };
+    const corrected = { ...original, name, key, amount, type, previous, editedAt: Date.now() };
+    next[edit.index] = corrected;
+    return { name: accountName(key, name, links), balance: KhataCore.balanceOf(next, key, links),
+      target: ledgerEntryTarget(edit.index, corrected, links) };
   });
   if (committed?.result === false) {
     refreshLedger();
+    if (unchanged) {
+      say(ui().unchangedCorrection);
+      return true;
+    }
     say(ui().stale);
   }
   return showSaved(committed, type, amount);
@@ -1847,6 +2069,15 @@ $('export').onclick = () => {
     say(message().unreadable);
   }
 };
+$('export-raw').onclick = () => {
+  if ($('storage').hidden || $('export-raw').hidden) return;
+  try {
+    const saved = localStorage.getItem(ledgerKey);
+    if (saved !== null) return downloadLedgerFile(saved, 'text/plain;charset=utf-8', 'voice-khata-recovery.txt');
+  } catch { /* The storage setting may have changed since the warning appeared. */ }
+  refreshLedger();
+  say(message().unreadable);
+};
 function exportTransactions(account = null) {
   if (practiceMode) return;
   try {
@@ -1927,22 +2158,38 @@ $('backup-file').onchange = async event => {
   } catch {
     return say(control().invalidBackup);
   }
-  if (!refreshLedger()) return say(message().unreadable);
-  if (entries.length || aliases.size) return say(control().restoreFull);
-  if (!window.confirm(control().confirmRestore(backup.entries.length, links.size))) return;
+  let resetFrom;
+  try {
+    resetFrom = localStorage.getItem(ledgerKey);
+    const current = readLedger(resetFrom);
+    if (current.items.length || current.links.size) {
+      refreshLedger();
+      return say(control().restoreFull);
+    }
+    resetFrom = undefined;
+  } catch {
+    if (typeof resetFrom !== 'string') return say(message().unreadable);
+  }
+  const replacingUnreadable = resetFrom !== undefined;
+  const counts = control().confirmRestore(backup.entries.length, links.size);
+  const prompt = replacingUnreadable ? control().restoreUnreadable + '\n\n' + counts : counts;
+  if (!window.confirm(prompt)) return;
   const committed = await updateLedger((next, currentLinks) => {
     if (next.length || currentLinks.size) return false;
     for (const entry of backup.entries) next.push(entry);
     for (const [key, link] of links) currentLinks.set(key, link);
     return true;
-  });
+  }, { resetFrom });
   if (committed) {
     if (committed.result) {
       pending = null;
       takeDraft();
       if (editing) closeCorrection();
+    } else {
+      refreshLedger();
     }
-    say(committed.result ? control().restored : control().restoreFull);
+    const failure = replacingUnreadable ? control().restoreChanged : control().restoreFull;
+    say(committed.result ? control().restored : failure);
   }
 };
 function drawLanguage() {
@@ -1950,6 +2197,7 @@ function drawLanguage() {
   const text = ui();
   const counterLabels = counter();
   const fields = {
+    'update-message': counterLabels.updateReady, 'reload-update': counterLabels.reloadUpdate,
     'manual-label': labels.manual, 'manual-name-label': labels.name, 'manual-kind-label': labels.kind,
     'manual-amount-label': labels.amount, 'history-label': labels.history, 'undo-last': counterLabels.undoLast,
     'history-all': counterLabels.historyAll, 'history-csv': counterLabels.historyCsv, 'history-more': counterLabels.historyMore,
@@ -1957,7 +2205,7 @@ function drawLanguage() {
     'statement-notice': accountText().notice, 'statement-download': accountText().download, 'statement-close': accountText().close,
     'cancel-question': counterLabels.cancelQuestion,
     'undo-confirm': counterLabels.undoConfirm, 'undo-keep': counterLabels.undoKeep,
-    'data-label': labels.data, export: labels.export, 'export-csv': labels.exportCsv, restore: labels.restore,
+    'data-label': labels.data, export: labels.export, 'export-csv': labels.exportCsv, 'export-raw': labels.exportRaw, restore: labels.restore,
     clear: practiceMode ? counterLabels.reset : labels.clear,
     'review-save': labels.save, 'review-cancel': labels.cancel, 'edit-cancel': text.cancel,
     'mic-cancel': labels.cancelListening,
@@ -2086,7 +2334,25 @@ if (localSpeechOnly) {
 }
 scheduleDayRollover();
 if (window.isSecureContext && navigator.serviceWorker) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {
+  const worker = navigator.serviceWorker;
+  let controller = worker.controller;
+  worker.addEventListener('controllerchange', () => {
+    const next = worker.controller;
+    if (controller && next && controller !== next) $('update-notice').hidden = false;
+    controller = next;
+  });
+  $('reload-update').onclick = () => {
+    if (writesInProgress) {
+      $('update-message').textContent = counter().updateBusy;
+      return;
+    }
+    const typed = $('transcript-input').value.trim();
+    const unfinished = draft || pending || editing || undoReview || activeRecognition ||
+      $('manual-amount').value.trim() || (typed && typed !== lastRunCommand);
+    if (unfinished && !window.confirm(counter().confirmReload)) return;
+    window.location.reload();
+  };
+  worker.register('./sw.js').catch(() => {
     // The ledger still works when this browser cannot cache the app.
   });
 }

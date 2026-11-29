@@ -8,7 +8,7 @@ const html = fs.readFileSync(path.join(__dirname, '../app/index.html'), 'utf8');
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
 // Run the page's real event handlers with a minimal DOM and a reusable storage map.
-function page(storage = new Map(), search = '', SpeechRecognition) {
+function page(storage = new Map(), search = '', SpeechRecognition, serviceWorker) {
   function element() {
     return {
       textContent: '', value: '', children: [], dataset: {}, options: [], classList: new Set(),
@@ -30,9 +30,12 @@ function page(storage = new Map(), search = '', SpeechRecognition) {
   get('manual-kind').options = [element(), element()];
   get('review-kind').options = [element(), element()];
   get('manual-kind').value = 'add';
+  get('entry-form').requestSubmit = () => get('entry-form').onsubmit({ preventDefault() {} });
   let confirmed = false;
   let confirmation;
+  let onConfirm;
   let backupBlob;
+  let reloads = 0;
   let spoken = '';
   let utterance;
   let voices = [];
@@ -43,6 +46,7 @@ function page(storage = new Map(), search = '', SpeechRecognition) {
   const windowEvents = new Map();
   const speechEvents = new Map();
   get('mic-cancel').hidden = true;
+  get('update-notice').hidden = true;
   get('mic').classList.remove = get('mic').classList.delete.bind(get('mic').classList);
   const context = vm.createContext({
     KhataCore, Blob, URLSearchParams,
@@ -56,13 +60,13 @@ function page(storage = new Map(), search = '', SpeechRecognition) {
     URL: { createObjectURL(blob) { backupBlob = blob; return 'blob:backup'; } },
     document: { documentElement: {}, getElementById: get, addEventListener() {}, createElement: () => ({ ...element(), click() {} }) },
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
-    navigator: { locks: { request: async (_key, callback) => callback() } },
+    navigator: { serviceWorker, locks: { request: async (_key, callback) => callback() } },
     window: {
       setTimeout(callback, ms) { dayTimer = { callback, ms }; return dayTimer; },
       clearTimeout(id) { if (dayTimer === id) dayTimer = null; },
       addEventListener(name, listener) { windowEvents.set(name, listener); },
-      confirm: text => { confirmation = text; return confirmed; }, SpeechSynthesisUtterance: true,
-      location: { search }, SpeechRecognition, isSecureContext: true,
+      confirm: text => { confirmation = text; onConfirm?.(); return confirmed; }, SpeechSynthesisUtterance: true,
+      location: { search, reload() { reloads++; } }, SpeechRecognition, isSecureContext: true,
       speechSynthesis: {
         cancel() {}, getVoices: () => voices,
         addEventListener(name, listener) { speechEvents.set(name, listener); },
@@ -82,6 +86,7 @@ function page(storage = new Map(), search = '', SpeechRecognition) {
     finishReadback: () => utterance?.onend?.(),
     notifyStorage: (key = 'khata', newValue) => windowEvents.get('storage')?.({ key, newValue }),
     confirmation: () => confirmation,
+    reloads: () => reloads,
     setClock: date => { clock = +date; },
     dayTimer: () => dayTimer,
     focus: () => windowEvents.get('focus')(),
@@ -97,6 +102,7 @@ function page(storage = new Map(), search = '', SpeechRecognition) {
       await get('entry-form').onsubmit({ preventDefault() {} });
     },
     backup: async () => { get('export').onclick(); return backupBlob.text(); },
+    recoveryCopy: async () => { get('export-raw').onclick(); return backupBlob?.text(); },
     csv: async () => { get('export-csv').onclick(); return backupBlob.text(); },
     customerCsv: async () => { get('history-csv').onclick(); return backupBlob.text(); },
     restore: text => get('backup-file').onchange({ target: { files: [new Blob([text])] } }),
@@ -106,9 +112,45 @@ function page(storage = new Map(), search = '', SpeechRecognition) {
       await get('alias-form').onsubmit({ preventDefault() {} });
     },
     correct: newestIndex => get('history-list').children[newestIndex].children.at(-1).onclick(),
-    allowClear: () => { confirmed = true; }
+    allowClear: action => { confirmed = true; onConfirm = action; }
   };
 }
+
+test('announces a later service-worker update without reloading a draft', async () => {
+  let controllerChanged;
+  const worker = {
+    controller: null,
+    async register() {},
+    addEventListener(name, listener) {
+      if (name === 'controllerchange') controllerChanged = listener;
+    }
+  };
+  const app = page(new Map(), '', undefined, worker);
+  worker.controller = {};
+  controllerChanged();
+  assert.equal(app.get('update-notice').hidden, true);
+  await app.submit('Sharma Ji', 'add', '300');
+  const saved = app.storage.get('khata');
+  app.get('transcript-input').value = 'Sharma ji paid';
+  worker.controller = {};
+  controllerChanged();
+  assert.equal(app.get('update-notice').hidden, false);
+  app.get('reload-update').onclick();
+  assert.equal(app.get('transcript-input').value, 'Sharma ji paid');
+  assert.match(app.confirmation(), /unsaved work/);
+  assert.equal(app.reloads(), 0);
+  app.get('transcript-input').value = 'Sharma ji paid ₹100';
+  await app.get('transcript-form').onsubmit({ preventDefault() {} });
+  assert.equal(app.get('review').hidden, false);
+  app.get('reload-update').onclick();
+  assert.match(app.confirmation(), /unsaved work/);
+  assert.equal(app.reloads(), 0);
+  assert.equal(app.storage.get('khata'), saved);
+  await app.get('review-save').onclick();
+  app.get('reload-update').onclick();
+  assert.equal(app.reloads(), 1);
+  assert.equal(KhataCore.balanceOf(app.entries(), 'sharma'), 200);
+});
 
 test('saves one clear microphone command while protecting uncertain or duplicate writes', async () => {
   let active;
@@ -146,7 +188,12 @@ test('saves one clear microphone command while protecting uncertain or duplicate
   assert.equal(app.storage.get('khata-practice'), sale);
   await dictate('discard draft');
 
-  for (const question of ['क्या शर्मा जी ने ₹100 दिए', 'I gave Sharma ji ₹100', 'Sharma ji ko ₹100 diye']) {
+  for (const question of [
+    'क्या शर्मा जी ने ₹100 दिए', 'I gave Sharma ji ₹100', 'Sharma ji ko ₹100 diye',
+    'Sharma ji paid ₹100 for the items', 'Sharma ji gave ₹100 for the items',
+    'Sharma ji paid ₹100 to Priya by UPI', 'Sharma ji repaid ₹100 to another shop',
+    'Sharma ji almost paid ₹100', 'Sharma ji nearly took ₹300', 'Sharma ji ne 100 rupaye nhi diye'
+  ]) {
     await dictate(question);
     assert.equal(app.get('review').hidden, true);
     assert.equal(app.storage.get('khata-practice'), sale);
@@ -173,7 +220,7 @@ test('saves one clear microphone command while protecting uncertain or duplicate
     assert.equal(app.storage.get('khata-practice'), sale);
     if (!app.get('review').hidden) await dictate('discard draft');
   }
-  await dictate('Sharma ji paid ₹100');
+  await dictate('Sharma ji paid ₹100 via UPI to the shop');
   assert.equal(app.get('review').hidden, true);
   assert.equal(app.get('receipt-balance').textContent, '₹400');
   assert.equal(app.get('receipt-undo').hidden, false);
@@ -183,6 +230,17 @@ test('saves one clear microphone command while protecting uncertain or duplicate
   await dictate('confirm undo');
   assert.equal(app.entries().length, 1);
   assert.equal(KhataCore.balanceOf(app.entries(), 'sharma'), 500);
+  await dictate('Sharma ji paid 50 paise');
+  assert.equal(app.get('review').hidden, true);
+  assert.equal(app.get('receipt-amount').textContent, '₹0.50');
+  assert.equal(app.get('receipt-balance').textContent, '₹499.50');
+  assert.match(app.get('history-list').children[0].children[0].textContent, /Repayment · ₹0\.50$/);
+  assert.match(app.get('today').textContent, /credit given ₹500, received ₹0\.50/);
+  assert.equal(app.entries().at(-1).amount, 0.5);
+  const afterPaise = app.storage.get('khata-practice');
+  await dictate('Sharma ji paid 150 paise');
+  assert.equal(app.storage.get('khata-practice'), afterPaise);
+  await dictate('discard draft');
   assert.equal(app.storage.has('khata'), false);
   await app.submit('Sri Anil Kumar', 'add', '100');
   await dictate('Sri Anil Kumar took ₹500');
@@ -223,6 +281,34 @@ test('saves one clear microphone command while protecting uncertain or duplicate
   await active.onresult({ results: [[{ transcript: 'शर्मा जी से ₹100 माइल' }]] });
   assert.equal(hindi.get('review').hidden, true);
   assert.equal(hindi.get('receipt-balance').textContent, '₹400');
+  hindi.get('mic').onclick();
+  await active.onresult({ results: [[{ transcript: 'शर्मा जी ने 300 रुपये उधार ले लिए' }]] });
+  assert.equal(hindi.get('review').hidden, true);
+  assert.equal(hindi.get('receipt-balance').textContent, '₹700');
+  hindi.get('mic').onclick();
+  await active.onresult({ results: [[{ transcript: 'शर्मा जी ने 75 रुपये दे दिए' }]] });
+  assert.equal(hindi.get('review').hidden, true);
+  assert.equal(hindi.get('receipt-balance').textContent, '₹625');
+  assert.equal(hindi.get('receipt-name').textContent, 'शर्मा जी');
+  hindi.get('mic').onclick();
+  await active.onresult({ results: [[{ transcript: 'शर्मा जी ने 50 रुपये यूपीआई से दे दिए' }]] });
+  assert.equal(hindi.get('review').hidden, true);
+  assert.equal(hindi.get('receipt-balance').textContent, '₹575');
+  assert.equal(hindi.get('receipt-name').textContent, 'शर्मा जी');
+  const beforeType = hindi.storage.get('khata-practice');
+  hindi.get('mic').onclick();
+  await active.onresult({ results: [[{ transcript: 'शर्मा जी ने ₹80 यूपीआई से लिए' }]] });
+  assert.match(hindi.get('msg').textContent, /शर्मा जी · ₹80.*Credit sale or repayment/);
+  assert.equal(hindi.get('review').hidden, true);
+  assert.equal(hindi.storage.get('khata-practice'), beforeType);
+  hindi.get('mic').onclick();
+  await active.onresult({ results: [[{ transcript: 'भुगतान' }]] });
+  assert.equal(hindi.get('review').hidden, false);
+  assert.match(hindi.get('review-balance').textContent, /₹495/);
+  assert.equal(hindi.storage.get('khata-practice'), beforeType);
+  await hindi.get('review-save').onclick();
+  assert.equal(hindi.get('receipt-balance').textContent, '₹495');
+  assert.equal(hindi.get('list').children.length, 1);
 
   const english = page(new Map(), '?practice=1', Recognition);
   const englishCommand = async transcript => {
@@ -247,12 +333,104 @@ test('saves one clear microphone command while protecting uncertain or duplicate
     'I gave Sharma ji ₹100',
     'Did I receive ₹100 from Sharma ji',
     'Received ₹100 for Sharma ji',
-    'Received ₹50 or ₹100 from Sharma ji'
+    'Received ₹50 or ₹100 from Sharma ji',
+    'Did Sharma ji buy ₹300 on credit',
+    'Sharma ji bought ₹300 on credit?',
+    'Sharma ji bought ₹300 in cash',
+    'Sharma ji took ₹300 in cash',
+    'Sharma ji took ₹300 in goods?',
+    'Ravi said Sharma ji bought ₹300 on credit'
   ]) {
     await englishCommand(text);
     assert.equal(english.storage.get('khata-practice'), beforeAmbiguity);
     if (!english.get('review').hidden) await englishCommand('discard draft');
   }
+  await englishCommand('Sharma ji bought goods worth ₹300 on credit');
+  assert.equal(english.get('review').hidden, true);
+  assert.equal(english.get('receipt-name').textContent, 'Sharma Ji');
+  assert.equal(english.get('receipt-balance').textContent, '₹650');
+  assert.equal(english.entries().at(-1).amount, 300);
+  const beforeReturn = english.storage.get('khata-practice');
+  for (const words of ['Sharma ji returned goods worth ₹100', 'I returned ₹100 to Sharma ji']) {
+    await englishCommand(words);
+    assert.equal(english.get('review').hidden, true);
+    assert.equal(english.storage.get('khata-practice'), beforeReturn);
+  }
+  await englishCommand('Sharma ji returned seventy-five rupees to me');
+  assert.equal(english.get('review').hidden, true);
+  assert.equal(english.get('receipt-name').textContent, 'Sharma Ji');
+  assert.equal(english.get('receipt-balance').textContent, '₹575');
+  assert.equal(english.entries().at(-1).type, 'pay');
+  const beforeCash = english.storage.get('khata-practice');
+  for (const words of ['I gave Sharma ji ₹60 in cash', 'I received ₹60 or ₹75 cash from Sharma ji']) {
+    await englishCommand(words);
+    assert.equal(english.storage.get('khata-practice'), beforeCash);
+  }
+  await englishCommand('I received ₹60 in cash from Sharma ji');
+  assert.equal(english.get('review').hidden, true);
+  assert.equal(english.get('receipt-balance').textContent, '₹515');
+  assert.equal(english.entries().at(-1).type, 'pay');
+  await englishCommand('Sharma ji repaid ₹40 by UPI');
+  assert.equal(english.get('review').hidden, true);
+  assert.equal(english.get('receipt-balance').textContent, '₹475');
+  await englishCommand('Sharma ji repaid 25 by UPI');
+  assert.equal(english.get('review').hidden, true);
+  assert.equal(english.get('receipt-balance').textContent, '₹450');
+  await englishCommand('Sharma ji paid 15 rupees only');
+  assert.equal(english.get('review').hidden, true);
+  assert.equal(english.get('receipt-name').textContent, 'Sharma Ji');
+  assert.equal(english.get('receipt-balance').textContent, '₹435');
+  const afterQualified = english.storage.get('khata-practice');
+  await englishCommand('Sharma ji paid only ₹15 for the items');
+  assert.equal(english.storage.get('khata-practice'), afterQualified);
+  assert.equal(english.get('review').hidden, true);
+  await englishCommand('Sharma ji paid zero point five rupees');
+  assert.equal(english.get('review').hidden, true);
+  assert.equal(english.get('receipt-name').textContent, 'Sharma Ji');
+  assert.equal(english.get('receipt-balance').textContent, '₹434.50');
+  assert.equal(english.entries().at(-1).amount, 0.5);
+  const beforeCollection = english.storage.get('khata-practice');
+  for (const words of ['I received ₹25 from Sharma ji for the items', 'I collected ₹25 from Sharma ji for the items']) {
+    await englishCommand(words);
+    assert.equal(english.get('review').hidden, true);
+    assert.equal(english.storage.get('khata-practice'), beforeCollection);
+  }
+  await englishCommand('I collected ₹35 from Sharma ji');
+  assert.equal(english.get('review').hidden, true);
+  assert.equal(english.get('receipt-balance').textContent, '₹399.50');
+  await englishCommand('Sharma ji took ₹200 in goods');
+  assert.equal(english.get('review').hidden, true);
+  assert.equal(english.get('receipt-name').textContent, 'Sharma Ji');
+  assert.equal(english.get('receipt-balance').textContent, '₹599.50');
+  const beforeMixedRepayment = english.storage.get('khata-practice');
+  for (const transcript of ['Sharma ji ka 20 received', 'Sharma ji ka ₹20 received?']) {
+    await englishCommand(transcript);
+    assert.equal(english.storage.get('khata-practice'), beforeMixedRepayment);
+    assert.equal(english.get('review').hidden, true);
+  }
+  await englishCommand('Sharma ji ka 20 rupees received');
+  assert.equal(english.get('receipt-name').textContent, 'Sharma Ji');
+  assert.equal(english.get('receipt-balance').textContent, '₹579.50');
+  assert.equal(english.get('review').hidden, true);
+  await englishCommand('Sharma ji paid ₹45 via UPI today');
+  assert.equal(english.get('review').hidden, true);
+  assert.equal(english.get('receipt-name').textContent, 'Sharma Ji');
+  assert.equal(english.get('receipt-balance').textContent, '₹534.50');
+
+  await englishCommand('Ramesh bhai took ₹300');
+  assert.equal(english.get('review').hidden, true);
+  assert.equal(english.get('receipt-name').textContent, 'Ramesh Bhai');
+  const withRamesh = english.storage.get('khata-practice');
+  await englishCommand('Ramesh took ₹50');
+  assert.equal(english.get('review-customers').children[0].textContent, '1. Ramesh Bhai');
+  assert.equal(english.storage.get('khata-practice'), withRamesh);
+  await englishCommand('use customer one');
+  assert.equal(english.storage.get('khata-practice'), withRamesh);
+  await englishCommand('confirm');
+  assert.equal(english.get('receipt-balance').textContent, '₹350');
+  await englishCommand('Ramesh paid ₹100');
+  assert.equal(english.get('review-customers').children[0].textContent, '1. Ramesh Bhai');
+  await englishCommand('discard draft');
 
   const telugu = page(new Map(), '?practice=1', Recognition);
   const teluguCommand = async transcript => {
@@ -267,6 +445,21 @@ test('saves one clear microphone command while protecting uncertain or duplicate
   await teluguCommand('శర్మ గారు ౧౦౦ రూపాయలు ఇచ్చారు');
   assert.equal(telugu.get('review').hidden, true);
   assert.equal(telugu.get('receipt-balance').textContent, '₹200');
+
+  await teluguCommand('Ramesh gariki 300 rupayalu appu rayandi');
+  assert.equal(telugu.get('review').hidden, true);
+  assert.equal(telugu.get('receipt-name').textContent, 'Ramesh');
+  const romanSale = telugu.storage.get('khata-practice');
+  for (const text of ['Ramesh gariki 100 rupayalu iccharu', 'Ramesh garu 100 rupayalu icchara']) {
+    await teluguCommand(text);
+    assert.equal(telugu.get('review').hidden, true);
+    assert.equal(telugu.storage.get('khata-practice'), romanSale);
+  }
+  await teluguCommand('Ramesh garu 100 rupayalu iccharu');
+  assert.equal(telugu.get('review').hidden, true);
+  assert.equal(telugu.get('receipt-balance').textContent, '₹200');
+  await teluguCommand('Ramesh gari khata lo entha baaki');
+  assert.equal(telugu.get('msg').textContent, 'Ramesh owes ₹200.');
 });
 
 test('stops stalled recognition, ignores late callbacks, and allows a fresh spoken attempt', async () => {
@@ -581,6 +774,56 @@ test('stops stalled recognition, ignores late callbacks, and allows a fresh spok
   assert.match(split.spoken(), /hatana pakka karein/);
   await split.speak('hatana pakka karein');
   assert.equal(split.entries().length, 1);
+  const beforePartial = split.storage.get('khata-practice');
+  const splitInput = split.get('transcript-input');
+  splitInput.value = 'Unsubmitted text';
+  split.get('mic').onclick();
+  const partial = attempts.at(-1);
+  await partial.onresult({ results: [Object.assign([{ transcript: 'शर्मा जी ने' }], { isFinal: false })] });
+  await partial.onresult({ results: [Object.assign([{ transcript: 'शर्मा जी ने ₹50' }], { isFinal: false })] });
+  assert.equal(split.get('edit-heard').hidden, true);
+  partial.onend();
+  assert.match(split.get('msg').textContent, /Speech recognition ended early/);
+  assert.equal(split.get('edit-heard').hidden, false);
+  assert.equal(split.get('heard').textContent, '“शर्मा जी ने ₹50”');
+  assert.equal(splitInput.value, 'Unsubmitted text');
+  assert.equal(split.get('review').hidden, true);
+  assert.equal(split.storage.get('khata-practice'), beforePartial);
+  split.get('edit-heard').onclick();
+  assert.equal(splitInput.value, 'शर्मा जी ने ₹50');
+  await partial.onresult({ results: [Object.assign([{ transcript: 'शर्मा जी ने ₹50 दिए' }], { isFinal: true })] });
+  assert.equal(split.storage.get('khata-practice'), beforePartial);
+  splitInput.value += ' दिए';
+  await split.get('transcript-form').onsubmit({ preventDefault() {} });
+  assert.equal(split.get('review').hidden, false);
+  assert.match(split.get('review-balance').textContent, /₹250/);
+  assert.equal(split.storage.get('khata-practice'), beforePartial);
+  await split.get('review-save').onclick();
+  assert.equal(split.get('receipt-balance').textContent, '₹250');
+  const afterPartialSave = split.storage.get('khata-practice');
+  let previousTimeout;
+  for (const ending of ['no-speech', 'timeout']) {
+    split.get('mic').onclick();
+    const interrupted = attempts.at(-1);
+    previousTimeout?.();
+    assert.equal(split.get('mic').disabled, true);
+    previousTimeout = split.timer().callback;
+    await interrupted.onresult({ results: [Object.assign([{ transcript: 'शर्मा जी ने ₹25' }], { isFinal: false })] });
+    if (ending === 'timeout') {
+      split.timer().callback();
+      assert.equal(interrupted.aborted, true);
+    } else {
+      interrupted.onerror({ error: ending });
+    }
+    interrupted.onend();
+    assert.match(split.get('msg').textContent, /Speech recognition ended early/);
+    assert.equal(split.get('mic').disabled, false);
+    assert.equal(split.get('edit-heard').hidden, false);
+    assert.equal(split.get('heard').textContent, '“शर्मा जी ने ₹25”');
+    assert.equal(split.get('review').hidden, true);
+    assert.equal(split.storage.get('khata-practice'), afterPartialSave);
+    split.get('edit-heard').onclick();
+  }
   split.get('mic').onclick();
   splitEngine = attempts.at(-1);
   split.get('speech-language').value = 'te';
@@ -610,13 +853,28 @@ test('rehearsal persists through midnight, rejects negated writes, and deliberat
   app.dayTimer().callback();
   assert.match(app.get('today').textContent, /credit given ₹0, received ₹0/);
   assert.equal(app.get('receipt-balance').textContent, '₹200');
+  await app.speak('How much did Sharma Ji pay today?');
+  assert.equal(app.get('msg').textContent, 'Sharma Ji · Today: credit given ₹0, received ₹0.');
+  await app.speak('How much did Sharma Ji pay yesterday?');
+  assert.equal(app.get('msg').textContent, 'Sharma Ji · Yesterday: credit given ₹300, received ₹100.');
+  await app.speak('How much did we collect yesterday?');
+  assert.equal(app.get('msg').textContent, 'Yesterday: credit given ₹300, received ₹100.');
+  await app.speak('How much did Sharma Ji pay?');
+  assert.equal(app.get('msg').textContent, 'Say today or yesterday with the payment question.');
   assert.equal(app.storage.get('khata'), beforeMidnight);
   await app.handle('Sharma ji ka kitna baaki hai?');
   assert.match(app.get('msg').textContent, /owes ₹200/);
+  await app.speak('How much does Sharma Ji still owe?');
+  assert.equal(app.get('msg').textContent, 'Sharma Ji owes ₹200.');
+  await app.speak('Sharma ji ka baki batao');
+  assert.match(app.get('msg').textContent, /Sharma Ji owes ₹200/);
+  assert.equal(app.storage.get('khata'), beforeMidnight);
   const refreshed = page(app.storage);
   refreshed.setClock(new Date(2026, 10, 27, 23, 59));
   refreshed.focus();
   assert.match(refreshed.get('today').textContent, /credit given ₹300, received ₹100/);
+  await refreshed.speak('How much did Sharma Ji pay today?');
+  assert.equal(refreshed.get('msg').textContent, 'Sharma Ji · Today: credit given ₹300, received ₹100.');
   await refreshed.handle('aaj ka total');
   assert.match(refreshed.get('msg').textContent, /credit given ₹300, received ₹100/);
   refreshed.setClock(new Date(2026, 10, 28, 8));
@@ -669,9 +927,11 @@ test('natural returned-cash and query phrases reconcile one account and today’
   const saved = restored.storage.get('khata');
   await restored.speak('शर्मा जी के खाते में कितना बकाया है');
   assert.equal(restored.get('msg').textContent, 'शर्मा जी owes ₹200.');
-  await restored.speak('आज का टोटल कितना है');
-  assert.match(restored.get('msg').textContent, /credit given ₹300, received ₹100/);
-  assert.equal(restored.get('cancel-question').hidden, true);
+  for (const text of ['आज का टोटल कितना है', 'आज कितना जमा हुआ', 'How much did I collect today']) {
+    await restored.speak(text);
+    assert.match(restored.get('msg').textContent, /credit given ₹300, received ₹100/);
+    assert.equal(restored.get('cancel-question').hidden, true);
+  }
   await restored.speak('शर्मा जी को ₹100 वापस किए');
   assert.equal(restored.get('review').hidden, true);
   await restored.speak('क्या शर्मा जी ने ₹100 दिए');
@@ -692,6 +952,27 @@ test('offers an older close spelling before unrelated recent accounts and requir
   assert.equal(app.get('msg').textContent, 'Sharma Ji owes ₹300.');
   assert.equal(app.storage.get('khata'), saved);
 
+  await app.speak('How much did Sarma Ji pay today?');
+  assert.equal(app.get('balance-choice-buttons').children[0].textContent, '1. Sharma Ji');
+  await app.speak('use customer one');
+  assert.equal(app.get('msg').textContent, 'Sharma Ji · Today: credit given ₹300, received ₹0.');
+  assert.equal(app.storage.get('khata'), saved);
+  await app.speak('How much did Sarma Ji pay yesterday?');
+  await app.speak('use customer one');
+  assert.equal(app.get('msg').textContent, 'Sharma Ji · Yesterday: credit given ₹0, received ₹0.');
+  assert.equal(app.storage.get('khata'), saved);
+
+  const crossingMidnight = page();
+  crossingMidnight.setClock(new Date(2026, 10, 27, 12));
+  await crossingMidnight.submit('Sharma Ji', 'add', '300');
+  await crossingMidnight.submit('Sharma Ji', 'pay', '100');
+  const beforeMidnight = crossingMidnight.storage.get('khata');
+  crossingMidnight.setClock(new Date(2026, 10, 28, 23, 59));
+  await crossingMidnight.speak('How much did Sarma Ji pay yesterday?');
+  crossingMidnight.setClock(new Date(2026, 10, 29, 0, 1));
+  await crossingMidnight.speak('use customer one');
+  assert.equal(crossingMidnight.get('msg').textContent, 'Sharma Ji · 27 Nov 2026: credit given ₹300, received ₹100.');
+  assert.equal(crossingMidnight.storage.get('khata'), beforeMidnight);
   await app.speak('Sarma ji ne ₹100 diye');
   const olderChoice = app.get('review-customers').children[0];
   assert.equal(olderChoice.textContent, '1. Sharma Ji');
@@ -741,7 +1022,7 @@ test('previews a balance or advance in exact paise without writing the draft', a
   const app = page();
   await app.submit('Sharma Ji', 'add', '300.10');
   await app.speak('Sharma ji ne 1000 rupaye diye');
-  assert.equal(app.get('review-balance').textContent, 'Advance after save ₹699.9');
+  assert.equal(app.get('review-balance').textContent, 'Advance after save ₹699.90');
   assert.match(app.spoken(), /Advance after save ₹699\.9/);
   assert.equal(app.entries().length, 1);
   app.get('review-edit').onclick();
@@ -760,7 +1041,7 @@ test('manual fallback records arbitrary entries and displays history', async () 
   assert.equal(app.get('manual').open, true);
   await app.submit('अनिता', 'add', '₹१,२५०.५०');
   await app.submit('अनिता', 'pay', '౨౦౦');
-  assert.equal(app.get('receipt-balance').textContent, '₹1,050.5');
+  assert.equal(app.get('receipt-balance').textContent, '₹1,050.50');
   assert.equal(app.get('history-list').children.length, 2);
   await app.submit('अनिता', 'pay', '-100');
   assert.equal(app.entries().length, 2);
@@ -834,6 +1115,8 @@ test('history offers a microphone-free undo and leaves records intact if cancell
 
 test('saved advances read consistently in the receipt, ledger, and spoken balance query', async () => {
   const app = page();
+  await app.speak('Who owes the most?');
+  assert.equal(app.get('msg').textContent, 'No customer has an outstanding balance.');
   await app.submit('Sharma Ji', 'add', '200');
   await app.speak('Sharma ji ne 1000 rupaye diye');
   assert.equal(app.get('review-balance').textContent, 'Advance after save ₹800');
@@ -845,9 +1128,24 @@ test('saved advances read consistently in the receipt, ledger, and spoken balanc
   const restored = page(app.storage);
   await restored.speak('Sharma ji ka kitna baaki hai?');
   assert.equal(restored.spoken(), 'Sharma Ji has an advance of ₹800.');
+  await restored.submit('Priya', 'add', '250.50');
+  const beforeTotals = restored.storage.get('khata');
+  assert.equal(restored.get('outstanding').textContent, 'All customer balances: ₹250.50 due · ₹800 in advances.');
+  await restored.speak('total outstanding');
+  assert.equal(restored.get('msg').textContent, restored.get('outstanding').textContent);
+  assert.equal(restored.storage.get('khata'), beforeTotals);
+  await restored.speak('Who owes the most?');
+  assert.equal(restored.get('msg').textContent, 'The highest outstanding balance is ₹250.50, owed by Priya.');
+  assert.equal(restored.storage.get('khata'), beforeTotals);
   await restored.submit('Sharma Ji', 'add', '850');
   assert.equal(restored.get('receipt-balance-label').textContent, 'Balance after entry');
   assert.equal(restored.get('receipt-balance').textContent, '₹50');
+  assert.equal(restored.get('outstanding').textContent, 'All customer balances: ₹300.50 due · ₹0 in advances.');
+  await restored.submit('Ravi', 'add', '250.50');
+  const beforeTie = restored.storage.get('khata');
+  await restored.speak('Which customer owes the most?');
+  assert.equal(restored.get('msg').textContent, 'The highest outstanding balance is ₹250.50, owed by Priya and Ravi.');
+  assert.equal(restored.storage.get('khata'), beforeTie);
 });
 
 test('spoken writes show a review, save once after confirmation, and allow discard', async () => {
@@ -914,6 +1212,14 @@ test('backup round trip, invalid restore, nonempty restore, and clear cancellati
   assert.deepEqual(app.entries(), original);
   await app.restore(backup);
   assert.match(app.get('msg').textContent, /empty ledger/);
+  await app.speak('Priya took ₹75');
+  const concurrent = JSON.parse(app.storage.get('khata'));
+  concurrent.entries.push({ name: 'Ravi', key: 'ravi', type: 'add', amount: 25, ts: Date.now() });
+  app.allowClear(() => app.storage.set('khata', JSON.stringify(concurrent)));
+  await app.get('clear').onclick();
+  assert.deepEqual(app.entries(), concurrent.entries);
+  assert.equal(app.get('review').hidden, false);
+  assert.match(app.get('msg').textContent, /changed while the confirmation was open/);
   app.allowClear();
   await app.get('clear').onclick();
   await app.restore('{"version":1,"entries":[{"name":"invalid"}]}');
@@ -948,15 +1254,19 @@ test('links existing spellings across scripts and preserves them through reload 
   await app.link('शर्मा जी', 'Sharma Ji');
   assert.equal(app.get('list').children.length, 1);
   assert.deepEqual(app.entries(), legacy);
+  app.setClock(new Date(2026, 10, 28, 10));
   await app.speak('शर्मा जी ने 50 रुपये दिए');
   assert.equal(app.get('review-entry').textContent, 'Sharma Ji · Repayment · ₹50');
   await app.speak('confirm');
 
   const restored = page();
+  restored.setClock(new Date(2026, 10, 28, 11));
   restored.allowClear();
   await restored.restore(await page(app.storage).backup());
   await restored.handle('शर्मा जी का कितना बाकी है?');
   assert.match(restored.get('msg').textContent, /Sharma Ji owes ₹150/);
+  await restored.speak('How much did we receive from शर्मा जी today?');
+  assert.equal(restored.get('msg').textContent, 'Sharma Ji · Today: credit given ₹0, received ₹50.');
   assert.equal(restored.get('alias-list').children.length, 1);
   await restored.handle('Anil balance?');
   assert.match(restored.get('msg').textContent, /No saved account found/);
@@ -1014,8 +1324,24 @@ test('corrects an older entry in place and refuses a stale correction from anoth
   first.correct(1);
   second.correct(1);
   const original = first.entries()[0];
-  await second.submit('Ravi', 'add', '250');
-  await first.submit('Ravi', 'add', '999');
+  const beforeCorrection = first.storage.get('khata');
+  await first.speak('change amount to two hundred and fifty');
+  assert.equal(first.get('manual-amount').value, '250');
+  assert.equal(first.get('msg').textContent, 'Correction amount ₹250. Choose Save correction to apply it.');
+  assert.equal(first.storage.get('khata'), beforeCorrection);
+  await first.speak('change amount to 200 or 250');
+  assert.equal(first.get('manual-amount').value, '250');
+  assert.equal(first.storage.get('khata'), beforeCorrection);
+  await first.speak('confirm');
+  await first.speak('do not save correction');
+  assert.equal(first.storage.get('khata'), beforeCorrection);
+  await second.speak('change amount to 250');
+  await second.speak('सुधार सेवा करें');
+  const afterVoiceSave = second.storage.get('khata');
+  await second.speak('save correction');
+  assert.equal(second.storage.get('khata'), afterVoiceSave);
+  await first.speak('change amount to 999');
+  await first.speak('save correction');
   assert.match(first.get('msg').textContent, /changed in another tab/);
   assert.equal(first.entries()[0].ts, original.ts);
   assert.equal(first.entries()[0].amount, 250);
@@ -1023,8 +1349,47 @@ test('corrects an older entry in place and refuses a stale correction from anoth
   assert.deepEqual(first.entries()[0].previous, { name: 'Ravi', amount: 300, type: 'add' });
   assert.equal(KhataCore.balanceOf(first.entries(), 'ravi'), 150);
   assert.match(first.get('history-list').children[1].children[0].textContent, /Corrected/);
+  first.correct(1);
+  const beforeNoOp = first.storage.get('khata');
+  await first.speak('save correction');
+  assert.equal(first.storage.get('khata'), beforeNoOp);
+  assert.equal(first.get('msg').textContent, 'This entry already has those details.');
   await first.handle('undo');
   assert.equal(KhataCore.balanceOf(first.entries(), 'ravi'), 250);
+
+  const ledger = page();
+  await ledger.submit('Priya', 'add', '300');
+  await ledger.submit('Priya', 'pay', '100');
+  await ledger.submit('Ravi', 'add', '50');
+  const peer = page(ledger.storage);
+  const before = ledger.storage.get('khata');
+  assert.equal(ledger.get('edit-remove').hidden, true);
+  ledger.correct(1);
+  assert.equal(ledger.get('edit-remove').hidden, false);
+  await ledger.get('edit-remove').onclick();
+  assert.match(ledger.confirmation(), /Priya · Repayment · ₹100/);
+  assert.equal(ledger.storage.get('khata'), before);
+  peer.correct(1);
+  await peer.submit('Priya', 'pay', '75');
+  assert.equal(peer.get('receipt').hidden, false);
+  assert.equal(peer.get('receipt-undo').hidden, true);
+  const afterCorrection = ledger.storage.get('khata');
+  ledger.allowClear();
+  await ledger.get('edit-remove').onclick();
+  assert.match(ledger.get('msg').textContent, /changed in another tab/);
+  assert.equal(ledger.storage.get('khata'), afterCorrection);
+  ledger.correct(1);
+  await ledger.get('edit-remove').onclick();
+  assert.match(ledger.confirmation(), /Priya · Repayment · ₹75/);
+  assert.equal(ledger.get('msg').textContent, 'Selected entry removed.');
+  assert.equal(ledger.get('edit-remove').hidden, true);
+  peer.notifyStorage('khata', ledger.storage.get('khata'));
+  assert.equal(peer.get('receipt').hidden, true);
+  assert.match(peer.get('msg').textContent, /changed in another tab/);
+  const reopened = page(ledger.storage);
+  assert.deepEqual(reopened.entries().map(entry => entry.name), ['Priya', 'Ravi']);
+  assert.equal(KhataCore.balanceOf(reopened.entries(), 'priya'), 300);
+  assert.equal(KhataCore.balanceOf(reopened.entries(), 'ravi'), 50);
 });
 
 test('refuses to save a spoken draft if its linked account changes before confirmation', async () => {
@@ -1041,16 +1406,90 @@ test('refuses to save a spoken draft if its linked account changes before confir
 });
 
 test('unreadable ledger data is preserved until clear is deliberately confirmed', async () => {
-  const storage = new Map([['khata', '{"version":3,"entries":[{}]}']]);
+  const raw = '{"version":3,"entries":[{"name":"शर्मा जी"}]}';
+  const storage = new Map([['khata', raw]]);
   const app = page(storage);
   assert.equal(app.get('storage').hidden, false);
+  assert.equal(app.get('export-raw').hidden, false);
+  assert.match(app.get('storage-message').textContent, /Download a copy before clearing/);
+  assert.equal(await app.recoveryCopy(), raw);
+  assert.equal(storage.get('khata'), raw);
+  const brokenEntry = { name: 'Ravi', key: 'ravi', type: 'add', amount: 100.001, ts: Date.now() };
+  const oversizedEntry = { ...brokenEntry, amount: 22517998136852.48 };
+  for (const saved of [
+    [brokenEntry],
+    { version: 2, entries: [oversizedEntry, oversizedEntry], aliases: [] }
+  ]) {
+    const bytes = JSON.stringify(saved);
+    const damaged = page(new Map([['khata', bytes]]));
+    assert.equal(damaged.get('list').hidden, true);
+    assert.equal(damaged.get('today').hidden, true);
+    assert.equal(await damaged.recoveryCopy(), bytes);
+    await damaged.submit('Priya', 'pay', '100');
+    assert.equal(damaged.storage.get('khata'), bytes);
+  }
+  const practice = page(storage, '?practice=1');
+  assert.equal(practice.get('storage').hidden, true);
+  assert.equal(await practice.recoveryCopy(), undefined);
   await app.submit('Ravi', 'add', '100');
-  assert.equal(storage.get('khata'), '{"version":3,"entries":[{}]}');
+  assert.equal(storage.get('khata'), raw);
   await app.handle('Ravi balance?');
   assert.match(app.get('msg').textContent, /storage is unavailable/);
   app.allowClear();
   await app.get('clear').onclick();
+  assert.equal(app.get('storage').hidden, true);
+  assert.equal(app.get('export-raw').hidden, true);
   assert.deepEqual(app.entries(), []);
+
+  const source = page();
+  await source.submit('Sharma Ji', 'add', '300');
+  const backup = await source.backup();
+  const readableBytes = source.storage.get('khata');
+  assert.equal(source.get('list').hidden, false);
+  source.storage.set('khata', raw);
+  source.notifyStorage('khata', raw);
+  for (const id of ['list', 'today', 'outstanding', 'history', 'receipt']) {
+    assert.equal(source.get(id).hidden, true, id);
+  }
+  assert.match(source.get('msg').textContent, /storage is unavailable/);
+  assert.equal(source.storage.get('khata'), raw);
+  source.storage.set('khata', readableBytes);
+  source.notifyStorage('khata', readableBytes);
+  assert.equal(source.get('list').hidden, false);
+  await source.submit('Sharma Ji', 'pay', '100');
+  const lastPayment = source.storage.get('khata');
+  assert.equal(source.get('receipt').hidden, false);
+  source.storage.set('khata', readableBytes);
+  source.notifyStorage('khata', readableBytes);
+  assert.equal(source.get('receipt').hidden, true);
+  assert.match(source.get('msg').textContent, /ledger changed in another tab/i);
+  assert.equal(source.storage.get('khata'), readableBytes);
+  assert.notEqual(lastPayment, readableBytes);
+  const recoveryStorage = new Map([['khata', raw]]);
+  const recovery = page(recoveryStorage);
+  await recovery.restore('{"version":2,"entries":[{}],"aliases":[]}');
+  assert.match(recovery.get('msg').textContent, /valid Voice Khata backup/);
+  assert.equal(recoveryStorage.get('khata'), raw);
+  await recovery.restore(backup);
+  assert.match(recovery.confirmation(), /Replace the unreadable ledger/);
+  assert.match(recovery.confirmation(), /1 transaction and 0 linked names/);
+  assert.equal(recoveryStorage.get('khata'), raw);
+  const newer = JSON.stringify({
+    version: 2, entries: [{ name: 'Ravi', key: 'ravi', type: 'add', amount: 75, ts: Date.now() }], aliases: []
+  });
+  recovery.allowClear(() => recoveryStorage.set('khata', newer));
+  await recovery.restore(backup);
+  assert.match(recovery.get('msg').textContent, /changed while the confirmation was open/);
+  assert.equal(recoveryStorage.get('khata'), newer);
+  recovery.allowClear();
+  await recovery.restore(backup);
+  assert.match(recovery.get('msg').textContent, /requires an empty ledger/);
+  assert.equal(recoveryStorage.get('khata'), newer);
+  recoveryStorage.set('khata', raw);
+  await recovery.restore(backup);
+  assert.equal(recovery.get('msg').textContent, 'Backup restored.');
+  assert.deepEqual(page(recoveryStorage).entries(), source.entries());
+  assert.equal(recovery.get('export-raw').hidden, true);
 });
 
 test('rejects a correction after another tab relinks its account, and permits unlinking without loss', async () => {
@@ -1105,6 +1544,32 @@ test('requires review of edited name, type, and amount before a dictated command
 });
 
 test('interrupted and ambiguous speech require clarification before preparing an entry', async () => {
+  let recognition;
+  const interrupted = page(new Map(), '?practice=1', class {
+    start() { recognition = this; }
+  });
+  await interrupted.submit('Sharma Ji', 'add', '300');
+  const before = interrupted.storage.get('khata-practice');
+  for (const transcript of [
+    'Sharma ji did not pay ₹100', 'Sharma ji paid 12.345 rupees',
+    'Sharma ji paid 100 and 40', 'Sharma ji ne 100 rupaye diye, doodh 40 ka hai'
+  ]) {
+    interrupted.get('mic').onclick();
+    await recognition.onresult({ results: [[{ transcript }]] });
+    assert.equal(interrupted.get('review').hidden, true);
+    assert.equal(interrupted.storage.get('khata-practice'), before);
+    assert.equal(interrupted.get('edit-heard').hidden, false);
+    interrupted.get('edit-heard').onclick();
+    assert.equal(interrupted.get('transcript').open, true);
+    assert.equal(interrupted.get('transcript-input').value, transcript);
+  }
+  interrupted.get('transcript-input').value = 'Sharma ji ne 100 rupaye diye';
+  await interrupted.get('transcript-form').onsubmit({ preventDefault() {} });
+  assert.equal(interrupted.get('review-entry').textContent, 'Sharma Ji · Repayment · ₹100');
+  assert.equal(interrupted.storage.get('khata-practice'), before);
+  await interrupted.get('review-save').onclick();
+  assert.equal(interrupted.get('receipt-balance').textContent, '₹200');
+
   const app = page();
   await app.submit('Sharma Ji', 'add', '300');
   await app.speak('Sharma ji ne 100 rupaye diye, doodh 40 ka hai');

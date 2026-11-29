@@ -1,8 +1,16 @@
 # Voice Khata local Round 2 package
 
+## Before submitting
+
+Round 2 closes **30 November 2026 at 11:59 p.m. IST**. The three required artifacts are prepared locally. Publication and submission are pending.
+
+1. Publish the current source in a public GitHub repository. From a fresh clone on a machine with Docker Engine, run `docker compose up` and open the practice ledger at `http://localhost:3000/?practice=1`. The v93 archive passed configuration validation. Startup from the current archive still needs a Docker Engine check.
+2. Upload the 2:45 walkthrough to YouTube with **Public** visibility. Verify that both the repository and video links open while signed out.
+3. Attach the pitch PDF and submit the two links in HackOS. The optional deployed link can be left blank. Check for a submission receipt. [Organizer dashboard](https://hackos.scaler.com/wispr/dashboard.html)
+
 ## Files
 
-- **Voice Khata - Source.zip** contains the app, Docker files, tests, and project documentation, synchronized to source commit `5c0495f`. All 15 archived files were read back and byte-checked against that commit, including CRC checks. The source's 127 test callbacks (81 parser, 44 UI handler, 2 offline), including a 500-case adversarial command matrix and a 2,000-entry arithmetic check, passed in an isolated JavaScript harness with mocked browser/Node APIs. A fresh native `node --test`, Docker build, and physical microphone rehearsal remain to be performed for this updated archive.
+- **Voice Khata - Source.zip** contains the merged v93 app, Docker files, tests, and project documentation. A fresh extraction passed 128 tests, including 81 parser tests, and Docker Compose configuration validation.
 - **Voice Khata - Pitch Deck.pdf** is the seven-page submission version. The text can be selected and searched.
 - **Voice Khata - Idea Deck.pptx** is the editable version of the deck.
 - **Voice Khata - Sample Walkthrough.mp4** is a 2 minute 45 second walkthrough. It uses actual offline Chrome captures, fictional transactions, synthesized Hindi commands, and English narration. The sale and repayment each save from one spoken command. The video also shows the ₹200 balance, daily totals, amount correction and discard, a refund and question that leave the ledger unchanged, and offline reload. It includes selectable English captions.
@@ -10,7 +18,7 @@
 
 ## Verification
 
-The detailed Chrome, Docker and microphone observations below refer to earlier builds unless explicitly stated otherwise. They have not all been repeated on the newly synchronized source archive. The pitch deck and video were not regenerated.
+The detailed Chrome, Docker and microphone observations below refer to earlier builds unless explicitly stated otherwise. The pitch deck reports the merged build’s test count. The walkthrough uses the earlier Chrome captures.
 
 From an extracted copy of the source archive:
 
@@ -21,7 +29,7 @@ py -3 -m http.server 3000 --bind 127.0.0.1 --directory app
 
 Open [the practice ledger](http://localhost:3000/?practice=1). A ₹300 credit sale and a ₹100 repayment leave ₹200 due. The practice ledger can be reset without changing shop entries.
 
-From the extracted folder, run `docker compose config --quiet` and `docker compose up --build`. A checksum-verified standalone Compose v5.6.0 validated the current archive with implicit `.env` loading disabled. The resolved configuration builds the archived Dockerfile and maps host port 3000 to container port 80. Docker Engine 28.3.3 and Compose 2.36.2 previously built and started the earlier installable archive with the same Dockerfile and Compose configuration. The current Windows environment did not have a Docker Engine for a new build. [Docker Compose configuration check](https://docs.docker.com/compose/gettingstarted/)
+From the extracted folder, run `docker compose config --quiet` and `docker compose up`. A checksum-verified standalone Compose v5.6.0 validated the current archive with implicit `.env` loading disabled. The resolved configuration builds the archived Dockerfile and maps host port 3000 to container port 80. Docker Engine 28.3.3 and Compose 2.36.2 previously built and started the earlier installable archive with the same Dockerfile and Compose configuration. The current Windows environment did not have a Docker Engine for a new build. [Docker Compose configuration check](https://docs.docker.com/compose/gettingstarted/)
 
 The public Docker registry resolved the configured `nginx:1.27-alpine` image for Linux amd64 and arm64 on 29 November. The registry check confirms image availability. [Official NGINX image](https://hub.docker.com/_/nginx)
 
@@ -113,7 +121,7 @@ The current app opens **Microphone language** and **On-device speech recognition
 
 The microphone handler test saved **“Sharma ji took ₹500”** immediately. The offline Chrome recording used synthesized Hindi input and saved a ₹300 sale and ₹100 repayment without a confirmation command. It returned ₹200 and preserved it after offline reload. Handler regressions cover duplicates, similar names, unmatched or excessive repayments, a payment question, and statements about a past or reported sale. These cases do not write automatically.
 
-The current build also puts **Undo last entry** on each new receipt. Chrome verified that the receipt named the ₹500 sale before removal. Two tabs then exercised newer saves both before opening Undo and after its review opened. In both cases the stale action left the ledger unchanged. The current deck and walkthrough show the receipt shortcut in offline Chrome. The walkthrough uses the current source archive and synthesized Hindi audio.
+Each receipt offers **Undo last entry**. Chrome verified that the receipt named the ₹500 sale before removal. Two tabs then exercised newer saves both before opening Undo and after its review opened. In both cases the stale action left the ledger unchanged. The deck and walkthrough show the receipt shortcut.
 
 Offline Chrome recognized synthesized Hindi **“शर्मा जी के खाते में ₹500 उधर लिख दो”**. The earlier parser opened a draft under **शर्मा जी खाते**. The current app saved ₹500 directly to **शर्मा जी** and kept that balance after offline reload. Regression checks also cover Roman-letter phrasing and preserve **Khate** when it is a customer’s name.
 
@@ -123,9 +131,105 @@ Incoming-money wording such as **“I received ₹100 from Sharma ji”** and **
 
 The ledger now refuses new writes and restores outside its exact paise range. Tests cover extreme decimal literals, a backup containing a fractional-paise amount, and individually valid amounts whose aggregate would exceed the limit. Chrome verified that a rejected save left the previous ledger byte-identical and that the existing ₹12.29 balance survived reload. Older stored entries can still be read and undone.
 
+In the current source archive, Chrome saved repayments of ₹0.50 and ₹12.50 on first input and showed ₹487 due on a ₹500 sale. A malformed “150 paise” command left local storage byte-identical, and reloading preserved the ₹487 balance. This check fed transcripts through the microphone handler. The parser suite also covers Hindi and Telugu paise wording.
+
+Offline Chrome recognized the synthesized English command **“Sharma bought goods worth five hundred rupees on credit”** in 6.32 seconds and saved ₹500 to Sharma. The spoken ₹100 repayment saved in 5.85 seconds, and ₹400 survived offline reload. The automated checks verify that purchase questions, reported speech, and a cash-purchase phrase do not save automatically.
+
+In separate offline Chrome runs with synthesized English, **“Sharma returned 100 rupees to me”** saved a ₹100 repayment in 5.14 seconds. **“I returned 100 rupees to Sharma”** was recognized in 5.31 seconds and left local storage byte-identical. The resulting balances of ₹400 and ₹500 survived offline reload in their respective runs.
+
+Offline Chrome recognized the synthesized question **“How much did I collect today?”** in 3.74 seconds and displayed ₹500 in credit sales and ₹100 received. The query left local storage byte-identical, and Sharma’s ₹400 balance survived offline reload. Automated checks also cover the equivalent spoken wording **“आज कितना जमा हुआ?”** and its Roman-letter form.
+
+The synthesized question **“How much did Sharma pay today?”** returned Sharma’s ₹500 in credit sales and ₹100 received in 4.39 seconds in offline Chrome. The shop-wide figure included Anita’s ₹250 sale. The query left the ledger byte-identical. Regressions cover local midnight, linked spellings, and selecting the intended customer after a misheard name.
+
+Offline Chrome recognized the synthesized English **“I received 100 rupees in cash from Sharma”** and saved the repayment in 5.71 seconds. The balance went from ₹500 to ₹400 and survived offline reload. Handler tests also cover an explicit UPI repayment, an outgoing cash phrase, and an ambiguous pair of amounts.
+
+With a deliberately unreadable shop ledger, Chrome downloaded `voice-khata-recovery.txt` with the original text, including a Hindi customer name. The download did not change the stored data, and the recovery option survived reload. Practice mode kept the shop’s recovery file inaccessible through its controls.
+
+In a two-tab Chrome check, an entry from the second tab was queued ahead of an approved clear. The app refused the stale clear, kept both entries after reload, and cleared only after a fresh confirmation. The harness approved the dialog programmatically and used Chrome’s actual ledger lock to control the order.
+
+An earlier walkthrough run on v57 produced final transcripts for the ₹300 sale, ₹100 repayment, and balance query in 4.58, 3.24, and 3.30 seconds. The ₹200 balance persisted after offline reload. The recognition timings are from synthesized Hindi audio.
+
+An independent local audit scored v57 **96/100** on its provisional rubric. It reproduced an incorrect customer name on Hindi phrases such as **“शर्मा जी ने ₹100 दे दिए”**. The current source archive handles those phrases and the honorific credit-sale form **“उधार ले लिए”**. In separate offline Chrome runs with synthesized Hindi, the credit sale saved in 3.57 seconds, and the repaid amount saved in 2.81 seconds after a ₹300 test credit was entered manually. Chrome wrote **“डे दिये”** in the repayment transcript. The final ₹200 stayed on one account after offline reload. The independent score applies to v57.
+
+The later cross-track review found 72 additional public GitHub records. Its automated pass scanned 738,246 lines across 3,816 selected files. The resulting app change makes **Edit heard command** available when a spoken or sample command contains conflicting amounts. In Chrome, the simulated ₹100 repayment interrupted by a ₹40 price quote preserved the original ledger, restored keyboard focus to the full transcript, and saved only after the corrected proposal was reviewed. The ₹200 balance survived reload. [Benchmark evidence](../BENCHMARK.md)
+
+Chrome also tested removing a single older repayment from transaction history. The native confirmation named the selected entry. Cancelling preserved all entries. After a second tab corrected the amount, the stale removal left storage unchanged. Reopening the entry and confirming removal preserved the older sale and the other customer's later sale after reload.
+
+The current build recognizes adjacent numeric alternatives such as **“100 and 40”** as conflicting amounts and offers the transcript editor. Offline Chrome also recognized the synthesized Hindi interruption **“शर्मा जी ने ₹100 दिये दूध 40 का है”** in 4.46 seconds. The app held the write, restored the complete transcript to the editor, and saved the corrected ₹100 repayment only after review. The resulting ₹200 balance survived offline reload. This exercised browser recognition with synthesized speech.
+
+The independent audit scored v61 **97/100** on the same provisional rubric. It verified the previously broken Hindi repayment wording, the two-amount recovery flow, and targeted older-entry removal. Validation gaps remain for a timed physical-microphone rehearsal and feedback from shopkeepers. This score is local and applies to v61.
+
+The v62 follow-up tested four balance-query variants after refresh in Chrome with simulated microphone transcripts. **“Sharma ji ka baki batao”**, **“Sharma ji ka baaki boliye”**, the original balance question, and the **kitni baki** form each returned ₹200 for Sharma Ji without writing to the ledger.
+
+In a fresh v62 offline Chrome session, synthesized Hindi supplied the original ₹300 credit sale, ₹100 repayment, and **“शर्मा जी का कितना बाकी है?”**. Both writes saved on the first command. Final transcripts arrived in 4.36, 2.77, and 2.71 seconds. An offline refresh preserved ₹200. The Undo prompt identified Sharma Ji’s ₹100 repayment, and confirming it restored ₹300 with only the sale in practice history. The shop ledger remained empty.
+
+Offline Chrome recognized the synthesized **“रमेश भाई ने ₹300 उधर लिए”** in 3.75 seconds and saved it immediately to रमेश भाई. When the next command omitted **भाई**, the app suggested the existing account and waited for review. Selecting it and saving the ₹50 sale left one account with ₹350 due after offline reload. Saved account keys and backup formats did not change.
+
+Chrome fed Roman-letter Telugu transcripts through the microphone handler. **“Ramesh gariki 300 rupayalu appu rayandi”** and **“Ramesh garu 100 rupayalu iccharu”** saved on first input to the same account. An outgoing payment with **gariki** and a payment question with **icchara** left the ledger byte-identical. The balance question returned ₹200 after reload. The parser tests also cover native-script **చెల్లించారు**. These checks verify transcript handling. Live Telugu recognition is still unverified. [Telugu recipient case](https://elevana.guru/karka/dictionary/pedda-bala-siksha/p01/t11/)
+
+Chrome verified direct restore over unreadable data using a real backup file selection. An invalid backup and a cancelled restore both preserved the original bytes. Confirming the validated backup restored ₹200 and cleared the recovery warning. The balance survived reload. A regression also checks that a write in another tab during confirmation prevents replacement.
+
+In Chrome, the previous build saved **“Sharma paid 100 rupees for the items”** as a repayment when given that exact transcript. The current build recognized the synthesized phrase in offline Chrome in 5.12 seconds and left the ledger byte-identical. The follow-up **“Sharma paid 100 rupees”** saved immediately in 4.36 seconds, and the ₹200 balance survived offline reload.
+
+On the following build, offline Chrome recognized synthesized **“Sharma paid 100 rupees only”** in 6.14 seconds and **“Sharma repaid 50 by UPI”** in 6.83 seconds. Both saved immediately to the same account and left ₹150 due after offline reload. Regressions preserve a customer named **Ravi Only** and reject **“paid only ₹100 for the items”** as a repayment.
+
+Chrome also tested decimal words fed through its microphone handler. **“Zero point five rupees”** and **“twelve point five rupees”** saved ₹0.50 and ₹12.50, leaving ₹487 due on the original ₹500 sale. A spoken decimal with fractional paise left storage unchanged. In the separate synthesized-audio check, the offline recognizer returned **“Sharma paid 0.5 rupees”** in 5.55 seconds. It saved ₹0.50, and ₹299.50 persisted after offline reload.
+
+The display now uses both paise digits for fractional amounts. Chrome confirmed that a simulated ₹0.50 repayment appeared as ₹0.50 on its receipt, in history, and in the daily totals. The balance showed ₹499.50 on the receipt and account row and returned the same amount after reload. The saved ledger remained byte-identical across the reload.
+
+Offline Chrome recognized the synthesized **“How much did Sharma pay yesterday?”** in 4.97 seconds. It returned Sharma’s ₹100 repayment for the previous local day. Separate checks returned ₹25 for today, ₹140 received shop-wide yesterday, and ₹175 still owed by Sharma. The app asked for a day when the payment question omitted one. Selecting a suggested customer preserved the requested day. Every query and reload left the saved ledger byte-identical.
+
+A controlled Chrome clock crossed midnight in India Standard Time between an account query and the click on the suggested customer. The app kept the original 27 November report, showed the date explicitly, and returned ₹100 received. A new question used the new local day. Both flows left storage byte-identical. This check used a simulated transcript.
+
+For a saved-entry correction, offline Chrome kept English controls and showed the Hindi microphone cue. The synthesized Hindi instruction set the older sale’s correction amount to ₹100 in 2.94 seconds. Storage changed only after **Save correction**. The original date, previous ₹1,000 amount, and subsequent ₹25 repayment remained visible in history, and the ₹75 balance survived offline reload.
+
+The follow-up check also saved the pending correction by voice. Chrome recognized the synthesized save phrase as **“सुधार सेवा करें”** in 2.54 seconds. The app accepted that exact variant while the historical editor was open and saved through the normal correction form. A generic confirmation, a negated save, and a repeated save after the editor closed made no changes in automated tests.
+
+In the current v73 archive, a single **Start hands-free** click began an offline Chrome run with synthesized Hindi. The credit sale and repayment final transcripts arrived at 4.71 and 14.32 seconds. The balance query returned ₹200 at 23.01 seconds, and **“माइक बंद करें”** stopped recognition at 27.98 seconds. Both entries saved immediately to one account. Three English readbacks completed using a local voice, the mic stayed stopped, and ₹200 survived offline reload. These timings measure the automated rehearsal from the first click. A timed run with the presenter’s physical microphone is still pending.
+
+The v74 build preserves correction history when the selected entry already has the proposed details. Chrome used simulated microphone transcripts to correct a ₹300 credit sale to ₹250, then reopened and saved the same details. The second save left storage byte-identical, and the original ₹300 remained visible in history after reload.
+
+An independent audit scored v74 **96/100** on the local rubric. It verified the original three-command sequence, ₹200 after reload, ₹300 after undo, and stale correction protection. It independently reproduced a gap with **“I collected 100 rupees from Sharma ji”**. In v75, offline Chrome recognized the synthesized **“I collected 100 rupees from Sharma”** in 4.61 seconds and saved the repayment immediately. Adding **“for the items”** left the ledger byte-identical. The score applies to v74. Timed physical-microphone and shopkeeper validation remain pending.
+
+The same audit found that **“Sharma took 300 rupees in goods”** added “In Goods” to the account name. Offline Chrome recognized the synthesized command in 4.74 seconds and saved ₹300 directly to Sharma in v76. The balance survived offline reload. Automated checks cover cash wording and transaction questions that make no automatic changes.
+
+The v77 build also covers the audit’s remaining mixed-language wording gap. Chrome fed **“Sharma ji ka 100 rupees received”** through the microphone handler and saved ₹100 immediately against the existing ₹300 sale. Removing the currency cue, turning the phrase into a question, or naming items left the ledger untouched. An offline reload and balance query returned ₹200. The test used simulated transcripts.
+
+The afternoon benchmark found 101 additional public GitHub records across all tracks and scanned 799,961 lines in 5,376 selected files. The v78 follow-up added a shop-wide outstanding balance. Offline Chrome recognized the synthesized command **“total outstanding”** in 4.13 seconds and reported ₹200 due and ₹50.25 in customer advances. The shop’s daily figures stayed separate. The query and offline reload left the ledger byte-identical. [Benchmark and source links](../BENCHMARK.md)
+
+The current walkthrough uses offline Chrome captures from v78. It shows ₹200 outstanding on the dashboard alongside ₹300 credit given and ₹100 received today. The successful synthesized Hindi capture returned the sale, repayment, and balance transcripts in 4.59, 3.45, and 3.31 seconds. A prior capture attempt ended without a final repayment transcript. The finished MP4 runs 2:44.58, and all 39 embedded captions match the separate file. The timed physical-microphone rehearsal is still pending.
+
+The v79 source also answers **“Who owes the most?”**. Offline Chrome recognized the synthesized English question in 3.93 seconds and named Sharma and Ravi, each owing ₹200. Priya’s ₹500 advance did not enter the result. The same answer worked after an offline reload and both queries left the stored ledger byte-identical.
+
+The v80 source shows **Reload app** when a newer service worker takes control. In Chrome, a real update arrived while a ₹100 repayment draft was open. Cancelling the reload kept the draft. A second click waited while the save was queued behind a browser lock. After the save completed, the explicit reload loaded the updated app offline and preserved ₹200 due. The first install did not prompt for a reload.
+
+The v81 follow-up covers text entered before **Run command**. Chrome triggered a real update while a partial repayment command was still in the text field. Cancelling the reload preserved the text. Completing the command, reviewing it, and reloading offline kept ₹200 due.
+
+The v82 Chrome check made the fictional shop ledger unreadable from another tab. The open page hid its previous receipt, balances, totals, and history while leaving the recovery download available. The recovery step preserved the raw bytes. When valid storage returned, the page displayed the restored ₹300 balance.
+
+In the v83 Chrome check, undoing a ₹100 repayment in a second tab restored Sharma Ji’s balance to ₹300. The original tab cleared the old repayment receipt and showed the updated balance. A fresh extraction of the v83 source archive passed 101 automated tests and Docker Compose configuration validation.
+
+The v84 Chrome check also covers receipts from historical corrections. After a ₹300 sale was corrected to ₹350 with a ₹100 repayment on record, the correction receipt showed ₹250 due. Deleting the corrected sale from another tab hid that receipt and showed the remaining ₹100 advance. The v83 undo check also passed against v84.
+
+The v85 Chrome check covers damaged browser storage with fractional paise or amounts that exceed the ledger’s exact arithmetic range. Voice Khata hid unreliable balances and totals, refused new writes, and downloaded both original records byte for byte. The ₹200 balance reappeared when valid storage returned.
+
+The v86 Chrome check fed transcripts into the microphone result handler. “Sharma ji almost paid ₹100,” “Sharma ji nearly took ₹300,” and “Sharma ji ne 100 rupaye nhi diye” left the draft closed and storage unchanged. The next clear ₹100 repayment saved once and showed ₹200 due. All 70 parser tests passed.
+
+The v87 Chrome check fed a ₹100 repayment “via UPI” and a ₹50 repayment “in cash” into the microphone result handler. Both saved immediately to the existing Sharma Ji account, leaving ₹150 due from the original ₹300 sale. Repeating the recent ₹100 repayment opened review. The ledger records each as a repayment and stores its amount.
+
+The v88 Chrome check fed Hindi and mixed Hindi-English UPI repayment transcripts into the microphone result handler. “शर्मा जी ने एक सौ रुपये यूपीआई से दे दिए” and “शर्मा जी ne UPI se fifty rupaye diye” saved to one account and left ₹150 due from a ₹300 sale. Asking whether Sharma Ji had paid via UPI left the ledger unchanged.
+
+The v89 rehearsal used synthesized Hindi audio with Chrome’s on-device recognizer. Across attempts, it transcribed the ₹100 repayment as both “दिये” and “लिए”. A longer audio fixture produced no final transcript. “दिये” saved immediately. When Chrome returned “लिए” after 3.88 seconds, the app retained Sharma Ji and ₹100 and asked for the transaction type. Typing “भुगतान” opened review and saving once left ₹200 due. The balance query returned in 2.89 seconds. Offline reload preserved ₹200, then undo restored ₹300.
+
+The v90 automated UI check simulates on-device recognition returning partial text and ending. Voice Khata showed the latest phrase and offered **Edit heard command**, kept existing typed text until that button was chosen, and ignored a late result. Completing the phrase opened review without changing the ledger. Saving the reviewed ₹50 repayment left ₹250 due. This check exercised the app’s event handlers with simulated browser events.
+
+The v91 automated UI check also covers a no-speech error and the 12-second listening timeout after partial text arrives. Both leave the ledger unchanged and offer the same edit action. A timer from an earlier attempt cannot stop a newer one.
+
+The v92 simulated microphone check blocked “Sharma Ji paid ₹100 to Priya by UPI” and “Sharma Ji repaid ₹100 to another shop” without opening a draft or changing storage. “Sharma Ji paid ₹100 via UPI to the shop” saved once to the existing account.
+
 ## Round 2 checklist
 
-The signed-in dashboard allows one submission by **30 November 2026 at 11:59 p.m. IST**. It asks for publicly accessible GitHub code that starts through Docker Compose without secret keys, a public or unlisted YouTube video of at most three minutes, and a readable PDF pitch deck. A hosted live link is optional. It also asks for roughly 300 lines of original code written during the hackathon. The archive line count measures file size and does not establish when each line was written. [Organizer dashboard](https://hackos.scaler.com/wispr/dashboard.html)
+Round 2 allows one submission. The video limit is three minutes. The deck should be text-readable. The dashboard asks for roughly 300 lines of original code written during the hackathon. The archive line count measures file size. The dates the code was written have not been verified. [Organizer dashboard](https://hackos.scaler.com/wispr/dashboard.html)
 
 The signed-in dashboard confirmed the **30 November at 11:59 p.m. IST** deadline on 29 November. Its Round 2 FAQ requires a working prototype whose users give input by voice. The published requirements leave the exact save interaction to the prototype. [Organizer dashboard](https://hackos.scaler.com/wispr/dashboard.html)
 
