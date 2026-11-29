@@ -2077,3 +2077,18 @@ test('focus refresh detects missed cross-tab updates, hides stale review, and re
   assert.match(second.get('msg').textContent,/storage is unavailable/);
   assert.equal(second.get('outstanding').hidden,true);
 });
+
+test('unsupported context never creates a review draft or changes the ledger; advance is recorded against the right account',async()=>{
+  const app=page();await app.submit('Ravi','add','50');
+  const original=app.storage.get('khata');
+  for(const phrase of ['Ravi paid 100 next week','Ravi paid 100 twice','Ravi paid 100 each','Ravi paid 100+50','Ravi paid 100 then Meera','Ravi paid 100 K']){
+    await app.speak(phrase);assert.equal(app.get('review').hidden,true,phrase);
+    assert.equal(app.storage.get('khata'),original,phrase);
+  }
+  await app.speak('Ravi paid 100 in advance');
+  assert.match(app.get('review-entry').textContent,/Ravi.*₹100/);
+  assert.match(app.get('review-balance').textContent,/Advance after save ₹50/);
+  await app.speak('confirm');
+  assert.equal(KhataCore.balanceOf(app.entries(),'ravi'),-50);
+  assert.equal(KhataCore.customerBalances(app.entries()).size,1);
+});

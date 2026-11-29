@@ -573,3 +573,18 @@ test('explicit bought-on-credit phrases and Tenglish baki queries retain only th
   }
   assert.equal(K.parse('Ravi bought 2 kg rice on credit').intent,'blocked');
 });
+
+test('refuses unsupported arithmetic, abbreviations and ambiguous payment context',()=>{
+  for(const command of ['Ravi paid 100 next week','Ravi paid 100 twice','Ravi paid 100 each','Ravi paid 100 then Meera','Ravi paid 100 refund','Ravi paid 100 on behalf of Meera','Ravi paid 100 correct','Ravi paid 100 K','Ravi paid 100k','Ravi paid 1e3','Ravi paid 100+50','Ravi paid 100-50','Ravi paid 100 × 2','रवि ने १००+५० रुपये दिए','రవి ౧౦౦-౫౦ రూపాయలు ఇచ్చాడు']){
+    const p=K.parse(command);assert.equal(p.intent,'blocked',command);
+    assert.equal(K.canSaveImmediately(command,p.name,'pay'),false,command);
+  }
+  assert.equal(K.parse('100+50',{expectingAmount:true}).intent,'blocked');
+});
+test('explicit advance payments and polite suffixes preserve the named account',()=>{
+  for(const command of ['Ravi paid 100 in advance','Ravi paid 100 thanks','Ravi paid 100 rupees thank you']){
+    const p=K.parse(command);assert.equal(p.intent,'pay',command);
+    assert.equal(K.key(p.name),'ravi',command);assert.equal(p.amount,100,command);
+  }
+  const p=K.parse('Next paid 100');assert.equal(K.key(p.name),'next');
+});

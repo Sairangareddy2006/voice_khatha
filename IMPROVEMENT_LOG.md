@@ -60,3 +60,7 @@ Branch: improvement. Never change main or use GitHub Actions or scheduled tasks.
 ## Milestone 13 — backward compatibility and stale-screen protection
 - Preserve historical Telugu account keys, normalize honorifics in queries only. Recheck storage on focus, decode the exact checked snapshot, hide stale review projections, clear obsolete receipt/balance messages when storage changes or fails.
 - 164 isolated callbacks passed; 61/61 development outcomes retained. Three native crypto tests still apply to unchanged blobs. Native browser/Docker and audio remain outstanding.
+
+## Milestone 14 — ambiguous monetary context protection
+- Refuse recognized unsupported future, repetition, refund, third-party and arithmetic wording (including native digit arithmetic); recognize explicit advance payment and polite endings without altering the stored customer identity.
+- 167 isolated callbacks passed, including the existing 61-case development corpus. Native crypto tests remain applicable to unchanged blobs; browser/audio/Docker not verified.

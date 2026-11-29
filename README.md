@@ -118,6 +118,8 @@ Run `node scripts/evaluate.js` for a reproducible 61-command synthetic transcrip
 
 Returning to the app rechecks storage even if a cross-tab event was missed. Stale transaction previews are hidden until the updated account is reviewed; unreadable data also removes previous balance messages. Persisted account-key normalization stays backward-compatible: Telugu query-only honorific cleanup does not rewrite existing stored identities.
 
+The voice parser rejects unsupported arithmetic expressions, shorthand like 100k, and ambiguous contexts such as future dates, repeated amounts, or refunds instead of creating guessed accounts. Explicit advance payments and polite English endings retain the actual account name.
+
 Amounts are tracked to the paise. Saves and backup restores that would exceed the ledger’s exact range or include fractions of a paise are refused before storage changes.
 
 Choose **Start hands-free** on a compatible browser to record a sale, record a repayment, or ask for the balance without tapping the mic between commands. A clear transaction saves and reads back the new balance. The app listens again after each reply. Say **“stop hands-free”**, tap **Stop hands-free**, or leave the tab to end the session. A listening timeout, browser audio error, or reply that fails to finish within 30 seconds also ends the session and opens the fallback controls.

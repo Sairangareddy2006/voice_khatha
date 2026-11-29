@@ -116,6 +116,7 @@
   const paymentMethods = words('cash upi card cheque check online');
   const methodPrepositions = words('in by via through with');
   const unsupportedQualifiers = words('gst tax discount interest surcharge');
+  const unsafeTail = words('then twice thrice each refund refunds correct maybe roughly approximately around about next behalf installment installments instalment instalments change remaining balance baki baaki अगले अगली बार लगभग वापसी సుమారు తర్వాత మళ్ళీ మళ్లీ');
   const goodsUnits = words('kg kilo kilos kilogram kilograms g gram grams litre litres liter liters ml millilitre millilitres packet packets piece pieces dozen dozens किलो किलोग्राम ग्राम लीटर मिलीलीटर पैकेट पीस दर्जन కిలో కిలోలు గ్రాములు లీటరు లీటర్లు ప్యాకెట్ ప్యాకెట్లు ముక్కలు డజను');
   const completedEnglishPayment = words('paid repaid gave');
   const teluguQuestionVerb = words('ఇచ్చారా ఇచ్చాడా ఇచ్చిందా కట్టారా కట్టాడా కట్టిందా చెల్లించారా చెల్లించాడా చెల్లించిందా తీసుకున్నారా తీసుకున్నాడా తీసుకుందా');
@@ -555,15 +556,18 @@
         tokens.slice(lastAmount + 1).some(word => directionPrepositions.has(word));
       const questionTag = tokens.at(-1) === 'right' && lastAmount < tokens.length - 1;
       const tail = tokens.slice(lastAmount + 1);
-      const unsupportedContext = tail.some(word => weekdays.has(word) || unsupportedQualifiers.has(word)) ||
+      const unsupportedContext = tail.some(word => weekdays.has(word) || unsupportedQualifiers.has(word) || unsafeTail.has(word)) ||
         tail.some((word, i) => word === 'last' || word === 'previous' ||
           (word === 'this' && ['morning', 'afternoon', 'evening', 'week', 'month'].includes(tail[i + 1])));
       // The ledger only records current INR transactions. Never manufacture a
       // customer name or reinterpret a different unit, date or payment direction.
+      // "in advance" explicitly describes a payment; other advance wording
+      // is not interpreted as a date or a second account.
       if (hasForeignSymbol || hasOtherUnits || hasOtherDate || ambiguousDirection || questionTag || unsupportedContext) return blocked;
     }
     // Reject explicit unsupported numeric formats even if the tokenizer found no valid number.
-    if ((intent === 'pay' || intent === 'add') && /(?:[$€£¥%]|\d\s*\/\s*\d|\d[eE][+-]?\d)/u.test(text)) return blocked;
+    if ((intent === 'pay' || intent === 'add' || expectingAmount) &&
+      /(?:[$€£¥%]|\p{Nd}\s*[+−–—*×÷/=\-]\s*\p{Nd}|\p{Nd}[eE][+-]?\p{Nd}|\p{Nd}\s*[kKmM](?![\p{L}\p{M}]))/u.test(text)) return blocked;
     const compound = tokens.some((word, i) => alternatives.has(word) ||
       (conjunctions.has(word) && !(amount.used.has(i - 1) && amount.used.has(i + 1))));
     if (compound && !amount.invalid && (intent === 'add' || intent === 'pay' || intent === 'unknown')) return blocked;
@@ -588,7 +592,14 @@
       }
       if (first > 1 && tokens[first - 1] === 'only') suffixNoise.add(first - 1);
       if (tokens.at(-1) === 'only' && last < tokens.length - 1) suffixNoise.add(tokens.length - 1);
+      if (tokens.at(-1)==='thanks' && last<tokens.length-1) suffixNoise.add(tokens.length-1);
+      if (tokens.at(-2)==='thank' && tokens.at(-1)==='you' && last<tokens.length-2) {
+        suffixNoise.add(tokens.length-2);suffixNoise.add(tokens.length-1);
+      }
       if (intent === 'pay') {
+        if (tokens.at(-2)==='in' && tokens.at(-1)==='advance' && last < tokens.length-2) {
+          suffixNoise.add(tokens.length-2);suffixNoise.add(tokens.length-1);
+        }
         let end = tokens.length - 1;
         while (end > last && (today.has(tokens[end]) || currency.has(tokens[end]) || tokens[end] === 'only')) end--;
         if (end > last && paymentMethods.has(tokens[end])) {
