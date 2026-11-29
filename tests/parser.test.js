@@ -533,3 +533,31 @@ test('previous month is a distinct calendar report; unsupported historical range
   const leap=K.periodTotals([],'previousMonth',new Date(2028,2,1));
   assert.equal(leap.start,+new Date(2028,1,1));assert.equal(leap.end,+new Date(2028,2,1));
 });
+
+test('joined Telugu hundreds, thousands and lakh words retain exact amounts and account names',()=>{
+  for(const [command,amount] of [
+    ['రమేష్ కి రెండువందల యాభై రూపాయలు అప్పు రాయి',250],
+    ['రమేష్ కి మూడొందల యాభై రూపాయలు అప్పు రాయి',350],
+    ['రమేష్ కి నూట యాభై రూపాయలు అప్పు రాయి',150],
+    ['రమేష్ కి రెండువేల మూడు వందల రూపాయలు అప్పు రాయి',2300],
+    ['రమేష్ కి రెండులక్షల రూపాయలు అప్పు రాయి',200000],
+    ['Ramesh ki rendu vandala yabai rupayalu appu rayi',250]
+  ]) {
+    const p=K.parse(command);assert.equal(p.intent,'add',command);assert.equal(p.amount,amount,command);
+    assert.equal(K.key(p.name),command.startsWith('Ramesh')?'ramesh':'రమేష్',command);
+  }
+  for(const command of ['Ramesh garu 250 kattaru','Ramesh 250 rupayalu tirigi ichadu']){
+    const p=K.parse(command);assert.equal(p.intent,'pay',command);assert.equal(K.key(p.name),'ramesh',command);assert.equal(p.amount,250,command);
+  }
+  assert.equal(K.key('రమేష్ గారి'),K.key('రమేష్'));
+  assert.equal(K.parse('రమేష్ కి -రెండువందలు రూపాయలు అప్పు రాయి').amount,null);
+});
+test('daily customer payment and credit questions never return an outstanding balance',()=>{
+  for(const text of ['how much did Ravi pay today','Ravi paid how much today','Ravi ne aaj kitna diya','रवि ने आज कितने रुपये दिए','రవి ఈరోజు ఎంత చెల్లించాడు'])
+    assert.equal(K.parse(text).intent,'customer:paymentsToday',text);
+  for(const text of ['how much did Ravi borrow today','Ravi borrowed how much today','रवि ने आज कितना उधार लिया','రవి ఈరోజు ఎంత అప్పు తీసుకున్నాడు'])
+    assert.equal(K.parse(text).intent,'customer:creditToday',text);
+  for(const text of ['Ravi ne kitna diya','Ravi owes 250 more','Ravi returned 250','how much did Ravi and Meera pay today'])
+    assert.equal(K.parse(text).intent,'blocked',text);
+  assert.equal(K.parse('how much does Ravi owe').intent,'balance');
+});

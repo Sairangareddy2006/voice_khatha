@@ -48,3 +48,7 @@ Branch: improvement. Never change main or use GitHub Actions or scheduled tasks.
 ## Milestone 10 — optional authenticated encrypted backups
 - Native Web Crypto AES-256-GCM with PBKDF2 SHA-256 (600,000 iterations), random salt/nonce, strict bounded envelopes and authenticated metadata. Localized explicit export/restore UI, passphrase clearing, shared ledger validation/restore guard and coherent offline cache. Encryption protects exported files only, not browser storage. Lost passwords cannot be recovered.
 - 86 parser, 63 simulated UI (crypto UI tests mock the engine), 4 simulated offline and 2 release callbacks passed. Three native Node 22 Web Crypto tests passed on the newly authored module and test file; verify Git blob identities against local tested bytes. Full native browser/Docker and real microphone verification remain outstanding.
+
+## Milestone 11 — Telugu amount normalization and per-account daily queries
+- Finite joined Telugu hundreds/thousands/lakh vocabulary, common Tenglish variants, honorific matching and explicit daily customer credit/repayment queries. Reject balance statements as transaction writes and unsupported returned-goods wording. Exact alias-aware daily totals.
+- 88 parser, 64 simulated UI, 4 simulated offline and 2 structural release callbacks passed. Three native crypto tests remain applicable to unchanged matched blobs. Real spoken Telugu recognition remains unmeasured.

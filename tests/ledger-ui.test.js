@@ -2015,3 +2015,19 @@ test('encrypted exports are disabled in practice and without Web Crypto',async()
   assert.equal(unavailable.get('encrypted-export-form').hidden,true);
   assert.equal(unavailable.get('encrypted-restore-form').hidden,true);
 });
+
+test('fused Telugu amount writes and daily account queries reconcile the same ledger',async()=>{
+  const app=page();app.setClock(new Date(2026,10,27));
+  await app.submit('రమేష్','add','100');
+  app.setClock(new Date(2026,10,28));
+  await app.speak('రమేష్ కి రెండువందల యాభై రూపాయలు అప్పు రాయి');
+  assert.match(app.get('review-entry').textContent,/₹250/);
+  await app.speak('confirm');
+  await app.submit('రమేష్','pay','50');
+  const before=app.storage.get('khata');
+  await app.speak('రమేష్ ఈరోజు ఎంత చెల్లించాడు');assert.match(app.get('msg').textContent,/repaid ₹50 today/);
+  await app.speak('రమేష్ ఈరోజు ఎంత అప్పు తీసుకున్నాడు');assert.match(app.get('msg').textContent,/took credit of ₹250 today/);
+  await app.speak('రమేష్ గారి బాకీ ఎంత ఉంది');assert.match(app.get('msg').textContent,/owes ₹300/);
+  assert.equal(app.storage.get('khata'),before);
+  assert.equal(KhataCore.customerBalances(app.entries()).size,1);
+});

@@ -20,8 +20,8 @@
   quantitiesFor(20, 'twenty bees बीस ఇరవై iravai');
   quantitiesFor(25, 'pachis pachchis पच्चीस');
   quantitiesFor(30, 'thirty tees तीस ముప్పై muppai');
-  quantitiesFor(40, 'forty chalis chaalis चालीस నలభై nalabhai');
-  quantitiesFor(50, 'fifty pachas pachaas पचास యాభై yabhai');
+  quantitiesFor(40, 'forty chalis chaalis चालीस నలభై nalabhai nalabai');
+  quantitiesFor(50, 'fifty pachas pachaas पचास యాభై yabhai yabai yaabhai');
   quantitiesFor(60, 'sixty saath साठ అరవై aravai');
   quantitiesFor(70, 'seventy sattar सत्तर డెబ్బై debbai');
   quantitiesFor(75, 'pachattar पचहत्तर');
@@ -61,22 +61,39 @@
   ]);
   const scales = new Map();
   for (const [value, text] of [
-    [100, 'hundred sau सौ వంద వందలు వందల vanda vandalu vandala'],
+    [100, 'hundred sau सौ వంద వందలు వందల నూట vanda vandalu vandala noota'],
     [1000, 'thousand hazaar hazar हज़ार हजार వేయి వెయ్యి వేలు వేల veyyi velu vela'],
     [100000, 'lakh lakhs लाख లక్ష లక్షలు లక్షల laksha lakshalu'],
     [10000000, 'crore crores करोड़ కోటి కోట్లు కోట్ల koti kotlu']
   ]) {
     for (const word of words(text)) scales.set(word, value);
   }
+  // Expand known joined Telugu number words, never arbitrary names.
+  const fusedTelugu = new Map();
+  for (const [number, forms] of [
+    ['ఒకటి','ఒకవంద ఒకవందలు ఒకవందల'],
+    ['రెండు','రెండువందలు రెండువందల రెండొందలు రెండొందల'],
+    ['మూడు','మూడువందలు మూడువందల మూడొందలు మూడొందల'],
+    ['నాలుగు','నాలుగువందలు నాలుగువందల నాలుగొందలు నాలుగొందల'],
+    ['ఐదు','ఐదువందలు ఐదువందల ఐదొందలు ఐదొందల'],
+    ['ఆరు','ఆరువందలు ఆరువందల ఆరొందలు ఆరొందల'],
+    ['ఏడు','ఏడువందలు ఏడువందల ఏడొందలు ఏడొందల'],
+    ['ఎనిమిది','ఎనిమిదివందలు ఎనిమిదివందల ఎనిమిదొందలు ఎనిమిదొందల'],
+    ['తొమ్మిది','తొమ్మిదివందలు తొమ్మిదివందల తొమ్మిదొందలు తొమ్మిదొందల']
+  ]) for (const form of words(forms)) fusedTelugu.set(form,[number,'వంద']);
+  for (const number of ['రెండు','మూడు','నాలుగు','ఐదు','ఆరు','ఏడు','ఎనిమిది','తొమ్మిది']) {
+    for (const suffix of ['వేలు','వేల']) fusedTelugu.set(number+suffix,[number,'వేలు']);
+    for (const suffix of ['లక్షలు','లక్షల']) fusedTelugu.set(number+suffix,[number,'లక్షలు']);
+  }
   const conjunctions = words('and और');
   const alternatives = words('or ya या లేదా మరియు');
-  const honorifics = words('ji garu గారు जी జీ');
+  const honorifics = words('ji garu గారు గారి जी జీ');
   const currency = words('₹ rupaye rupay rupees rupee rs inr రూపాయలు రూపాయి rupayalu रुपये रुपए रुपया रूपये');
   const undo = words('undo cancel galat thappu radhu రద్దు తప్పు रद्द गलत हटाओ');
   const undoCommands = new Set(['undo', 'undo last entry', 'undo the last entry', 'cancel last entry', 'రద్దు', 'रद्द', 'हटाओ']);
   const negation = words("not no never don't didn't doesn't hasn't haven't isn't wasn't weren't won't wouldn't cannot can't nahi nahin mat नहीं नही मत లేదు ఇవ్వలేదు కట్టలేదు చెల్లించలేదు చెల్లించవద్దు వద్దు కాదు ledu vaddu");
   const uncertain = words('if maybe suppose perhaps might will would shayad अगर शायद ఒకవేళ');
-  const payment = words('paid pay payment repay repaid repayment jama diya diye chukaya ichadu icchadu ichindi kattadu kattindi జమ ఇచ్చాడు ఇచ్చారు ఇచ్చింది కట్టాడు కట్టారు కట్టింది जमा दिया दिए दिये चुकाया चुकाए चुकाई चुकाईं भुगतान చెల్లించాడు చెల్లించారు చెల్లించింది');
+  const payment = words('paid pay payment repay repaid repayment jama diya diye chukaya ichadu icchadu ichindi icharu iccharu kattadu kattaru kattindi జమ ఇచ్చాడు ఇచ్చారు ఇచ్చింది కట్టాడు కట్టారు కట్టింది जमा दिया दिए दिये चुकाया चुकाए चुकाई चुकाईं भुगतान చెల్లించాడు చెల్లించారు చెల్లించింది');
   const balance = words('baaki balance bakaya bakki outstanding kitna entha enta much owe బాకీ ఎంత బ్యాలెన్స్ बाकी बकाया कितना बैलेंस');
   const bakiEnding = words('kitna kitni hai hain');
   const accountGenitive = words('ke के');
@@ -106,7 +123,7 @@
   const indirectSpeech = words('said says told asked asks mentioned thinks agreed suggested requested claims apparently wants wanted want plan plans intended needs should could can must yesterday tomorrow earlier later last previous kal beeta pichle kaha bola boli poocha puucha chahiye chahta chahti कल बीते पिछले कहा बोला बोली पूछा चाहिए चाहता चाहती నిన్న రేపు అన్నాడు అన్నారు చెప్పాడు చెప్పారు అడిగాడు అడిగారు కావాలి');
   const unnamedCustomer = words('i we me us he she they it you him her them customer someone somebody main maine hum ham woh who मैं मैंने हम वह उसने कोई ग्राहक నేను మేము మీరు అతను ఆమె తను వాళ్లు');
   const completedSale = words('took bought liya liye likh likho raayi rayi rayandi tisukunnadu लिया लिए लिख लिखो రాయి రాయండి తీసుకున్నాడు తీసుకున్నారు తీసుకుంది');
-  const completedRepayment = words('paid repaid gave diya diye jama chukaya ichadu icchadu ichindi kattadu kattindi दिया दिए दिये जमा चुकाया चुकाए चुकाई चुकाईं ఇచ్చాడు ఇచ్చారు ఇచ్చింది కట్టాడు కట్టారు కట్టింది జమ చెల్లించాడు చెల్లించారు చెల్లించింది');
+  const completedRepayment = words('paid repaid gave diya diye jama chukaya ichadu icchadu ichindi icharu iccharu kattadu kattaru kattindi दिया दिए दिये जमा चुकाया चुकाए चुकाई चुकाईं ఇచ్చాడు ఇచ్చారు ఇచ్చింది కట్టాడు కట్టారు కట్టింది జమ చెల్లించాడు చెల్లించారు చెల్లించింది');
   const total = words('total summary మొత్తం टोटल कुल');
   const today = words('today aaj ivala iroju ఈరోజు ఇవాళ आज');
   const credit = words('udhaar udhar likh likho liya liye le lo add credit took owes appu raayi rayi rayandi tisukunnadu అప్పు రాయి రాయండి తీసుకున్నాడు తీసుకున్నారు తీసుకుంది ఉద్దెర उधार उधर लिखो लिख लिया ले');
@@ -120,7 +137,7 @@
   const entryPaise = (type, amount) => (type === 'add' ? 1 : -1) * toPaise(amount);
   const normalizeDigits = text => text.replace(/[౦-౯०-९]/g, digit =>
     '౦౧౨౩౪౫౬౭౮౯०१२३४५६७८९'.indexOf(digit) % 10);
-  const isNumberWord = word => quantities.has(word) || scales.has(word) || ambiguous.has(word) || fractionModifiers.has(word);
+  const isNumberWord = word => quantities.has(word) || scales.has(word) || ambiguous.has(word) || fractionModifiers.has(word) || fusedTelugu.has(word);
   const startsAmount = word => /\d/.test(word) || isNumberWord(word.toLowerCase());
   const normalizeMoney = text => normalizeDigits(text)
     .replace(/(?<=\d)\/[-−–](?=$|[\s.,!?।॥:;()"“”])/g, ' ')
@@ -162,7 +179,7 @@
       .replace(/(?<!\d)[.–—](?!\d)/g, ' ')
       .replace(/(?<![\d.])\.(?=\d)/g, '0.')
       .replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)-(?=[a-z]+\b)/g, '$1 ')
-      .trim().split(/\s+/).filter(Boolean);
+      .trim().split(/\s+/).filter(Boolean).flatMap(word => fusedTelugu.get(word) ?? [word]);
   }
 
   function queryNameNoise(tokens) {
@@ -173,6 +190,7 @@
         noise.add(i + 1);
         noise.add(i + 2);
       }
+      if (word === 'గారి' && balance.has(tokens[i + 1])) noise.add(i);
       if (word === 'ఖాతాలో' && balance.has(tokens[i + 1])) {
         noise.add(i);
         if (tokens[i - 1] === 'గారి') noise.add(i - 1);
@@ -445,6 +463,19 @@
     if (undoCommands.has(undoText)) {
       return { intent: 'undo', explicitIntent: 'undo', name: '', amount: null, invalidAmount: false };
     }
+    const dailyCustomer = [
+      ['paymentsToday', /^(?:how much did (.+) pay today|(.+) paid how much today|(.+) ne aaj kitna diya|(.+) ने आज कितने रुपये दिए|(.+) ఈరోజు ఎంత చెల్లించాడు)$/u],
+      ['creditToday', /^(?:how much did (.+) borrow today|(.+) borrowed how much today|(.+) ने आज कितना उधार लिया|(.+) ఈరోజు ఎంత అప్పు తీసుకున్నాడు)$/u]
+    ].map(([kind,pattern]) => [kind,phrase.match(pattern)]).find(([,match])=>match);
+    if (dailyCustomer) {
+      const [kind,match]=dailyCustomer, name=match.slice(1).find(Boolean), nameTokens=tokenize(name);
+      if (!nameTokens.length || nameTokens.some(word=>/\d/u.test(word) || currency.has(word) ||
+        isNumberWord(word) || indirectSpeech.has(word) || payment.has(word) || credit.has(word) ||
+        balance.has(word) || conjunctions.has(word) || alternatives.has(word) || unnamedCustomer.has(word)) ||
+        !nameTokens.some(word=>/\p{L}/u.test(word) && !honorifics.has(word))) return blocked;
+      const intent='customer:'+kind;
+      return {intent,explicitIntent:intent,name:name.replace(/(^|[ -])[a-z]/g,part=>part.toUpperCase()),amount:null,invalidAmount:false,multipleAmounts:false};
+    }
     const reminder = phrase.match(/^(?:prepare (?:a )?(?:payment )?reminder for (.+)|(.+) ko reminder (?:banao|bhejo)|(.+) को भुगतान की याद दिलाएँ|(.+) కి చెల్లింపు గుర్తు చేయండి)$/u);
     if (reminder) {
       const name = reminder.slice(1).find(Boolean);
@@ -498,6 +529,10 @@
     else if (has(today) && !amount.used.size) explicitIntent = 'total';
 
     const intent = explicitIntent || (amount.used.size ? 'add' : 'unknown');
+    // Stated balances are not new sales; generic returns may refer to goods.
+    if (amount.used.size && (tokens.includes('owes') || tokens.includes('returned'))) return blocked;
+    if (intent === 'balance' && paid && !tokens.some(word=>
+      ['balance','baaki','baki','bakaya','bakki','outstanding','owe','owes','బాకీ','బ్యాలెన్స్','बाकी','बकाया','बैलेंस'].includes(word))) return blocked;
     // Exact period phrases were handled above. Refuse unsupported historical
     // queries rather than returning the current balance or today's total.
     if ((intent === 'total' || intent === 'balance') &&
@@ -540,7 +575,7 @@
       ? tokens.findIndex((_, i) => accountPhraseAt(tokens, i)) : -1;
     // "returned" is action context, not part of a customer's name.
     const returnModifier = intent === 'pay' ? tokens.findIndex((word, i) =>
-      word === 'తిరిగి' && completedRepayment.has(tokens[i + 1]) && amount.used.size > 0 &&
+      (word === 'తిరిగి' || word === 'tirigi') && completedRepayment.has(tokens[i + 1]) && amount.used.size > 0 &&
       [...amount.used].some(index => index < i)) : -1;
     // Strip a payment method only when an explicit suffix follows the money.
     // A customer called Cash or UPI is otherwise a valid account name.

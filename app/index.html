@@ -1567,6 +1567,21 @@ async function handle(text, { review = false, fromMic = false, sample = false } 
   if (p.intent === 'outstanding') {
     return say(refreshLedger() ? outstandingText() : message().unreadable);
   }
+  if (p.intent.startsWith('customer:')) {
+    if (!refreshLedger()) return say(message().unreadable);
+    const account=KhataCore.accountKey(p.name,aliases);
+    const customer=KhataCore.customerBalances(entries,aliases).get(account);
+    if (!customer) return showCommandError(ui().missing(p.name),fromMic?text:null);
+    const totals=KhataCore.periodTotals(entries.filter(entry=>KhataCore.accountKey(entry.key,aliases)===account),'today',new Date());
+    const paid=p.intent==='customer:paymentsToday';
+    const amount=format(paid?totals.received:totals.given);
+    const labels={
+      en:()=>customer.name+(paid?' repaid ₹':' took credit of ₹')+amount+' today.',
+      hi:()=>customer.name+' ने आज ₹'+amount+(paid?' जमा किए।':' उधार लिए।'),
+      te:()=>customer.name+' ఈరోజు ₹'+amount+(paid?' చెల్లించారు.':' అప్పు తీసుకున్నారు.')
+    };
+    return say(labels[$('lang').value]());
+  }
   if (p.intent.startsWith('report:')) {
     if (!refreshLedger()) return say(message().unreadable);
     const period = p.intent.slice(7);
