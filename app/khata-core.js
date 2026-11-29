@@ -385,11 +385,24 @@
     'అందరి బాకీ ఎంత', 'మొత్తం బాకీ ఎంత', 'మొత్తం బాకీ', 'అందరి మొత్తం బాకీ ఎంత'
   ]);
 
+  const periodQuestions = new Map([
+    ['yesterday total','yesterday'], ['what was yesterday total','yesterday'], ['show yesterday total','yesterday'],
+    ['last seven days total','week'], ['last 7 days total','week'], ['weekly total','week'], ['total for the last seven days','week'],
+    ['this month total','month'], ['monthly total','month'], ['month to date total','month'], ['show this month total','month'],
+    ['कल का कुल हिसाब','yesterday'], ['बीते सात दिनों का कुल हिसाब','week'], ['इस महीने का कुल हिसाब','month'],
+    ['kal ka total','yesterday'], ['pichle saat din ka total','week'], ['is mahine ka total','month'],
+    ['నిన్నటి మొత్తం','yesterday'], ['గత ఏడు రోజుల మొత్తం','week'], ['ఈ నెల మొత్తం','month']
+  ]);
+
   function parse(text, { expectingAmount = false, expectingName = false } = {}) {
     const tokens = tokenize(text);
     const has = group => tokens.some(word => group.has(word));
     const phrase = tokens.filter(word => word !== '(').join(' ');
     const undoText = phrase.replace(/^please | please$/g, '');
+    if (periodQuestions.has(undoText)) {
+      const intent = 'report:' + periodQuestions.get(undoText);
+      return { intent, explicitIntent: intent, name: '', amount: null, invalidAmount: false, multipleAmounts: false };
+    }
     if (outstandingQuestions.has(undoText)) {
       return { intent: 'outstanding', explicitIntent: 'outstanding', name: '', amount: null, invalidAmount: false, multipleAmounts: false };
     }
@@ -619,6 +632,32 @@
     return { given: given / 100, received: received / 100 };
   }
 
+  // Local calendar boundaries are constructed as dates rather than subtracting
+  // 24-hour milliseconds, so days around daylight-saving transitions remain valid.
+  function periodTotals(entries, period, now = new Date()) {
+    const year = now.getFullYear(), month = now.getMonth(), day = now.getDate();
+    const today = new Date(year, month, day);
+    let start, end;
+    if (period === 'yesterday') {
+      start = new Date(year, month, day - 1); end = today;
+    } else if (period === 'week') {
+      start = new Date(year, month, day - 6); end = new Date(year, month, day + 1);
+    } else if (period === 'month') {
+      start = new Date(year, month, 1); end = new Date(year, month, day + 1);
+    } else if (period === 'today') {
+      start = today; end = new Date(year, month, day + 1);
+    } else throw Error('Unknown report period');
+    let given = 0, received = 0, count = 0;
+    for (const entry of entries) {
+      if (entry.ts < +start || entry.ts >= +end) continue;
+      if (entry.type === 'add') given += toPaise(entry.amount);
+      else if (entry.type === 'pay') received += toPaise(entry.amount);
+      else continue;
+      count++;
+    }
+    return { given: given / 100, received: received / 100, count, start: +start, end: +end };
+  }
+
   function transactionCsv(entries, aliases) {
     const customers = customerBalances(entries, aliases);
     const rows = ['Timestamp (UTC),Customer,Transaction type,Amount (INR)'];
@@ -635,6 +674,6 @@
     return rows.join('\r\n') + '\r\n';
   }
 
-  g.KhataCore = { parse, canSaveImmediately, isSimpleSpokenName, readAmount, revisedAmount, key, accountKey, recentRepeat, balanceOf, customerBalances, outstandingTotals, ledgerAmountsFit, maxExactPaise, todayTotal, entryPaise, transactionCsv };
+  g.KhataCore = { parse, canSaveImmediately, isSimpleSpokenName, readAmount, revisedAmount, key, accountKey, recentRepeat, balanceOf, customerBalances, outstandingTotals, ledgerAmountsFit, maxExactPaise, todayTotal, periodTotals, entryPaise, transactionCsv };
   if (typeof module !== 'undefined') module.exports = g.KhataCore;
 })(typeof window !== 'undefined' ? window : globalThis);

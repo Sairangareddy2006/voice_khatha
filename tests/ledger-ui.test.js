@@ -1885,3 +1885,28 @@ test('customer filters, sorting and bounded pages preserve exact global totals',
   assert.equal(app.get('outstanding').textContent,total);
   assert.equal(app.storage.get('khata'),raw);
 });
+
+test('spoken period reports remain read-only, preserve drafts and update at midnight',async()=>{
+  const app=page();
+  app.setClock(new Date(2026,10,30,23,59));
+  await app.submit('Ravi','add','500.25');
+  app.setClock(new Date(2026,11,1,10));
+  await app.submit('Ravi','pay','100.05');
+  await app.speak('Ravi paid 200');
+  const raw=app.storage.get('khata'), draft=app.get('review-entry').textContent;
+  await app.speak('weekly total');
+  assert.match(app.get('report-result').textContent,/Credit given ₹500.25, repayments ₹100.05 · 2 transactions/);
+  await app.speak('this month total');
+  assert.match(app.get('report-result').textContent,/Credit given ₹0, repayments ₹100.05 · 1 transactions/);
+  await app.speak("yesterday's total");
+  assert.match(app.get('report-result').textContent,/Credit given ₹500.25, repayments ₹0 · 1 transactions/);
+  assert.equal(app.get('review-entry').textContent,draft);
+  assert.equal(app.storage.get('khata'),raw);
+  app.setClock(new Date(2026,11,2));app.focus();
+  assert.match(app.get('report-result').textContent,/Credit given ₹0, repayments ₹100.05 · 1 transactions/);
+  app.get('report-period').value='week';app.get('report-period').onchange();
+  assert.match(app.get('report-result').textContent,/2 transactions/);
+  app.storage.set('khata','{broken');app.notifyStorage();
+  assert.equal(app.get('period-reports').hidden,true);
+  assert.equal(app.get('report-result').textContent,'');
+});

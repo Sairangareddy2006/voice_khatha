@@ -477,3 +477,32 @@ test('integer-paise totals match a BigInt reference across a deterministic 2,000
   assert.equal(totals.due, Number(due) / 100);
   assert.equal(totals.advance, Number(advance) / 100);
 });
+
+test('read-only calendar report intents are explicit and multilingual',()=>{
+  for(const [command,period] of [
+    ["yesterday's total?",'yesterday'],['weekly total','week'],['last 7 days total','week'],
+    ['this month total','month'],['कल का कुल हिसाब','yesterday'],
+    ['बीते सात दिनों का कुल हिसाब','week'],['इस महीने का कुल हिसाब','month'],
+    ['నిన్నటి మొత్తం','yesterday'],['గత ఏడు రోజుల మొత్తం','week'],['ఈ నెల మొత్తం','month']
+  ]) {
+    const p=K.parse(command);assert.equal(p.intent,'report:'+period,command);
+    assert.equal(p.amount,null);assert.equal(p.name,'');
+    assert.equal(K.canSaveImmediately(command,'','add'),false);
+  }
+  assert.equal(K.parse('Ravi paid 100 yesterday').intent,'blocked');
+});
+test('period reports use exact paise and exclusive local calendar boundaries',()=>{
+  const now=new Date(2026,11,2,12);
+  const entry=(day,amount,type='add')=>({ts:+day,amount,type});
+  const rows=[entry(new Date(2026,10,25,23,59),999),entry(new Date(2026,10,26),.1),
+    entry(new Date(2026,11,1),.2),entry(new Date(2026,11,1,23,59),.3,'pay'),
+    entry(new Date(2026,11,2),.4),entry(new Date(2026,11,3),999)];
+  const week=K.periodTotals(rows,'week',now),month=K.periodTotals(rows,'month',now),yesterday=K.periodTotals(rows,'yesterday',now);
+  assert.deepEqual(week,{given:.7,received:.3,count:4,start:+new Date(2026,10,26),end:+new Date(2026,11,3)});
+  assert.deepEqual(month,{given:.6,received:.3,count:3,start:+new Date(2026,11,1),end:+new Date(2026,11,3)});
+  assert.deepEqual(yesterday,{given:.2,received:.3,count:2,start:+new Date(2026,11,1),end:+new Date(2026,11,2)});
+  const year=K.periodTotals([],'yesterday',new Date(2027,0,1));
+  assert.equal(year.start,+new Date(2026,11,31));
+  const leap=K.periodTotals([],'yesterday',new Date(2028,2,1));
+  assert.equal(leap.start,+new Date(2028,1,29));
+});

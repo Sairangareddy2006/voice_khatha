@@ -54,6 +54,8 @@ td,#history-list li,#alias-list li,#review p,#heard,#msg{overflow-wrap:anywhere}
 #customer-count,#app-update{font-size:15px;margin:8px 0}
 #app-update{background:#e8f1ff;border:1px solid #bed2ed;border-radius:8px;padding:10px}
 #customer-more{font-size:16px;margin-top:8px}
+#report-period-wrap{display:grid;gap:5px;font-size:16px;margin-top:10px}
+#report-range,#report-result{font-size:16px;margin:8px 0}
 button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid #245c88;outline-offset:3px}
 @media(max-width:320px){#customer-filters{grid-template-columns:1fr}#receipt dl{grid-template-columns:1fr}}
 #customer-search,#statement-text{box-sizing:border-box;width:100%;font:inherit;padding:8px;border:1px solid #bbb;border-radius:8px}
@@ -165,6 +167,14 @@ form input{box-sizing:border-box;width:100%;font:inherit;padding:8px;border:1px 
 </div>
 <p id="customer-count" role="status"></p>
 <table id="list"></table><button id="customer-more" type="button" hidden></button><p id="outstanding"></p><p id="today"></p>
+<details id="period-reports">
+  <summary id="report-label"></summary>
+  <label id="report-period-wrap"><span id="report-period-label"></span><select id="report-period">
+    <option id="report-week" value="week"></option><option id="report-month" value="month"></option>
+    <option id="report-yesterday" value="yesterday"></option>
+  </select></label>
+  <p id="report-range"></p><p id="report-result" role="status"></p>
+</details>
 <details id="transcript"><summary id="transcript-label"></summary>
   <form id="transcript-form">
     <label><span id="transcript-input-label"></span><input id="transcript-input" required></label>
@@ -1099,6 +1109,40 @@ const maxBackupBytes = 8 * 1024 * 1024;
 const accountName = (key, fallback, links = aliases) => links.get(KhataCore.key(key))?.name ?? fallback;
 let dayRollover;
 
+const reportLabels = {
+  en: { title:'Period reports', choose:'Report period', week:'Last 7 days (including today)', month:'Month to date', yesterday:'Yesterday',
+    result:(given,received,count)=>'Credit given ₹'+given+', repayments ₹'+received+' · '+count+' transactions' },
+  hi: { title:'समय के अनुसार हिसाब', choose:'समय चुनें', week:'पिछले 7 दिन (आज सहित)', month:'इस महीने अब तक', yesterday:'कल',
+    result:(given,received,count)=>'उधार ₹'+given+', वसूली ₹'+received+' · '+count+' लेन-देन' },
+  te: { title:'కాలానుసార లెక్కలు', choose:'కాలం ఎంచుకోండి', week:'గత 7 రోజులు (ఈ రోజు సహా)', month:'ఈ నెల ఇప్పటివరకు', yesterday:'నిన్న',
+    result:(given,received,count)=>'అప్పు ₹'+given+', వసూళ్లు ₹'+received+' · '+count+' లావాదేవీలు' }
+};
+const reportText = () => reportLabels[$('lang').value];
+function reportSummary(period, now = new Date()) {
+  const totals = KhataCore.periodTotals(entries, period, now);
+  const date = new Intl.DateTimeFormat(language().v, {dateStyle:'medium'});
+  const range = date.format(totals.start) + ' – ' + date.format(totals.end - 1);
+  return { range, result: reportText().result(format(totals.given), format(totals.received), totals.count) };
+}
+function drawReports(now = new Date()) {
+  if (!$('storage').hidden) {
+    $('period-reports').hidden = true;
+    $('report-range').textContent = '';
+    $('report-result').textContent = '';
+    return;
+  }
+  $('period-reports').hidden = false;
+  const value = $('report-period').value;
+  const period = ['week','month','yesterday'].includes(value) ? value : 'week';
+  const report = reportSummary(period, now);
+  const range = $('report-range'), result = $('report-result');
+  const oldReply = range.textContent + '. ' + result.textContent;
+  range.textContent = report.range;
+  result.textContent = report.result;
+  if ($('msg').textContent === oldReply) $('msg').textContent = report.range + '. ' + report.result;
+}
+$('report-period').onchange = () => drawReports();
+
 function drawToday(now = new Date()) {
   if (!$('storage').hidden) return;
   const totals = KhataCore.todayTotal(entries, now);
@@ -1112,6 +1156,7 @@ function drawToday(now = new Date()) {
 function scheduleDayRollover() {
   const now = new Date();
   drawToday(now);
+  drawReports(now);
   const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   window.clearTimeout(dayRollover);
   dayRollover = window.setTimeout(scheduleDayRollover, midnight - now);
@@ -1191,6 +1236,7 @@ function draw() {
   $('outstanding').textContent = readable ? outstandingText() : '';
   if (readable) drawToday();
   else $('today').textContent = '';
+  drawReports();
   $('storage').textContent = message().unreadable;
   const names = $('customers');
   names.replaceChildren();
@@ -1473,6 +1519,14 @@ async function handle(text, { review = false, fromMic = false, sample = false } 
   }
   if (p.intent === 'outstanding') {
     return say(refreshLedger() ? outstandingText() : message().unreadable);
+  }
+  if (p.intent.startsWith('report:')) {
+    if (!refreshLedger()) return say(message().unreadable);
+    const period = p.intent.slice(7);
+    $('report-period').value = period;
+    $('period-reports').open = true;
+    drawReports();
+    return say($('report-range').textContent + '. ' + $('report-result').textContent);
   }
   if (p.intent === 'total') {
     return say(refreshLedger() ? $('today').textContent : message().unreadable);
@@ -2335,6 +2389,8 @@ function drawLanguage() {
     'customer-filter-settled': listText().settled, 'customer-sort-label': listText().sort,
     'customer-sort-original': listText().original, 'customer-sort-due': listText().highest,
     'customer-sort-name': listText().name, 'customer-more': listText().more,
+    'report-label': reportText().title, 'report-period-label': reportText().choose,
+    'report-week': reportText().week, 'report-month': reportText().month, 'report-yesterday': reportText().yesterday,
     'statement-notice': accountText().notice, 'statement-download': accountText().download, 'statement-close': accountText().close,
     'cancel-question': counterLabels.cancelQuestion,
     'undo-confirm': counterLabels.undoConfirm, 'undo-keep': counterLabels.undoKeep,

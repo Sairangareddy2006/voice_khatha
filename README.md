@@ -100,6 +100,8 @@ Unreadable storage hides balance, receipt, and history displays until validated 
 
 Customer accounts can be filtered by dues, advances or settlement, sorted by balance or name, and shown 30 at a time. Search and filtering do not change the overall ledger totals. App updates wait for older tabs to close instead of taking over an active session; the interface announces a waiting update. If the installed page/parser cache is partially missing, requests fail rather than mixing code versions. This is tested with simulated worker APIs, not a native browser lifecycle.
 
+Period reports support yesterday, the last seven calendar days (including today), and month to date, via a localized selector or explicit voice queries such as “weekly total”, “इस महीने का कुल हिसाब”, and “గత ఏడు రోజుల మొత్తం”. Reports count active transactions and sum exact paise, use the device's local calendar boundaries, and do not change the ledger or discard an open draft. They reflect corrected records, not the pre-correction audit history.
+
 Amounts are tracked to the paise. Saves and backup restores that would exceed the ledger’s exact range or include fractions of a paise are refused before storage changes.
 
 Choose **Start hands-free** on a compatible browser to record a sale, record a repayment, or ask for the balance without tapping the mic between commands. A clear transaction saves and reads back the new balance. The app listens again after each reply. Say **“stop hands-free”**, tap **Stop hands-free**, or leave the tab to end the session. A listening timeout, browser audio error, or reply that fails to finish within 30 seconds also ends the session and opens the fallback controls.

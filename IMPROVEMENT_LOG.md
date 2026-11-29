@@ -27,3 +27,7 @@ Branch: improvement. Never change main or use GitHub Actions or scheduled tasks.
 ## Milestone 5 — usable large account lists and safer offline updates
 - Search-compatible balance filters, sorting and 30-row pagination; accessible focus styling and update status. Service worker no longer forces activation/claim; rejects partially cached paired assets.
 - 81 parser, 56 simulated UI, 3 simulated offline callbacks passed. Native lifecycle and visual testing remain outstanding.
+
+## Milestone 6 — calendar-aware read-only financial reporting
+- Multilingual report commands and selector for yesterday, rolling seven calendar days and month to date; exact paise and transaction counts; local-date rollover, leap/year boundary, open-draft and corrupt-storage coverage.
+- 83 parser, 57 simulated UI, 3 simulated offline callbacks passed. Reports use local calendar dates, not fixed 24-hour windows. Native browser validation remains outstanding.
