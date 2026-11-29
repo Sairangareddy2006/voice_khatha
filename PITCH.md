@@ -46,6 +46,12 @@ Source commit `8603011`: 164 isolated test callbacks passed (89 parser, 67 simul
 
 For Q&A: demonstrate a Telugu compound amount, a read-only daily account query, a private reminder with recipient language selection, and an encrypted backup in a separate shop profile. Keep the original three-minute voice-first story focused. No rival runtime ranking is established. The older video/deck remain historical; full native browser/Docker and physical microphone tests are outstanding.
 
+## Further verified engineering — 3a7f4ec
+
+175 isolated test callbacks passed (94 parser, 73 simulated UI, 4 simulated offline, 2 release, 2 evaluation). Three previously native-tested Web Crypto checks still apply to unchanged crypto/test blobs. The original targeted 61-transcript benchmark remains passing.
+
+New Q&A demonstrations: reject “Ravi paid 100 twice”, then record an explicit advance; open the credit aging estimate (oldest credit allocated first, not an invoice due date); enable quiet counter mode to suppress spoken responses; inspect the compact backup capacity and optional persistent storage permission. The aging computation reconciles exactly to positive outstanding balances, with a seeded 1,500-entry stress test. Browser quota may be lower than the 8 MiB import limit, persistence cannot prevent deliberate deletion, and quiet mode does not guarantee local microphone processing. The full browser/Docker/audio path and old deck/video remain unverified or historical as noted above.
+
 ## Before presenting
 
 Run the server from the project directory. This is the Python 3 command for Windows.
