@@ -52,6 +52,12 @@ For Q&A: demonstrate a Telugu compound amount, a read-only daily account query, 
 
 New Q&A demonstrations: reject “Ravi paid 100 twice”, then record an explicit advance; open the credit aging estimate (oldest credit allocated first, not an invoice due date); enable quiet counter mode to suppress spoken responses; inspect the compact backup capacity and optional persistent storage permission. The aging computation reconciles exactly to positive outstanding balances, with a seeded 1,500-entry stress test. Browser quota may be lower than the 8 MiB import limit, persistence cannot prevent deliberate deletion, and quiet mode does not guarantee local microphone processing. The full browser/Docker/audio path and old deck/video remain unverified or historical as noted above.
 
+## Further verified dialogue and financial reporting — 8257d55
+
+181 isolated callbacks passed (96 parser, 77 simulated UI, 4 simulated offline, 2 release, 2 evaluation). Three previously native-tested cryptography checks remain applicable to unchanged source/test blobs. The existing targeted 61-transcript benchmark remains passing.
+
+For Q&A, show a refused question-shaped amount correction, the unchanged full-settlement review, and opening/closing credit positions with advances displayed separately. Incomplete payment follow-ups are refused after a linked account changes; hiding the page stops microphone recognition and spoken replies. Period positions are reconstructions using current corrected entries and current linked names, not historical audit snapshots or revenue reports. Full browser, Docker, microphone and independent competitor validation remain outstanding.
+
 ## Before presenting
 
 Run the server from the project directory. This is the Python 3 command for Windows.
