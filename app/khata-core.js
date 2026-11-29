@@ -166,6 +166,17 @@
     return Number.isNaN(amount) ? null : amount;
   }
 
+  // Keep a transcript a single bounded instruction. Preserve digit grouping,
+  // decimal punctuation, Indic joiners and ordinary terminal punctuation.
+  function acceptableCommand(text) {
+    if(typeof text!=='string'||text.length>2048)return false;
+    if(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/u.test(text))return false;
+    const trimmed=text.trim();
+    return !/[\r\n\u2028\u2029;]/u.test(trimmed) &&
+      !/\p{Nd}\s*[.!।]\s+\p{L}/u.test(trimmed) &&
+      !/\p{Nd}\s*[(\/]\s*\p{L}/u.test(trimmed);
+  }
+
   function tokenize(text) {
     return normalizeMoney(text.toLowerCase().normalize())
       .replace(/[’]/g, "'").replace(/'s(?=\W|$)/g, '')
@@ -252,6 +263,7 @@
   }
 
   function canSaveImmediately(text, name, intent) {
+    if(!acceptableCommand(text))return false;
     const tokens = tokenize(text);
     const parsed = parse(text);
     if (parsed.explicitIntent !== intent || parsed.invalidAmount || parsed.amount === null ||
@@ -375,6 +387,7 @@
   }
 
   function revisedAmount(text) {
+    if(!acceptableCommand(text))return undefined;
     const match = text.trim().match(/^(?:(?:change|correct|set)\s+(?:the\s+)?amount\s+to|(?<hindi>राशि\s+बदलकर)|మొత్తం\s+మార్చి)\s+(?<amountText>.+)$/iu);
     if (!match) return undefined;
     const { hindi, amountText } = match.groups;
@@ -419,6 +432,7 @@
   ]);
 
   function parse(text, { expectingAmount = false, expectingName = false } = {}) {
+    if(!acceptableCommand(text))return {intent:'blocked',explicitIntent:'blocked',name:'',amount:null,invalidAmount:false};
     const tokens = tokenize(text);
     const has = group => tokens.some(word => group.has(word));
     const phrase = tokens.filter(word => word !== '(').join(' ');
@@ -559,6 +573,10 @@
         tokens.slice(lastAmount + 1).some(word => directionPrepositions.has(word));
       const questionTag = tokens.at(-1) === 'right' && lastAmount < tokens.length - 1;
       const tail = tokens.slice(lastAmount + 1);
+      // In a completed English amount phrase, a comma followed by another
+      // name is not part of the payer. Do not merge it into a new account.
+      const separatedName = intent==='pay' && tokens.some(word=>completedEnglishPayment.has(word)) &&
+        /\p{Nd}(?:\s*(?:rupees?|rs|inr|₹))?\s*,\s*(?!thanks\b|thank you\b|please\b|today\b|in cash\b|via upi\b)\p{L}/iu.test(text);
       const unsupportedContext = tail.some(word => weekdays.has(word) || unsupportedQualifiers.has(word) || unsafeTail.has(word)) ||
         tail.some((word, i) => word === 'last' || word === 'previous' ||
           (word === 'this' && ['morning', 'afternoon', 'evening', 'week', 'month'].includes(tail[i + 1])));
@@ -566,7 +584,7 @@
       // customer name or reinterpret a different unit, date or payment direction.
       // "in advance" explicitly describes a payment; other advance wording
       // is not interpreted as a date or a second account.
-      if (hasForeignSymbol || hasOtherUnits || hasOtherDate || ambiguousDirection || questionTag || unsupportedContext) return blocked;
+      if (hasForeignSymbol || hasOtherUnits || hasOtherDate || ambiguousDirection || questionTag || unsupportedContext || separatedName) return blocked;
     }
     // Reject explicit unsupported numeric formats even if the tokenizer found no valid number.
     if ((intent === 'pay' || intent === 'add' || expectingAmount) &&
@@ -856,6 +874,6 @@
     return rows.join('\r\n') + '\r\n';
   }
 
-  g.KhataCore = { parse, canSaveImmediately, isSimpleSpokenName, readAmount, revisedAmount, key, accountKey, recentRepeat, balanceOf, customerBalances, outstandingTotals, creditAging, utf8Size, ledgerAmountsFit, maxExactPaise, todayTotal, periodTotals, periodPosition, dailyPeriod, dailyPeriodCsv, entryPaise, transactionCsv };
+  g.KhataCore = { parse, acceptableCommand, canSaveImmediately, isSimpleSpokenName, readAmount, revisedAmount, key, accountKey, recentRepeat, balanceOf, customerBalances, outstandingTotals, creditAging, utf8Size, ledgerAmountsFit, maxExactPaise, todayTotal, periodTotals, periodPosition, dailyPeriod, dailyPeriodCsv, entryPaise, transactionCsv };
   if (typeof module !== 'undefined') module.exports = g.KhataCore;
 })(typeof window !== 'undefined' ? window : globalThis);

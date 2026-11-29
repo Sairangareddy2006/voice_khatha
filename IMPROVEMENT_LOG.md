@@ -92,3 +92,7 @@ Branch: improvement. Never change main or use GitHub Actions or scheduled tasks.
 ## Milestone 21 — daily credit and collection trends
 - Exact integer-paise local-calendar breakdown with idle days, localized accessible table, aggregate CSV refreshed from storage, and practice/corruption guards. No customer names in summary export.
 - 186 isolated callbacks passed; source archive needs refresh. Browser/audio/Docker outstanding; no Actions or main modifications.
+
+## Milestone 22 — bounded single-instruction transcripts
+- Reject oversized, multi-line, control-character and ambiguous separated customer inputs before tokenization or financial review. Preserve ordinary grouped currency and regional script handling. Keep open review unchanged on rejected input.
+- 188 isolated callbacks passed; native browser/audio/Docker outstanding. Source archive needs refresh.

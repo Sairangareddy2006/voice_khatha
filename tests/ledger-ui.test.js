@@ -2282,3 +2282,15 @@ test('daily report shows idle days and exports the latest aggregate without cust
   assert.equal(practice.get('daily-report-export').hidden,true);
   practice.get('daily-report-export').onclick();assert.equal(await practice.downloaded(),undefined);
 });
+
+test('ambiguous punctuation and oversized transcripts cannot create or overwrite a review',async()=>{
+  const app=page();await app.submit('Ravi','add','500');const raw=app.storage.get('khata');
+  for(const q of ['Ravi paid 100, Meera','Ravi paid 100; Meera','Ravi paid 100 (Meera)','Ravi paid 100\nMeera','Ravi paid 100 '+'x'.repeat(2048)]){
+    await app.speak(q);assert.equal(app.get('review').hidden,true);
+    assert.equal(app.storage.get('khata'),raw);
+  }
+  await app.speak('Ravi paid 100');const review=app.get('review-entry').textContent;
+  await app.speak('Meera paid 100\nRavi');
+  assert.equal(app.get('review-entry').textContent,review);
+  assert.equal(app.storage.get('khata'),raw);
+});

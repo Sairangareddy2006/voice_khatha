@@ -197,7 +197,7 @@ form input{box-sizing:border-box;width:100%;font:inherit;padding:8px;border:1px 
 </details>
 <details id="transcript"><summary id="transcript-label"></summary>
   <form id="transcript-form">
-    <label><span id="transcript-input-label"></span><input id="transcript-input" required></label>
+    <label><span id="transcript-input-label"></span><input id="transcript-input" maxlength="2048" required></label>
     <button id="transcript-submit" type="submit"></button>
   </form>
 </details>
@@ -915,6 +915,7 @@ const speechChoiceLabels = {
   te: { ambiguous: 'మైక్ వేర్వేరు ఆదేశాలను గుర్తించింది. ఏ మార్పూ జరగలేదు. ఒక మాటను ఎంచుకుని సరిచూడండి లేదా మళ్లీ చెప్పండి.', choices: 'సంభావ్య ఆదేశాలు — ఎంచుకున్నంత మాత్రాన ఏదీ నమోదు కాదు' }
 };
 function speechFingerprint(text) {
+  if(!KhataCore.acceptableCommand(text))return 'blocked:'+String(text).slice(0,2048);
   const command = text.trim().toLowerCase().normalize().replace(/[.।!]$/, '');
   for (const [kind, vocabulary] of [
     ['confirm', reviewCommands], ['repeat', repeatCommands], ['undo-confirm', confirmUndoCommands],
@@ -1693,6 +1694,12 @@ async function updateLedger(change, { reset = false, restore = null, expectedRaw
 }
 
 async function handle(text, { review = false, fromMic = false, sample = false } = {}) {
+  if(!KhataCore.acceptableCommand(text)){
+    $('heard').textContent='';
+    if(draft)return showCommandError(counter().draftKept,null);
+    pending=null;
+    return say(control().blocked);
+  }
   $('heard').textContent = '“' + text + '”';
   const l = language();
   const command = text.trim().toLowerCase().replace(/[.।!]$/, '');

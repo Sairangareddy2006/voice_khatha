@@ -655,3 +655,15 @@ test('daily report includes idle days and reconciles exact paise across month bo
   assert.deepEqual(K.dailyPeriod(rows,'week',now).map(d=>d.date),['2026-10-28','2026-10-29','2026-10-30','2026-10-31','2026-11-01','2026-11-02','2026-11-03']);
   assert.equal(K.dailyPeriodCsv(rows,'month',now),'Local date,Credit given (INR),Repayments (INR),Transactions\r\n2026-11-01,0.20,0.10,2\r\n2026-11-02,0.00,0.00,0\r\n2026-11-03,0.00,0.11,1\r\n');
 });
+
+test('bounded single-instruction input rejects hidden controls and separated customer fragments',()=>{
+  for(const q of ['Ravi paid 100; Meera','Ravi paid 100. Meera','Ravi paid 100\nMeera','Ravi paid 100, Meera','Ravi paid 100 (Meera)','Ravi paid 100 / Meera','Ravi paid 100\u202e','Ravi paid 100 '+'x'.repeat(2048)]){
+    assert.equal(K.parse(q).intent,'blocked',q.slice(0,80));
+    assert.equal(K.canSaveImmediately(q,'Ravi','pay'),false);
+  }
+  for(const q of ['Ravi paid 1,25,000.50','Ravi paid 100.','Ravi paid 100, thanks','Ravi paid 100, thank you','శర్మ గారికి 300 అప్పు రాయి']){
+    const p=K.parse(q);assert.ok(['pay','add'].includes(p.intent),q);assert.ok(p.amount>0,q);
+  }
+  assert.equal(K.parse(null).intent,'blocked');
+  assert.equal(K.revisedAmount('change amount to 100\nMeera'),undefined);
+});

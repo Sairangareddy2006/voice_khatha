@@ -134,6 +134,8 @@ Correction and undo confirmations require the same serialized ledger snapshot th
 
 Period reports also contain a collapsible daily breakdown (including days with no transactions) and a downloadable aggregate CSV in shop mode. Local calendar dates are used rather than fixed 24-hour intervals. CSV contains only dates, credit totals, repayment totals and transaction counts, never customer names. It is not a total-revenue report.
 
+Voice and pasted transcripts are limited to one instruction (2,048 UTF-16 code units). Multi-line and semicolon-separated text, bidirectional override controls, and certain ambiguous customer fragments following amounts are refused; ordinary decimal/grouped amounts and Indic joiners are retained. Enter transactions one at a time.
+
 Amounts are tracked to the paise. Saves and backup restores that would exceed the ledger’s exact range or include fractions of a paise are refused before storage changes.
 
 Choose **Start hands-free** on a compatible browser to record a sale, record a repayment, or ask for the balance without tapping the mic between commands. A clear transaction saves and reads back the new balance. The app listens again after each reply. Say **“stop hands-free”**, tap **Stop hands-free**, or leave the tab to end the session. A listening timeout, browser audio error, or reply that fails to finish within 30 seconds also ends the session and opens the fallback controls.
