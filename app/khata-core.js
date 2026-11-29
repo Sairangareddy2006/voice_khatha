@@ -390,6 +390,9 @@
     ['yesterday total','yesterday'], ['what was yesterday total','yesterday'], ['show yesterday total','yesterday'],
     ['last seven days total','week'], ['last 7 days total','week'], ['weekly total','week'], ['total for the last seven days','week'],
     ['this month total','month'], ['monthly total','month'], ['month to date total','month'], ['show this month total','month'],
+    ['last month total','previousMonth'], ['previous month total','previousMonth'], ['total for last month','previousMonth'],
+    ['पिछले महीने का कुल हिसाब','previousMonth'], ['pichle mahine ka total','previousMonth'], ['గత నెల మొత్తం','previousMonth'],
+    ['show me total this month','month'], ['show me last month total','previousMonth'],
     ['कल का कुल हिसाब','yesterday'], ['बीते सात दिनों का कुल हिसाब','week'], ['इस महीने का कुल हिसाब','month'],
     ['kal ka total','yesterday'], ['pichle saat din ka total','week'], ['is mahine ka total','month'],
     ['నిన్నటి మొత్తం','yesterday'], ['గత ఏడు రోజుల మొత్తం','week'], ['ఈ నెల మొత్తం','month']
@@ -495,6 +498,11 @@
     else if (has(today) && !amount.used.size) explicitIntent = 'total';
 
     const intent = explicitIntent || (amount.used.size ? 'add' : 'unknown');
+    // Exact period phrases were handled above. Refuse unsupported historical
+    // queries rather than returning the current balance or today's total.
+    if ((intent === 'total' || intent === 'balance') &&
+      (has(nonToday) || has(weekdays) || tokens.some(word =>
+        ['last','previous','week','month','year','pichle','mahine','पिछले','महीने','साल','హफ्ता','వారం','నెల','సంవత్సరం','గత','నిన్నటి'].includes(word)))) return blocked;
     if ((question && (intent === 'add' || intent === 'pay')) ||
       (intent === 'pay' && hasRefundDirection && !incoming)) return blocked;
     if ((intent === 'pay' || intent === 'add') && amount.used.size) {
@@ -659,6 +667,8 @@
       start = new Date(year, month, day - 6); end = new Date(year, month, day + 1);
     } else if (period === 'month') {
       start = new Date(year, month, 1); end = new Date(year, month, day + 1);
+    } else if (period === 'previousMonth') {
+      start = new Date(year, month - 1, 1); end = new Date(year, month, 1);
     } else if (period === 'today') {
       start = today; end = new Date(year, month, day + 1);
     } else throw Error('Unknown report period');

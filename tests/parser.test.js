@@ -521,3 +521,15 @@ test('goods quantities never become currency amounts or guessed ledger entries',
   }
   assert.equal(K.parse('Ravi took 100 rupees').amount,100);
 });
+
+test('previous month is a distinct calendar report; unsupported historical ranges are refused',()=>{
+  for(const phrase of ['last month total','previous month total','total for last month','पिछले महीने का कुल हिसाब','గత నెల మొత్తం'])
+    assert.equal(K.parse(phrase).intent,'report:previousMonth',phrase);
+  for(const phrase of ['last year total','last week total','this week total','last month Ravi balance','yesterday total credit'])
+    assert.equal(K.parse(phrase).intent,'blocked',phrase);
+  const e=(y,m,d,amount,type='add')=>({ts:+new Date(y,m,d),amount,type});
+  const rows=[e(2026,10,30,999),e(2026,11,1,0.1),e(2026,11,31,0.2),e(2026,11,31,0.15,'pay'),e(2027,0,1,999)];
+  assert.deepEqual(K.periodTotals(rows,'previousMonth',new Date(2027,0,7)),{given:0.3,received:0.15,count:3,start:+new Date(2026,11,1),end:+new Date(2027,0,1)});
+  const leap=K.periodTotals([],'previousMonth',new Date(2028,2,1));
+  assert.equal(leap.start,+new Date(2028,1,1));assert.equal(leap.end,+new Date(2028,2,1));
+});

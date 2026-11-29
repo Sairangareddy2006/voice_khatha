@@ -108,6 +108,8 @@ Period reports support yesterday, the last seven calendar days (including today)
 
 Prepare a private payment reminder from an exact saved customer account: “prepare payment reminder for Ravi”, “रवि को भुगतान की याद दिलाएँ”, or “రవి కి చెల్లింపు గుర్తు చేయండి”. The recipient language is independent of the interface language. Drafts never send a message or upload a customer name; only the shopkeeper can copy/download and share. The app refuses reminders for zero dues and advances, invalidates previews on ledger changes, and rejects recognized unit-bearing product quantities rather than guessing rupees. Itemized inventory billing is not supported; give the final INR total instead.
 
+Previous-month reports cover the full previous local calendar month, not the last 30 days. Unsupported historical ranges are refused rather than silently showing today. Customer statement lines show chronological running balances, including advances; if the statement changes before download, the changed preview must be reviewed and the download button pressed again.
+
 Amounts are tracked to the paise. Saves and backup restores that would exceed the ledger’s exact range or include fractions of a paise are refused before storage changes.
 
 Choose **Start hands-free** on a compatible browser to record a sale, record a repayment, or ask for the balance without tapping the mic between commands. A clear transaction saves and reads back the new balance. The app listens again after each reply. Say **“stop hands-free”**, tap **Stop hands-free**, or leave the tab to end the session. A listening timeout, browser audio error, or reply that fails to finish within 30 seconds also ends the session and opens the fallback controls.

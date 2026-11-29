@@ -40,3 +40,7 @@ Branch: improvement. Never change main or use GitHub Actions or scheduled tasks.
 - Exact-account reminder previews, independent recipient language, no automatic messaging; stale or settled account safeguards. Explicit refusal of recognized unit-bearing item quantities that otherwise could be mistaken for money.
 - Public READMEs reviewed: [GallaVoice](https://github.com/U-Gaurav187/GullaVoice), [Khata Vaani](https://github.com/anupriya2104/khata-vaani), [BolKhata](https://github.com/hasu7/Bolkhata), [Bol Hisaab](https://github.com/rishinavroop22/bol-hisaab), [BoliBill](https://github.com/mahalebhavesh25/bolibill), [Voice POS Bharat](https://github.com/ShivaGanesh1080-ops/voice-pos-bharat). Selected dialogue/intent/confirmation source inspected in Khata Vaani, Bol Hisaab and BoliBill. Rival claims not independently benchmarked; no rival code copied.
 - 85 parser, 59 simulated UI and 3 simulated offline callbacks passed; structural release validation passed. Real microphones, browser and native Node/Docker still pending. Source ZIP needs regeneration after this milestone.
+
+## Milestone 9 — accurate historical reports and running statements
+- Previous calendar month across year and leap boundaries; refuse unsupported historical queries and ambiguous named daily totals. Chronological statement running balances and stale download review.
+- 86 parser, 61 simulated UI and 3 simulated offline callbacks passed; structural release validation passed. Native Node/browser/Docker and live voice still pending.

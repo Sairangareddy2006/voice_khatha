@@ -1947,3 +1947,29 @@ test('practice reminder is isolated and item quantities leave the ledger unchang
   }
   assert.equal(app.storage.has('khata'),false);
 });
+
+test('previous-month reports and named ambiguous totals are read-only and correct',async()=>{
+  const app=page();app.setClock(new Date(2026,10,29));await app.submit('Ravi','add','100.05');
+  app.setClock(new Date(2026,11,1));await app.submit('Ravi','pay','25');
+  const before=app.storage.get('khata');await app.speak('last month total');
+  assert.equal(app.get('report-period').value,'previousMonth');
+  assert.match(app.get('report-result').textContent,/Credit given ₹100.05, repayments ₹0 · 1 transactions/);
+  await app.speak('last year total');assert.match(app.get('msg').textContent,/No change made/);
+  await app.speak('Ravi total');assert.match(app.get('msg').textContent,/No change made/);
+  assert.equal(app.storage.get('khata'),before);
+});
+test('customer statements include running balances and refuse stale one-click downloads',async()=>{
+  const app=page();app.setClock(new Date(2026,10,27));await app.submit('Ravi','add','500');
+  app.setClock(new Date(2026,10,28));await app.submit('Ravi','pay','600');
+  app.setClock(new Date(2026,10,29));await app.submit('Ravi','add','150');
+  app.get('list').children[0].children[0].children[0].onclick();
+  app.get('history-statement').onclick();
+  const lines=app.get('statement-text').value.split('\n');
+  assert.match(lines.at(-3),/₹500.*Amount due: ₹500/);
+  assert.match(lines.at(-2),/₹600.*Advance: ₹100/);
+  assert.match(lines.at(-1),/₹150.*Amount due: ₹50/);
+  const other=page(app.storage);await other.submit('Ravi','pay','50');
+  app.get('statement-download').onclick();
+  assert.match(app.get('statement-text').value,/Amount due: ₹0/);
+  assert.equal(app.get('statement-preview').hidden,false);
+});

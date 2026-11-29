@@ -173,7 +173,7 @@ form input{box-sizing:border-box;width:100%;font:inherit;padding:8px;border:1px 
   <summary id="report-label"></summary>
   <label id="report-period-wrap"><span id="report-period-label"></span><select id="report-period">
     <option id="report-week" value="week"></option><option id="report-month" value="month"></option>
-    <option id="report-yesterday" value="yesterday"></option>
+    <option id="report-yesterday" value="yesterday"></option><option id="report-previous-month" value="previousMonth"></option>
   </select></label>
   <p id="report-range"></p><p id="report-result" role="status"></p>
 </details>
@@ -1127,11 +1127,11 @@ const accountName = (key, fallback, links = aliases) => links.get(KhataCore.key(
 let dayRollover;
 
 const reportLabels = {
-  en: { title:'Period reports', choose:'Report period', week:'Last 7 days (including today)', month:'Month to date', yesterday:'Yesterday',
+  en: { title:'Period reports', choose:'Report period', week:'Last 7 days (including today)', month:'Month to date', yesterday:'Yesterday', previousMonth:'Previous calendar month',
     result:(given,received,count)=>'Credit given ₹'+given+', repayments ₹'+received+' · '+count+' transactions' },
-  hi: { title:'समय के अनुसार हिसाब', choose:'समय चुनें', week:'पिछले 7 दिन (आज सहित)', month:'इस महीने अब तक', yesterday:'कल',
+  hi: { title:'समय के अनुसार हिसाब', choose:'समय चुनें', week:'पिछले 7 दिन (आज सहित)', month:'इस महीने अब तक', yesterday:'कल', previousMonth:'पिछला पूरा महीना',
     result:(given,received,count)=>'उधार ₹'+given+', वसूली ₹'+received+' · '+count+' लेन-देन' },
-  te: { title:'కాలానుసార లెక్కలు', choose:'కాలం ఎంచుకోండి', week:'గత 7 రోజులు (ఈ రోజు సహా)', month:'ఈ నెల ఇప్పటివరకు', yesterday:'నిన్న',
+  te: { title:'కాలానుసార లెక్కలు', choose:'కాలం ఎంచుకోండి', week:'గత 7 రోజులు (ఈ రోజు సహా)', month:'ఈ నెల ఇప్పటివరకు', yesterday:'నిన్న', previousMonth:'గత పూర్తి నెల',
     result:(given,received,count)=>'అప్పు ₹'+given+', వసూళ్లు ₹'+received+' · '+count+' లావాదేవీలు' }
 };
 const reportText = () => reportLabels[$('lang').value];
@@ -1150,7 +1150,7 @@ function drawReports(now = new Date()) {
   }
   $('period-reports').hidden = false;
   const value = $('report-period').value;
-  const period = ['week','month','yesterday'].includes(value) ? value : 'week';
+  const period = ['week','month','yesterday','previousMonth'].includes(value) ? value : 'week';
   const report = reportSummary(period, now);
   const range = $('report-range'), result = $('report-result');
   const oldReply = range.textContent + '. ' + result.textContent;
@@ -1560,6 +1560,8 @@ async function handle(text, { review = false, fromMic = false, sample = false } 
     return say($('report-range').textContent + '. ' + $('report-result').textContent);
   }
   if (p.intent === 'total') {
+    // A named total is not a whole-shop daily report.
+    if (p.name && !['Sales','Credit','Repayment'].includes(p.name)) return showCommandError(control().blocked, fromMic ? text : null);
     return say(refreshLedger() ? $('today').textContent : message().unreadable);
   }
   if (p.intent === 'balance' && p.name) return lookupBalance(p.name, fromMic ? text : null);
@@ -2348,10 +2350,20 @@ function prepareStatement(account) {
     const date = new Intl.DateTimeFormat(language().v, { dateStyle: 'medium', timeStyle: 'short' });
     const safeName = customer.name.replace(/[\r\n\u2028\u2029\p{Cf}]+/gu, ' ');
     const money = paise => '₹' + format(paise / 100);
+    let running = 0;
+    // Sort by transaction time (stable for equal timestamps). A restored
+    // backup can have records in a different order than their dates.
+    const chronological = selected.slice().sort((a,b)=>a.ts-b.ts);
+    const detail = chronological.map(entry=>{
+      const paise=KhataCore.entryPaise(entry.type,entry.amount);
+      running+=paise;
+      return date.format(entry.ts)+' · '+types[entry.type]+' · '+money(Math.abs(paise))+
+        ' · '+(running<0?labels.advance:labels.due)+': '+money(Math.abs(running));
+    });
     return [labels.heading, safeName, labels.count + ': ' + selected.length,
       labels.credit + ': ' + money(credit), labels.payment + ': ' + money(payment),
       (customer.paise < 0 ? labels.advance : labels.due) + ': ' + money(Math.abs(customer.paise)), '',
-      ...selected.map(entry => date.format(entry.ts) + ' · ' + types[entry.type] + ' · ' + money(Math.abs(KhataCore.entryPaise(entry.type, entry.amount))))
+      ...detail
     ].join('\n');
   } catch { say(message().unreadable); return null; }
 }
@@ -2415,8 +2427,12 @@ $('statement-close').onclick = () => {
 $('statement-download').onclick = () => {
   if ($('statement-preview').hidden) return;
   const statement = prepareStatement(historyAccount);
-  if (statement === null) return;
-  $('statement-text').value = statement;
+  if (statement === null) { $('statement-preview').hidden = true; $('statement-text').value = ''; return; }
+  if (statement !== $('statement-text').value) {
+    $('statement-text').value = statement;
+    $('statement-text').focus();
+    return;
+  }
   downloadLedgerFile(statement, 'text/plain;charset=utf-8', 'voice-khata-statement.txt');
 };
 $('restore').onclick = () => $('backup-file').click();
@@ -2467,7 +2483,7 @@ function drawLanguage() {
     'customer-sort-original': listText().original, 'customer-sort-due': listText().highest,
     'customer-sort-name': listText().name, 'customer-more': listText().more,
     'report-label': reportText().title, 'report-period-label': reportText().choose,
-    'report-week': reportText().week, 'report-month': reportText().month, 'report-yesterday': reportText().yesterday,
+    'report-week': reportText().week, 'report-month': reportText().month, 'report-yesterday': reportText().yesterday, 'report-previous-month': reportText().previousMonth,
     'statement-notice': accountText().notice, 'statement-download': accountText().download, 'statement-close': accountText().close,
     'history-reminder': reminderText().action, 'reminder-notice': practiceMode ? reminderText().practice : reminderText().notice,
     'reminder-language-label': reminderText().language, 'reminder-download': reminderText().download, 'reminder-close': reminderText().close,
