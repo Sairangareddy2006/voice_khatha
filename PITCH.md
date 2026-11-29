@@ -58,6 +58,12 @@ New Q&A demonstrations: reject “Ravi paid 100 twice”, then record an explici
 
 For Q&A, show a refused question-shaped amount correction, the unchanged full-settlement review, and opening/closing credit positions with advances displayed separately. Incomplete payment follow-ups are refused after a linked account changes; hiding the page stops microphone recognition and spoken replies. Period positions are reconstructions using current corrected entries and current linked names, not historical audit snapshots or revenue reports. Full browser, Docker, microphone and independent competitor validation remain outstanding.
 
+## Further verified safeguards and daily collection trends — bc8a52b
+
+188 isolated callbacks passed (98 parser, 82 simulated UI, 4 simulated offline, 2 release, 2 evaluation). Three previously native-tested cryptography checks remain applicable to unchanged source/test blobs. The targeted 61-transcript evaluation remains passing.
+
+For Q&A, demonstrate a daily credit/repayment breakdown with zero-activity days and aggregate CSV without customer names, refusal of multi-command or oversized transcripts, and prevention of stale correction/undo after a transaction is replaced. Full-settlement reviews cannot be edited into partial payments. Historical reports reconstruct current corrected records and aliases; they are not total revenue or historical audit snapshots. Browser, Docker, physical microphone, and independent competitor testing remain outstanding.
+
 ## Before presenting
 
 Run the server from the project directory. This is the Python 3 command for Windows.
