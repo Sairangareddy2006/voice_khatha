@@ -2206,3 +2206,20 @@ test('hiding a page stops one-shot speech recognition and cancels private audio'
   assert.equal(app.storage.get('khata'),before);
   assert.equal(app.get('review').hidden,true);
 });
+
+test('period report distinguishes opening and closing receivables from unrelated advances',async()=>{
+  const app=page();app.setClock(new Date(2026,9,31));
+  await app.submit('Ravi','add','100');await app.submit('Meera','pay','200');
+  app.setClock(new Date(2026,10,29));await app.submit('Ravi','pay','50');await app.submit('Nila','add','75');
+  const before=app.storage.get('khata');await app.speak('this month total');
+  const table=app.get('report-position');
+  assert.equal(table.children[0].children[1].textContent,'Due ₹100 · Advance ₹200');
+  assert.equal(table.children[1].children[1].textContent,'Due ₹125 · Advance ₹200');
+  assert.equal(table.children[2].children[1].textContent,'+₹25');
+  assert.equal(app.storage.get('khata'),before);
+  app.get('lang').value='hi';app.get('lang').onchange();
+  assert.match(table.children[0].children[0].textContent,/शुरुआत/);
+  app.storage.set('khata','{broken');app.notifyStorage();
+  assert.equal(table.children.length,0);
+  assert.equal(app.get('report-position-note').textContent,'');
+});

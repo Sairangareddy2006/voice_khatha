@@ -187,6 +187,8 @@ form input{box-sizing:border-box;width:100%;font:inherit;padding:8px;border:1px 
     <option id="report-yesterday" value="yesterday"></option><option id="report-previous-month" value="previousMonth"></option>
   </select></label>
   <p id="report-range"></p><p id="report-result" role="status"></p>
+  <p id="report-position-note"></p>
+  <table id="report-position"></table>
 </details>
 <details id="transcript"><summary id="transcript-label"></summary>
   <form id="transcript-form">
@@ -1272,6 +1274,24 @@ const reportLabels = {
     result:(given,received,count)=>'అప్పు ₹'+given+', వసూళ్లు ₹'+received+' · '+count+' లావాదేవీలు' }
 };
 const reportText = () => reportLabels[$('lang').value];
+const positionLabels={
+  en:{title:'Opening and closing ledger position',opening:'Opening',closing:'Closing',due:'Due',advance:'Advance',change:'Net receivables change',note:'Uses current corrected records and linked names. Repayments are not total cash revenue; advances are kept separate from other customers’ dues.'},
+  hi:{title:'शुरू और अंत का हिसाब',opening:'शुरुआत',closing:'अंत',due:'बकाया',advance:'अग्रिम',change:'शुद्ध बकाया बदलाव',note:'वर्तमान सुधारी गई एंट्री और जुड़े नाम इस्तेमाल होते हैं। वसूली कुल नकद आय नहीं है; अग्रिम अलग रखे जाते हैं।'},
+  te:{title:'ప్రారంభ, ముగింపు లెక్కలు',opening:'ప్రారంభం',closing:'ముగింపు',due:'బాకీ',advance:'ముందస్తు',change:'నికర బాకీ మార్పు',note:'ప్రస్తుత సరిచేసిన లెక్కలు, జత చేసిన పేర్లు వాడతాం. వసూళ్లు మొత్తం నగదు ఆదాయం కాదు; ముందస్తు చెల్లింపులు వేరుగా ఉంటాయి.'}
+};
+function drawPosition(period,now){
+  const labels=positionLabels[$('lang').value],table=$('report-position');
+  const p=KhataCore.periodPosition(entries,aliases,period,now);
+  table.replaceChildren();table.setAttribute('aria-label',labels.title);
+  $('report-position-note').textContent=labels.note;
+  for(const [label,value] of [[labels.opening,p.opening],[labels.closing,p.closing]]){
+    const row=table.insertRow();
+    row.insertCell().textContent=label;
+    row.insertCell().textContent=labels.due+' ₹'+format(value.due/100)+' · '+labels.advance+' ₹'+format(value.advance/100);
+  }
+  const row=table.insertRow();row.insertCell().textContent=labels.change;
+  row.insertCell().textContent=(p.netChange<0?'−':p.netChange>0?'+':'')+'₹'+format(Math.abs(p.netChange)/100);
+}
 function reportSummary(period, now = new Date()) {
   const totals = KhataCore.periodTotals(entries, period, now);
   const date = new Intl.DateTimeFormat(language().v, {dateStyle:'medium'});
@@ -1283,12 +1303,15 @@ function drawReports(now = new Date()) {
     $('period-reports').hidden = true;
     $('report-range').textContent = '';
     $('report-result').textContent = '';
+    $('report-position-note').textContent='';
+    $('report-position').replaceChildren();
     return;
   }
   $('period-reports').hidden = false;
   const value = $('report-period').value;
   const period = ['week','month','yesterday','previousMonth'].includes(value) ? value : 'week';
   const report = reportSummary(period, now);
+  drawPosition(period,now);
   const range = $('report-range'), result = $('report-result');
   const oldReply = range.textContent + '. ' + result.textContent;
   range.textContent = report.range;

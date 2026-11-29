@@ -624,3 +624,16 @@ test('question and foreign-unit punctuation cannot revise a draft amount',()=>{
     assert.equal(K.revisedAmount(command),null,command);
   assert.equal(K.revisedAmount('change amount to ₹100.'),100);
 });
+
+test('period position reconciles corrected and linked account dues separately from advances',()=>{
+  const row=(name,type,amount,month,day)=>({name,key:K.key(name),type,amount,ts:+new Date(2026,month,day)});
+  const rows=[row('Ravi','add',100.01,9,31),row('Meera','pay',200,9,30),row('Ravi alias','pay',60.01,10,1),row('Meera','add',50,10,2),row('Nila','add',25.5,10,29),row('Nila','pay',5,11,1)];
+  const links=new Map([['ravialias',{alias:'Ravi alias',name:'Ravi',key:'ravi'}]]);
+  const now=new Date(2026,10,29),p=K.periodPosition(rows,links,'month',now);
+  assert.deepEqual(p,{opening:{due:10001,advance:20000,net:-9999},closing:{due:6550,advance:15000,net:-8450},netChange:1549});
+  const totals=K.periodTotals(rows,'month',now);
+  assert.equal(p.netChange,Math.round(totals.given*100)-Math.round(totals.received*100));
+  assert.deepEqual(K.periodPosition(rows.slice().reverse(),links,'month',now),p);
+  const zero=K.periodPosition([],links,'month',now);
+  assert.deepEqual(zero,{opening:{due:0,advance:0,net:0},closing:{due:0,advance:0,net:0},netChange:0});
+});

@@ -80,3 +80,7 @@ Branch: improvement. Never change main or use GitHub Actions or scheduled tasks.
 ## Milestone 18 — dialogue account binding and background privacy
 - Reject correction questions or foreign units; require an existing review, preserve settlement semantics, refresh and recheck the bound account before applying a correction or amount follow-up. Stop all speech capture and readback on page hiding.
 - 179 isolated callbacks passed, including cross-tab relinking and simulated visibility transitions. Native browser/audio/Docker remain outstanding. Source archive needs refresh.
+
+## Milestone 19 — reconciled financial period positions
+- Local-calendar opening/closing positions separated into positive dues and unrelated advances, exact net movement, localized dashboard, read-only alias-aware calculations and storage failure handling.
+- 181 isolated callbacks passed. Native browser/audio/Docker remain outstanding. Source archive needs refresh.

@@ -789,6 +789,28 @@
     return { given: given / 100, received: received / 100, count, start: +start, end: +end };
   }
 
+  // Opening and closing position use the same current alias graph as the
+  // ledger; past alias arrangements and pre-correction values are not inferred.
+  function periodPosition(entries, aliases, period, now=new Date()) {
+    const totals=periodTotals(entries,period,now);
+    const opening=new Map(),closing=new Map();
+    for(const e of entries){
+      if(e.ts>=totals.end)continue;
+      const k=accountKey(e.key,aliases),amount=entryPaise(e.type,e.amount);
+      if(e.ts<totals.start)opening.set(k,(opening.get(k)??0)+amount);
+      closing.set(k,(closing.get(k)??0)+amount);
+    }
+    function split(map){
+      let due=0,advance=0;
+      for(const amount of map.values()){
+        if(amount>0)due+=amount;else advance-=amount;
+      }
+      return {due,advance,net:due-advance};
+    }
+    const before=split(opening),after=split(closing);
+    return {opening:before,closing:after,netChange:after.net-before.net};
+  }
+
   function transactionCsv(entries, aliases) {
     const customers = customerBalances(entries, aliases);
     const rows = ['Timestamp (UTC),Customer,Transaction type,Amount (INR)'];
@@ -805,6 +827,6 @@
     return rows.join('\r\n') + '\r\n';
   }
 
-  g.KhataCore = { parse, canSaveImmediately, isSimpleSpokenName, readAmount, revisedAmount, key, accountKey, recentRepeat, balanceOf, customerBalances, outstandingTotals, creditAging, utf8Size, ledgerAmountsFit, maxExactPaise, todayTotal, periodTotals, entryPaise, transactionCsv };
+  g.KhataCore = { parse, canSaveImmediately, isSimpleSpokenName, readAmount, revisedAmount, key, accountKey, recentRepeat, balanceOf, customerBalances, outstandingTotals, creditAging, utf8Size, ledgerAmountsFit, maxExactPaise, todayTotal, periodTotals, periodPosition, entryPaise, transactionCsv };
   if (typeof module !== 'undefined') module.exports = g.KhataCore;
 })(typeof window !== 'undefined' ? window : globalThis);
