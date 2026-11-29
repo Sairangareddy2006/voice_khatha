@@ -31,3 +31,7 @@ Branch: improvement. Never change main or use GitHub Actions or scheduled tasks.
 ## Milestone 6 — calendar-aware read-only financial reporting
 - Multilingual report commands and selector for yesterday, rolling seven calendar days and month to date; exact paise and transaction counts; local-date rollover, leap/year boundary, open-draft and corrupt-storage coverage.
 - 83 parser, 57 simulated UI, 3 simulated offline callbacks passed. Reports use local calendar dates, not fixed 24-hour windows. Native browser validation remains outstanding.
+
+## Milestone 7 — reproducible source release
+- Deterministic, allowlisted ZIP builder and verifier with CRC, exact byte checks, static DOM/script/manifest checks, and regression tests. The source ZIP is generated from this source milestone; earlier PDF, video and editable deck remain historical.
+- The application suite at a74f936 passed 143 isolated callbacks. Both additional release tests passed in the same isolate; native Node/Docker/real-device verification remains outstanding. No Actions, automation or main changes.

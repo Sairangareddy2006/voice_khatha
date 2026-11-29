@@ -2,6 +2,10 @@
 
 Voice-first udhaar (credit) ledger for kirana shopkeepers. Speak in Telugu, Hindi, English or a mix of these languages.
 
+## Verify and reproduce the source release
+
+With Node 22 or later, run `node --test` from the repository root. To verify that the submission ZIP matches the exact current source, run `node scripts/release.js --check`. To create or refresh the ZIP after code changes, run `node scripts/release.js --build`. The script uses only Node built-ins, packages a fixed list of source files, checks static UI/manifest integration, and produces deterministic ZIP bytes. An extracted source-only folder can rebuild its own archive with the same command. It does not run GitHub Actions or deploy anything.
+
 ## Run locally
 
 Run these commands from the project directory with Docker running.

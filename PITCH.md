@@ -26,7 +26,13 @@ Keep the three-minute core demo focused on the shopkeeper's sale, repayment and 
 | Enable Voice transaction safety → Confirm every spoken transaction | Even clear microphone transactions require review. Turn this off for the original quick-mode timed rehearsal. |
 | Search for a linked customer spelling, then open the account statement in the shop ledger | Show only the selected customer's transactions; preview or download locally with no automatic sharing. |
 
-At source commit `11b7a4e`, 127 regression callbacks passed in an isolated JavaScript harness (81 parser, 44 simulated UI handler, 2 offline). The suite includes a 500-case adversarial command matrix and a deterministic 2,000-entry arithmetic check against BigInt. These are software regression results, not microphone word-error rates or real-user usability scores. Repeat native Node, Docker and live-device checks before final submission. The source ZIP should match the current build; the recorded video and PDF may depict an earlier build.
+At stable main source commit `11b7a4e`, 127 regression callbacks passed in an isolated JavaScript harness (81 parser, 44 simulated UI handler, 2 offline). The suite includes a 500-case adversarial command matrix and a deterministic 2,000-entry arithmetic check against BigInt. These are software regression results, not microphone word-error rates or real-user usability scores. Repeat native Node, Docker and live-device checks before final submission. The source ZIP should match the current build; the recorded video and PDF may depict an earlier build.
+
+## Improvement branch judge checks
+
+The dedicated improvement branch adds a replay-verified local change journal with undo and full correction history, explicit reconstruction of damaged active snapshots from the journal, alternate-speech-hypothesis disagreement checks, balance filters, and calendar-aware financial reports. These capabilities are software-tested; they are not evidence of live microphone accuracy or cryptographic tamper-proofing. Keep the core demo short and show these features during Q&A.
+
+At source commit `a74f936`, the isolated test harness passed 143 callbacks (83 parser, 57 simulated UI, 3 simulated offline). For the synchronized release, run `node --test` and `node scripts/release.js --check` from a checkout with the submission archive. A waiting app update requires finishing drafts and closing old tabs. Do not open an older build against migrated version 3 data. Native Node, Docker and live microphone validation of this branch are still outstanding.
 
 ## Before presenting
 
