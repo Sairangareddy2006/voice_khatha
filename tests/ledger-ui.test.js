@@ -2223,3 +2223,39 @@ test('period report distinguishes opening and closing receivables from unrelated
   assert.equal(table.children.length,0);
   assert.equal(app.get('report-position-note').textContent,'');
 });
+
+test('correction and undo confirmations reject an identical-looking replacement recorded after undo',async()=>{
+  const first=page();first.setClock(new Date(2026,10,29,12));await first.submit('Ravi','add','500');
+  const second=page(first.storage);second.setClock(new Date(2026,10,29,12));
+  first.correct(0);
+  await second.handle('undo');await second.submit('Ravi','add','500');
+  const raw=first.storage.get('khata');
+  await first.submit('Ravi','add','900');
+  assert.equal(first.storage.get('khata'),raw);assert.match(first.get('msg').textContent,/changed in another tab/);
+  first.get('edit-cancel').onclick();
+  await first.speak('undo');
+  assert.equal(first.get('undo-review').hidden,false);
+  await second.handle('undo');await second.submit('Ravi','add','500');
+  const newer=first.storage.get('khata');
+  await first.get('undo-confirm').onclick();
+  assert.equal(first.storage.get('khata'),newer);
+  assert.match(first.get('msg').textContent,/changed in another tab/);
+});
+test('full settlement review cannot be converted by the edit form or edit button',async()=>{
+  const app=page();await app.submit('Ravi','add','500');const raw=app.storage.get('khata');
+  await app.speak('settle balance for Ravi');
+  assert.equal(app.get('review-edit').hidden,true);
+  app.get('review-edit').onclick();
+  assert.equal(app.get('review-form').hidden,true);
+  app.get('review-input-amount').value='50';app.get('review-form').onsubmit({preventDefault(){}});
+  assert.match(app.get('review-entry').textContent,/₹500/);
+  assert.equal(app.storage.get('khata'),raw);
+  await app.speak('confirm');assert.equal(KhataCore.balanceOf(app.entries(),'ravi'),0);
+});
+test('a customer-history click refreshes the latest records before showing a balance',async()=>{
+  const first=page();await first.submit('Ravi','add','500');
+  const button=first.get('list').children[0].children[0].children[0];
+  const second=page(first.storage);await second.submit('Ravi','pay','100');
+  button.onclick();assert.match(first.get('history-balance').textContent,/₹400/);
+  assert.equal(first.get('history-list').children.length,2);
+});

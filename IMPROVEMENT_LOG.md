@@ -84,3 +84,7 @@ Branch: improvement. Never change main or use GitHub Actions or scheduled tasks.
 ## Milestone 19 — reconciled financial period positions
 - Local-calendar opening/closing positions separated into positive dues and unrelated advances, exact net movement, localized dashboard, read-only alias-aware calculations and storage failure handling.
 - 181 isolated callbacks passed. Native browser/audio/Docker remain outstanding. Source archive needs refresh.
+
+## Milestone 20 — snapshot-bound destructive operations
+- Bind correction and undo reviews to the exact reviewed snapshot, including journal history, preventing identical-record replacement races. Prevent manual editing of full-settlement drafts. Refresh customer history on selection.
+- 184 isolated callbacks passed; source archive needs refresh. Browser/audio/Docker outstanding; no Actions or main modifications.

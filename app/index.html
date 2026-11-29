@@ -743,7 +743,7 @@ function drawReview() {
   $('review').hidden = !draft;
   $('review-form').hidden = !editingDraft;
   $('review-save').disabled = editingDraft || !$('storage').hidden;
-  $('review-edit').hidden = editingDraft;
+  $('review-edit').hidden = editingDraft || Boolean(draft?.settlement);
   const repeated = !editingDraft && Boolean(draft?.repeat);
   $('review-repeat').textContent = repeated ? confirmationCue('repeat', counter().repeatWarning) : '';
   $('review-repeat').hidden = !repeated;
@@ -1386,7 +1386,7 @@ function drawCustomerList(customers = KhataCore.customerBalances(entries, aliase
       historyAccount = key;
       historyLimit = historyPageSize;
       $('history').open = true;
-      drawHistory(customers);
+      if(!refreshLedger())return say(message().unreadable);
       $('history-customer').focus();
     };
     row.insertCell().append(showHistory);
@@ -1501,7 +1501,8 @@ function drawHistory(customers = KhataCore.customerBalances(entries, aliases)) {
     const edit = document.createElement('button');
     edit.textContent = ui().edit;
     edit.setAttribute('aria-label', ui().edit + ' · ' + description.textContent);
-    edit.onclick = () => openCorrection(entry, index);
+    const reviewedRaw=lastRenderedRaw;
+    edit.onclick = () => openCorrection(entry, index, reviewedRaw);
     item.append(edit);
     history.append(item);
   }
@@ -1624,7 +1625,7 @@ async function updateLedger(change, { reset = false, restore = null, expectedRaw
     aliases = links;
     journal = nextAudit;
     lastRenderedRaw=nextRaw;
-    return { result };
+    return { result, raw:nextRaw };
   };
   let committed;
   try {
@@ -1866,7 +1867,7 @@ async function undoLatest(expected) {
   const committed = await updateLedger((next, links) => {
     if (expected && !matchesUndoTarget(next, links, expected)) return false;
     return next.pop();
-  });
+  },expected?{expectedRaw:expected.raw}:{});
   if (committed?.result === false) {
     refreshLedger();
     return say(ui().stale);
@@ -1886,6 +1887,7 @@ function undoTarget(items = entries, links = aliases) {
   const type = receiptLabels[$('lang').value][entry.type];
   return {
     count: items.length,
+    raw:lastRenderedRaw,
     entry: JSON.stringify(entry),
     account: KhataCore.accountKey(entry.key, links),
     description: accountName(entry.key, entry.name, links) + ' · ' + type + ' · ₹' + format(entry.amount)
@@ -1899,7 +1901,7 @@ function closeUndoReview() {
 
 function openUndoReview(expected) {
   if (!refreshLedger()) return say(message().unreadable);
-  if (expected && !matchesUndoTarget(entries, aliases, expected)) return say(ui().stale);
+  if (expected && (expected.raw!==lastRenderedRaw || !matchesUndoTarget(entries, aliases, expected))) return say(ui().stale);
   const target = undoTarget();
   if (!target) return say(language().none);
   const labels = counter();
@@ -2053,6 +2055,7 @@ async function recordEntry(name, key, amount, type, reviewed, { automatic = fals
 function showSaved(committed, type, amount) {
   if (!committed?.result) return false;
   const { name, balance, undo } = committed.result;
+  if(undo)undo.raw=committed.raw;
   const saved = balance < 0
     ? name + ' · ' + receiptLabels[$('lang').value][type] + ' ₹' + format(amount) + '. ' + advance().afterEntry + ' ₹' + format(-balance) + '.'
     : language().rec(name, format(amount), type, format(balance));
@@ -2354,6 +2357,7 @@ $('clear').onclick = async () => {
 $('review-save').onclick = saveDraft;
 $('review-edit').onclick = () => {
   if (!draft) return;
+  if(draft.settlement)return say(settlementText().finish);
   editingDraft = true;
   $('review-name').value = draft.name;
   $('review-kind').value = draft.type;
@@ -2364,6 +2368,7 @@ $('review-edit').onclick = () => {
 $('review-form').onsubmit = event => {
   event.preventDefault();
   if (!draft || !editingDraft) return;
+  if(draft.settlement)return say(settlementText().finish);
   const name = $('review-name').value.trim().replace(/\s+/g, ' ');
   const key = KhataCore.key(name);
   const amount = KhataCore.readAmount($('review-input-amount').value);
@@ -2386,8 +2391,10 @@ function drawCorrection() {
   $('manual-save').textContent = editing ? ui().saveEdit : control().save;
 }
 
-function openCorrection(entry, index) {
-  editing = { index, original: JSON.stringify(entry), aliases };
+function openCorrection(entry, index, reviewedRaw) {
+  if(!refreshLedger())return say(message().unreadable);
+  if(reviewedRaw!==lastRenderedRaw || !sameRecord(entries[index],entry))return say(ui().stale);
+  editing = { index, original: JSON.stringify(entry), aliases, raw:reviewedRaw };
   $('manual').open = true;
   $('manual-name').value = entry.name;
   $('manual-kind').value = entry.type;
@@ -2413,7 +2420,7 @@ async function correctEntry(edit, name, key, amount, type) {
     const previous = { name: original.name, amount: original.amount, type: original.type };
     next[edit.index] = { ...original, name, key, amount, type, previous, editedAt: Date.now() };
     return { name: accountName(key, name, links), balance: KhataCore.balanceOf(next, key, links) };
-  });
+  },{expectedRaw:edit.raw});
   if (committed?.result === false) {
     refreshLedger();
     say(ui().stale);
