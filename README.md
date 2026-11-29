@@ -124,6 +124,8 @@ A credit-aging estimate allocates repayments to oldest credit first and groups r
 
 Backup capacity is displayed in UTF-8 bytes against the 8 MiB plaintext import limit, not as a claim about browser quota. Compact JSON exports match the stored v3 representation. Growing a ledger beyond the restore limit is refused; pre-existing oversized ledgers remain readable and can export original data and CSV, but oversized originals cannot be restored directly. Practice mode cannot export ordinary backup files.
 
+Quiet counter mode stops spoken replies and hands-free listening while preserving screen feedback and tap-to-speak commands. It synchronizes through the browser's shared preference when available; it does not make microphone recognition offline or encrypt the ledger. In shop mode the app can report browser persistent-storage status and request protection only on a deliberate button press. The browser may deny the request; persistent storage does not prevent deliberate site-data deletion or replace regular backups.
+
 Amounts are tracked to the paise. Saves and backup restores that would exceed the ledger’s exact range or include fractions of a paise are refused before storage changes.
 
 Choose **Start hands-free** on a compatible browser to record a sale, record a repayment, or ask for the balance without tapping the mic between commands. A clear transaction saves and reads back the new balance. The app listens again after each reply. Say **“stop hands-free”**, tap **Stop hands-free**, or leave the tab to end the session. A listening timeout, browser audio error, or reply that fails to finish within 30 seconds also ends the session and opens the fallback controls.

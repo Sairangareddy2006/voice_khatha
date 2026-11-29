@@ -72,3 +72,7 @@ Branch: improvement. Never change main or use GitHub Actions or scheduled tasks.
 ## Milestone 16 — restore-compatible storage capacity
 - Accurate allocation-free UTF-8 size measurement, compact backup export, visible restore limit, refusal of growing un-restorable snapshots, preservation of original data and draft on oversized migration. Practice-mode export guard.
 - 173 isolated callbacks passed. Native crypto unchanged. Browser quota may be lower than the import limit; browser/audio/Docker unverified.
+
+## Milestone 17 — counter privacy and storage persistence
+- Optional quiet mode suppresses financial readback, cancels active hands-free sessions and propagates across tabs. Browser persistence status and explicit permission request; no guarantee against deletion. Practice mode does not request persistence.
+- 175 isolated callbacks passed; browser speech and persistence APIs simulated. Native crypto blobs unchanged; real browser, audio and Docker remain outstanding.

@@ -112,6 +112,8 @@ form input{box-sizing:border-box;width:100%;font:inherit;padding:8px;border:1px 
   <summary id="review-settings-label"></summary>
   <label><input id="always-review" type="checkbox"> <span id="always-review-label"></span></label>
   <p id="review-mode-note"></p>
+  <label><input id="quiet-mode" type="checkbox"> <span id="quiet-mode-label"></span></label>
+  <p id="quiet-mode-note" role="status"></p>
 </details>
 <p id="local-reply-warning" role="status" hidden></p>
 <details id="local-speech" hidden>
@@ -246,6 +248,8 @@ form input{box-sizing:border-box;width:100%;font:inherit;padding:8px;border:1px 
 </details>
 <details><summary id="data-label"></summary><div id="data-actions">
   <p id="backup-size" role="status"></p>
+  <p id="storage-protection" role="status"></p>
+  <button id="protect-storage" type="button" hidden></button>
   <button id="export"></button><button id="export-csv" type="button" hidden></button><button id="restore"></button><button id="clear"></button>
   <input id="backup-file" type="file" accept=".json,application/json" hidden>
 </div></details>
@@ -296,6 +300,27 @@ const speechLanguageKey = 'voice-khata-speech-language';
 const reviewModeKey = 'voice-khata-confirm-all';
 const languageNames = {en: 'English', hi: 'हिन्दी', te: 'తెలుగు'};
 const localSpeechKey = 'voice-khata-local-speech';
+const quietKey='voice-khata-quiet';
+const quietLabels={
+  en:{label:'Quiet counter mode (no spoken replies)',on:'Replies are displayed only. Hands-free is disabled. Microphone recognition may still use the browser speech service.',off:'Spoken replies are enabled.'},
+  hi:{label:'शांत मोड (बोले गए जवाब बंद)',on:'जवाब केवल स्क्रीन पर दिखेंगे। हैंड्स-फ़्री बंद है। माइक ब्राउज़र की पहचान सेवा इस्तेमाल कर सकता है।',off:'बोले गए जवाब चालू हैं।'},
+  te:{label:'నిశ్శబ్ద మోడ్ (మాటల జవాబులు వద్దు)',on:'జవాబులు తెరపైనే కనిపిస్తాయి. హ్యాండ్స్-ఫ్రీ ఆఫ్. మైక్ బ్రౌజర్ గుర్తింపు సేవను ఉపయోగించవచ్చు.',off:'మాటల జవాబులు ఆన్‌లో ఉన్నాయి.'}
+};
+function storedQuiet(){try{return localStorage.getItem(quietKey)==='on';}catch{return false;}}
+let quiet=storedQuiet();
+function quietEnabled(){return quiet||storedQuiet();}
+function drawQuiet(){
+  const labels=quietLabels[$('lang').value], enabled=quietEnabled();
+  $('quiet-mode').checked=enabled;
+  $('quiet-mode-label').textContent=labels.label;
+  $('quiet-mode-note').textContent=enabled?labels.on:labels.off;
+  handsFreeButton.hidden=!handsFreeAvailable||enabled;
+}
+function setQuiet(enabled){
+  quiet=enabled;
+  if(enabled)stopVoiceForChange();
+  drawQuiet();
+}
 const localSpeechLabels = {
   en: {
     label: 'On-device speech recognition', mode: 'Recognize microphone audio on this device',
@@ -819,6 +844,10 @@ function say(text, transaction = null, spokenText = text, { keepRecovery = false
   $('cancel-question').hidden = !pending;
   if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
   window.speechSynthesis.cancel();
+  if(quietEnabled()){
+    if(handsFree)stopVoiceForChange();
+    return;
+  }
   const utterance = new SpeechSynthesisUtterance(spokenText);
   utterance.lang = language().v;
   const failReadback = () => {
@@ -1197,6 +1226,32 @@ const capacityLabels={
   te:{usage:(size)=>'బ్యాకప్ పరిమాణం: '+size+' / 8 MiB దిగుమతి పరిమితి (బ్రౌజర్ పరిమితి తక్కువ కావచ్చు).',large:'ఖాతా దిగుమతి పరిమితిని మించింది. అసలు డేటా, CSV భద్రపరచండి; ఖాతాను ఇంకా పెంచలేరు.',limit:'నమోదు కాలేదు: బ్యాకప్ పరిమితి మించుతుంది. ముందు డేటాను భద్రపరచండి.'}
 };
 const capacityText=()=>capacityLabels[$('lang').value];
+const protectionLabels={
+  en:{button:'Request persistent browser storage',unknown:'Browser storage protection is unavailable.',checking:'Checking browser storage protection…',granted:'Browser reports persistent storage. Keep backups: clearing site data still deletes the ledger.',denied:'Persistent storage has not been granted. Keep regular backups.',failed:'Could not check or request storage protection. Keep regular backups.'},
+  hi:{button:'ब्राउज़र में स्थायी स्टोरेज माँगें',unknown:'ब्राउज़र स्टोरेज सुरक्षा उपलब्ध नहीं है।',checking:'ब्राउज़र स्टोरेज सुरक्षा जाँच रहे हैं…',granted:'ब्राउज़र ने स्थायी स्टोरेज बताया है। बैकअप रखें: साइट डेटा मिटाने से खाता मिटेगा।',denied:'स्थायी स्टोरेज नहीं मिला है। नियमित बैकअप रखें।',failed:'स्टोरेज सुरक्षा नहीं जाँची जा सकी। बैकअप रखें।'},
+  te:{button:'శాశ్వత బ్రౌజర్ నిల్వ కోరండి',unknown:'బ్రౌజర్ నిల్వ రక్షణ అందుబాటులో లేదు.',checking:'బ్రౌజర్ నిల్వ రక్షణ తనిఖీ…',granted:'బ్రౌజర్ శాశ్వత నిల్వ ఉందని తెలిపింది. బ్యాకప్ ఉంచండి: సైట్ డేటా తొలగిస్తే ఖాతా పోతుంది.',denied:'శాశ్వత నిల్వ అనుమతి లేదు. తరచూ బ్యాకప్ తీసుకోండి.',failed:'నిల్వ రక్షణ తనిఖీ చేయలేకపోయాం. బ్యాకప్ ఉంచండి.'}
+};
+let protectionState='unknown',protectionBusy=false;
+function drawProtection(){
+  const labels=protectionLabels[$('lang').value];
+  const status=$('storage-protection'),button=$('protect-storage');
+  status.hidden=practiceMode;status.textContent=practiceMode?'':labels[protectionState];
+  button.textContent=labels.button;
+  button.hidden=practiceMode||typeof navigator.storage?.persist!=='function'||protectionState==='granted';
+  button.disabled=protectionBusy;
+}
+async function checkProtection(request=false){
+  if(practiceMode||protectionBusy)return;
+  const storage=navigator.storage;
+  if(!storage||typeof (request?storage.persist:storage.persisted)!=='function'){drawProtection();return;}
+  protectionBusy=true;protectionState='checking';drawProtection();
+  try{
+    const granted=await (request?storage.persist():storage.persisted());
+    protectionState=granted===true?'granted':'denied';
+  }catch{protectionState='failed';}
+  finally{protectionBusy=false;drawProtection();}
+}
+$('protect-storage').onclick=()=>checkProtection(true);
 function drawCapacity(){
   const node=$('backup-size');
   node.hidden=practiceMode||!$('storage').hidden;
@@ -1253,6 +1308,7 @@ function drawToday(now = new Date()) {
 }
 
 function refreshOnFocus() {
+  if(storedQuiet()&&!quiet)setQuiet(true);
   try {
     if (localStorage.getItem(ledgerKey)!==lastRenderedRaw || !$('storage').hidden) refreshLedger();
   } catch { refreshLedger(); }
@@ -2126,7 +2182,7 @@ function setHandsFree(enabled) {
   handsFreeButton.textContent = enabled ? counter().handsFreeStop : counter().handsFreeStart;
 }
 handsFreeButton.onclick = () => {
-  if (!handsFreeAvailable) return;
+  if (!handsFreeAvailable || quietEnabled()) return;
   if (handsFree) {
     setHandsFree(false);
     abortListening();
@@ -2749,6 +2805,8 @@ function drawLanguage() {
   drawUpdateStatus();
   drawEncryptedBackup();
   drawReviewMode();
+  drawQuiet();
+  drawProtection();
   drawRecovery();
   draw();
   drawReceipt();
@@ -2771,6 +2829,11 @@ try {
 }
 localSpeechOnly = storedLocalSpeech();
 $('always-review').checked = storedReviewMode();
+$('quiet-mode').onchange=()=>{
+  const enabled=$('quiet-mode').checked===true;
+  try{localStorage.setItem(quietKey,enabled?'on':'off');}catch{/* tab-local preference remains */}
+  setQuiet(enabled);
+};
 $('lang').onchange = () => {
   stopVoiceForChange();
   try {
@@ -2818,10 +2881,12 @@ window.addEventListener('storage', event => {
     $('always-review').checked = storedReviewMode();
     drawReviewMode();
   }
+  if(event.key===quietKey||event.key===null)setQuiet(storedQuiet());
   if (event.key === localSpeechKey && event.newValue === 'on') return enforceLocalSpeech();
 });
 refreshLedger();
 drawLanguage();
+void checkProtection();
 if (localSpeechOnly) {
   $('local-speech').open = true;
   updateSpeechPack();

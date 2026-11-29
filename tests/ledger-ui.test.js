@@ -8,7 +8,7 @@ const html = fs.readFileSync(path.join(__dirname, '../app/index.html'), 'utf8');
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
 // Run the page's real event handlers with a minimal DOM and a reusable storage map.
-function page(storage = new Map(), search = '', SpeechRecognition, KhataBackupCrypto) {
+function page(storage = new Map(), search = '', SpeechRecognition, KhataBackupCrypto, browserStorage) {
   function element() {
     return {
       textContent: '', value: '', children: [], dataset: {}, options: [], classList: new Set(),
@@ -37,7 +37,7 @@ function page(storage = new Map(), search = '', SpeechRecognition, KhataBackupCr
   let spoken = '';
   let utterance;
   let voices = [];
-  let speechCount = 0;
+  let speechCount = 0, cancels=0;
   let timer;
   let dayTimer;
   let clock;
@@ -57,7 +57,7 @@ function page(storage = new Map(), search = '', SpeechRecognition, KhataBackupCr
     URL: { createObjectURL(blob) { backupBlob = blob; return 'blob:backup'; } },
     document: { documentElement: {}, getElementById: get, addEventListener() {}, createElement: () => ({ ...element(), click() {} }) },
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
-    navigator: { locks: { request: async (_key, callback) => callback() } },
+    navigator: { locks: { request: async (_key, callback) => callback() }, storage:browserStorage },
     window: {
       setTimeout(callback, ms) { dayTimer = { callback, ms }; return dayTimer; },
       clearTimeout(id) { if (dayTimer === id) dayTimer = null; },
@@ -65,7 +65,7 @@ function page(storage = new Map(), search = '', SpeechRecognition, KhataBackupCr
       confirm: text => { confirmation = text; confirmationHook?.(); return confirmed; }, SpeechSynthesisUtterance: true,
       location: { search }, SpeechRecognition, isSecureContext: true,
       speechSynthesis: {
-        cancel() {}, getVoices: () => voices,
+        cancel() {cancels++;}, getVoices: () => voices,
         addEventListener(name, listener) { speechEvents.set(name, listener); },
         speak(value) { utterance = value; spoken = value.text; speechCount++; }
       }
@@ -77,7 +77,7 @@ function page(storage = new Map(), search = '', SpeechRecognition, KhataBackupCr
     speak: text => context.handle(text, { review: true }),
     spoken: () => spoken,
     spokenVoice: () => utterance?.voice,
-    speechCount: () => speechCount,
+    speechCount: () => speechCount, cancellations:()=>cancels,
     setVoices: available => { voices = available; },
     fireVoicesChanged: () => speechEvents.get('voiceschanged')?.(),
     finishReadback: () => utterance?.onend?.(),
@@ -2137,4 +2137,39 @@ test('oversize migration is rejected without losing legacy data or a reviewed en
   assert.match(app.get('msg').textContent,/exceed the restorable backup size/);
   app.get('export').onclick();
   assert.match(app.get('msg').textContent,/exceeds the restorable backup size/);
+});
+
+test('quiet mode silences financial readback across tabs and disables hands-free without changing ledger',async()=>{
+  let starts=0,aborts=0;
+  class Recognition{start(){starts++;}abort(){aborts++;}}
+  const app=page(new Map(),'',Recognition);await app.submit('Ravi','add','500');
+  const before=app.storage.get('khata');
+  const peer=page(app.storage,'',Recognition);
+  peer.get('hands-free').onclick();assert.equal(starts,1);
+  app.get('quiet-mode').checked=true;app.get('quiet-mode').onchange();
+  peer.notifyStorage('voice-khata-quiet','on');
+  assert.equal(aborts,1);assert.equal(peer.get('hands-free').hidden,true);
+  const count=peer.speechCount();await peer.speak('Ravi balance');
+  assert.equal(peer.speechCount(),count);assert.match(peer.get('msg').textContent,/₹500/);
+  peer.get('hands-free').onclick();assert.equal(starts,1);
+  assert.equal(app.storage.get('khata'),before);
+  const reopened=page(app.storage,'',Recognition);assert.equal(reopened.get('quiet-mode').checked,true);
+  app.get('quiet-mode').checked=false;app.get('quiet-mode').onchange();
+  peer.notifyStorage('voice-khata-quiet','off');
+  await peer.speak('Ravi balance');assert.equal(peer.speechCount(),count+1);
+});
+test('persistent storage permission is requested only by an explicit action and never in practice',async()=>{
+  let requests=0,checks=0;
+  const browserStorage={persisted:async()=>{checks++;return false;},persist:async()=>{requests++;return true;}};
+  const app=page(new Map(),'',undefined,undefined,browserStorage);
+  await Promise.resolve();await Promise.resolve();
+  assert.equal(checks,1);assert.equal(requests,0);
+  assert.match(app.get('storage-protection').textContent,/not been granted/);
+  await app.get('protect-storage').onclick();
+  assert.equal(requests,1);assert.match(app.get('storage-protection').textContent,/clearing site data still deletes/);
+  assert.equal(app.get('protect-storage').hidden,true);
+  const practice=page(new Map(),'?practice=1',undefined,undefined,browserStorage);
+  await practice.get('protect-storage').onclick();
+  assert.equal(requests,1);assert.equal(checks,1);
+  assert.equal(practice.get('storage-protection').hidden,true);
 });
