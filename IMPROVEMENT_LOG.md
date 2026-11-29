@@ -44,3 +44,7 @@ Branch: improvement. Never change main or use GitHub Actions or scheduled tasks.
 ## Milestone 9 — accurate historical reports and running statements
 - Previous calendar month across year and leap boundaries; refuse unsupported historical queries and ambiguous named daily totals. Chronological statement running balances and stale download review.
 - 86 parser, 61 simulated UI and 3 simulated offline callbacks passed; structural release validation passed. Native Node/browser/Docker and live voice still pending.
+
+## Milestone 10 — optional authenticated encrypted backups
+- Native Web Crypto AES-256-GCM with PBKDF2 SHA-256 (600,000 iterations), random salt/nonce, strict bounded envelopes and authenticated metadata. Localized explicit export/restore UI, passphrase clearing, shared ledger validation/restore guard and coherent offline cache. Encryption protects exported files only, not browser storage. Lost passwords cannot be recovered.
+- 86 parser, 63 simulated UI (crypto UI tests mock the engine), 4 simulated offline and 2 release callbacks passed. Three native Node 22 Web Crypto tests passed on the newly authored module and test file; verify Git blob identities against local tested bytes. Full native browser/Docker and real microphone verification remain outstanding.

@@ -1,11 +1,13 @@
 const scope = new URL(self.registration.scope);
 const cachePrefix = 'voice-khata-shell:' + scope.pathname + ':';
-const cacheName = cachePrefix + 'v69';
+const cacheName = cachePrefix + 'v70';
 const indexUrl = new URL('index.html', scope).href;
 const parserUrl = new URL('khata-core.js', scope).href;
+const cryptoUrl = new URL('backup-crypto.js', scope).href;
+const paired = [indexUrl,parserUrl,cryptoUrl];
 const shellAssets = [
   indexUrl,
-  ...['khata-core.js', 'manifest.json', 'icons/voice-khata-192.png', 'icons/voice-khata-512.png']
+  ...['khata-core.js', 'backup-crypto.js', 'manifest.json', 'icons/voice-khata-192.png', 'icons/voice-khata-512.png']
     .map(file => new URL(file, scope).href)
 ];
 
@@ -41,20 +43,17 @@ self.addEventListener('fetch', event => {
         return undefined;
       }
     };
-    // Page and parser are installed together. Serving only one from the live
-    // server could combine incompatible versions during a partial update.
-    if (cachedUrl === indexUrl || cachedUrl === parserUrl) {
-      // If either half was evicted, avoid mixing an old shell with a newer
-      // network parser. An entirely absent cache still allows first-load use.
-      let page, parser;
+    // All executable shell assets are installed together.
+    if (paired.includes(cachedUrl)) {
+      let installed;
       try {
         const cache = await caches.open(cacheName);
-        [page, parser] = await Promise.all([cache.match(indexUrl), cache.match(parserUrl)]);
+        installed = await Promise.all(paired.map(url=>cache.match(url)));
       } catch {
         return new Response('App cache unavailable. Reopen Voice Khata online.', { status: 503 });
       }
-      if (page && parser) return cachedUrl === indexUrl ? page : parser;
-      if (page || parser) return new Response('Incomplete app cache. Reopen Voice Khata online.', { status: 503 });
+      if (installed.every(Boolean)) return installed[paired.indexOf(cachedUrl)];
+      if (installed.some(Boolean)) return new Response('Incomplete app cache. Reopen Voice Khata online.', { status: 503 });
     }
     let response;
     let failure;

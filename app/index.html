@@ -82,6 +82,7 @@ form input{box-sizing:border-box;width:100%;font:inherit;padding:8px;border:1px 
 #alias-list button{font-size:15px;margin-inline-start:6px}
 #data-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 #data-actions button{font-size:15px}
+#encrypted-backup p{font-size:16px}#encrypted-backup form{margin:12px 0}
 </style></head><body>
 <h1>🎙️ Voice Khata</h1>
 <select id="lang" aria-label="App language"><option value="te">తెలుగు</option><option value="hi">हिन्दी</option><option value="en">English</option></select>
@@ -239,7 +240,22 @@ form input{box-sizing:border-box;width:100%;font:inherit;padding:8px;border:1px 
   <button id="export"></button><button id="export-csv" type="button" hidden></button><button id="restore"></button><button id="clear"></button>
   <input id="backup-file" type="file" accept=".json,application/json" hidden>
 </div></details>
+<details id="encrypted-backup">
+  <summary id="encrypted-label"></summary><p id="encrypted-note"></p>
+  <form id="encrypted-export-form">
+    <label><span id="encrypted-pass-label"></span><input id="encrypted-pass" type="password" autocomplete="new-password" minlength="12" maxlength="1024" required></label>
+    <label><span id="encrypted-repeat-label"></span><input id="encrypted-repeat" type="password" autocomplete="new-password" minlength="12" maxlength="1024" required></label>
+    <button id="encrypted-export" type="submit"></button>
+  </form>
+  <form id="encrypted-restore-form">
+    <label><span id="encrypted-file-label"></span><input id="encrypted-file" type="file" accept=".json,application/json" required></label>
+    <label><span id="encrypted-restore-pass-label"></span><input id="encrypted-restore-pass" type="password" autocomplete="off" maxlength="1024" required></label>
+    <button id="encrypted-restore" type="submit"></button>
+  </form>
+  <p id="encrypted-status" role="status"></p>
+</details>
 <script src="khata-core.js"></script>
+<script src="backup-crypto.js"></script>
 <script>
 const L={
 en:{v:'en-IN',rec:(n,a,t,b)=>`${n}: ₹${a} ${t=='add'?'credit':'payment'} saved. Balance ₹${b}.`,bal:(n,b)=>`${n} owes ₹${b}.`,tot:(g,r)=>`Today: credit given ₹${g}, received ₹${r}.`,und:'Last entry removed.',askn:'Whose account?',unk:"Sorry, I didn't catch that. Please say it again.",none:'Nothing to undo.'},
@@ -2435,12 +2451,77 @@ $('statement-download').onclick = () => {
   }
   downloadLedgerFile(statement, 'text/plain;charset=utf-8', 'voice-khata-statement.txt');
 };
+const encryptedLabels = {
+  en: { title:'Password-protected backups', note:'Only the exported file is encrypted, not browser storage. Choose a unique, long passphrase of at least 12 characters and keep it safely. A forgotten passphrase cannot be recovered.', pass:'Backup passphrase', repeat:'Repeat passphrase', file:'Encrypted backup file', export:'Download encrypted backup', restore:'Restore encrypted backup', mismatch:'Use a matching passphrase of at least 12 characters.', busy:'Working locally…', failed:'Could not open the encrypted backup. Check the passphrase and file.', exportFailed:'Could not encrypt or download the backup.', done:'Encrypted backup prepared. Keep your passphrase safely.', unavailable:'Encrypted backups require a browser with Web Crypto on localhost or HTTPS.' },
+  hi: { title:'पासवर्ड से सुरक्षित बैकअप', note:'केवल डाउनलोड की गई फ़ाइल एन्क्रिप्ट होती है, ब्राउज़र का डेटा नहीं। कम से कम 12 अक्षरों का अलग लंबा पासवर्ड चुनें और सुरक्षित रखें। भूला पासवर्ड वापस नहीं मिल सकता।', pass:'बैकअप पासवर्ड', repeat:'पासवर्ड दोबारा', file:'एन्क्रिप्टेड बैकअप फ़ाइल', export:'सुरक्षित बैकअप डाउनलोड करें', restore:'सुरक्षित बैकअप बहाल करें', mismatch:'कम से कम 12 अक्षरों के एक जैसे पासवर्ड डालें।', busy:'डिवाइस पर काम हो रहा है…', failed:'सुरक्षित बैकअप नहीं खुला। पासवर्ड और फ़ाइल जाँचें।', exportFailed:'सुरक्षित बैकअप नहीं बन सका।', done:'सुरक्षित बैकअप तैयार है। पासवर्ड सुरक्षित रखें।', unavailable:'सुरक्षित बैकअप के लिए localhost या HTTPS पर Web Crypto वाला ब्राउज़र चाहिए।' },
+  te: { title:'పాస్‌వర్డ్ రక్షిత బ్యాకప్‌లు', note:'డౌన్‌లోడ్ చేసిన ఫైల్ మాత్రమే ఎన్‌క్రిప్ట్ అవుతుంది, బ్రౌజర్ డేటా కాదు. కనీసం 12 అక్షరాల ప్రత్యేక పొడవైన పాస్‌వర్డ్ ఎంచుకుని భద్రంగా ఉంచండి. మర్చిపోయిన పాస్‌వర్డ్ తిరిగి పొందలేరు.', pass:'బ్యాకప్ పాస్‌వర్డ్', repeat:'పాస్‌వర్డ్ మళ్లీ', file:'ఎన్‌క్రిప్ట్ చేసిన బ్యాకప్ ఫైల్', export:'రక్షిత బ్యాకప్ డౌన్‌లోడ్', restore:'రక్షిత బ్యాకప్ పునరుద్ధరణ', mismatch:'కనీసం 12 అక్షరాల ఒకే పాస్‌వర్డ్ రెండుసార్లు ఇవ్వండి.', busy:'పరికరంలో పని జరుగుతోంది…', failed:'రక్షిత బ్యాకప్ తెరవలేకపోయాం. పాస్‌వర్డ్, ఫైల్ తనిఖీ చేయండి.', exportFailed:'రక్షిత బ్యాకప్ సిద్ధం కాలేదు.', done:'రక్షిత బ్యాకప్ సిద్ధం. పాస్‌వర్డ్ భద్రంగా ఉంచండి.', unavailable:'రక్షిత బ్యాకప్‌కు localhost లేదా HTTPSలో Web Crypto ఉన్న బ్రౌజర్ అవసరం.' }
+};
+const encryptedText = () => encryptedLabels[$('lang').value];
+const backupEngine = typeof KhataBackupCrypto === 'undefined' ? null : KhataBackupCrypto;
+let encryptedBusy = false;
+function drawEncryptedBackup() {
+  const labels = encryptedText();
+  const enabled = !practiceMode && Boolean(backupEngine?.available());
+  $('encrypted-backup').hidden = practiceMode;
+  $('encrypted-export-form').hidden = !enabled;
+  $('encrypted-restore-form').hidden = !enabled;
+  $('encrypted-export').disabled = encryptedBusy;
+  $('encrypted-restore').disabled = encryptedBusy;
+  $('encrypted-note').textContent = enabled ? labels.note : labels.unavailable;
+  for (const [id,value] of Object.entries({
+    'encrypted-label':labels.title,'encrypted-pass-label':labels.pass,'encrypted-repeat-label':labels.repeat,
+    'encrypted-file-label':labels.file,'encrypted-restore-pass-label':labels.pass,
+    'encrypted-export':labels.export,'encrypted-restore':labels.restore
+  })) $(id).textContent=value;
+}
+function setEncryptedBusy(value) {
+  encryptedBusy=value;drawEncryptedBackup();
+  $('encrypted-status').textContent=value?encryptedText().busy:'';
+}
+$('encrypted-export-form').onsubmit = async event => {
+  event.preventDefault();
+  if (practiceMode || encryptedBusy || !backupEngine?.available()) return;
+  const pass=$('encrypted-pass').value, repeat=$('encrypted-repeat').value;
+  $('encrypted-pass').value='';$('encrypted-repeat').value='';
+  if (!backupEngine.passwordValid(pass) || pass!==repeat) {
+    $('encrypted-status').textContent=encryptedText().mismatch;return;
+  }
+  setEncryptedBusy(true);
+  let status;
+  try {
+    const {items,links,audit}=readLedger();
+    const plain=JSON.stringify(snapshot(items,links,audit));
+    const encrypted=await backupEngine.encrypt(plain,pass);
+    downloadLedgerFile(encrypted,'application/json','voice-khata-encrypted-backup.json');
+    status=encryptedText().done;
+  } catch { status=encryptedText().exportFailed; }
+  finally { setEncryptedBusy(false);$('encrypted-status').textContent=status; }
+};
+$('encrypted-restore-form').onsubmit = async event => {
+  event.preventDefault();
+  if (practiceMode || encryptedBusy || !backupEngine?.available()) return;
+  const input=$('encrypted-file'), file=input.files?.[0], pass=$('encrypted-restore-pass').value;
+  input.value='';$('encrypted-restore-pass').value='';
+  if (!file || !backupEngine.passwordValid(pass)) {
+    $('encrypted-status').textContent=encryptedText().mismatch;return;
+  }
+  setEncryptedBusy(true);
+  let status='';
+  try {
+    if (typeof file.size==='number' && file.size>backupEngine.MAX_ENVELOPE) throw Error('Oversized encrypted file');
+    const raw=await file.text();
+    const plain=await backupEngine.decrypt(raw,pass);
+    const backup=decodeLedger(JSON.parse(plain),{backup:true});
+    await restoreDecoded(backup);
+  } catch { status=encryptedText().failed; }
+  finally { setEncryptedBusy(false);$('encrypted-status').textContent=status; }
+};
 $('restore').onclick = () => $('backup-file').click();
 $('backup-file').onchange = async event => {
   const input = event.target;
   const file = input.files[0];
   input.value = '';
-  if (!file) return;
+  if (!file || practiceMode) return;
   let backup;
   try {
     if (typeof file.size === 'number' && file.size > maxBackupBytes) return say(recoveryText().tooLarge);
@@ -2451,6 +2532,10 @@ $('backup-file').onchange = async event => {
   } catch {
     return say(control().invalidBackup);
   }
+  return restoreDecoded(backup);
+};
+async function restoreDecoded(backup) {
+  if (practiceMode) return;
   if (!refreshLedger()) return say(message().unreadable);
   if (entries.length || aliases.size || hasAuditHistory(journal)) return say(control().restoreFull);
   if (!window.confirm(control().confirmRestore(backup.items.length, backup.links.size))) return;
@@ -2467,7 +2552,7 @@ $('backup-file').onchange = async event => {
     }
     say(committed.result ? control().restored : control().restoreFull);
   }
-};
+}
 function drawLanguage() {
   const labels = control();
   const text = ui();
@@ -2540,6 +2625,7 @@ function drawLanguage() {
   }
   drawConnectivity();
   drawUpdateStatus();
+  drawEncryptedBackup();
   drawReviewMode();
   drawRecovery();
   draw();

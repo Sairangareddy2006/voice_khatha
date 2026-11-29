@@ -8,7 +8,7 @@ const html = fs.readFileSync(path.join(__dirname, '../app/index.html'), 'utf8');
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
 // Run the page's real event handlers with a minimal DOM and a reusable storage map.
-function page(storage = new Map(), search = '', SpeechRecognition) {
+function page(storage = new Map(), search = '', SpeechRecognition, KhataBackupCrypto) {
   function element() {
     return {
       textContent: '', value: '', children: [], dataset: {}, options: [], classList: new Set(),
@@ -46,7 +46,7 @@ function page(storage = new Map(), search = '', SpeechRecognition) {
   get('mic-cancel').hidden = true;
   get('mic').classList.remove = get('mic').classList.delete.bind(get('mic').classList);
   const context = vm.createContext({
-    KhataCore, Blob, URLSearchParams,
+    KhataCore, KhataBackupCrypto, Blob, URLSearchParams,
     Date: class extends Date {
       constructor(...args) { super(...(args.length ? args : [clock ?? Date.now()])); }
       static now() { return clock ?? Date.now(); }
@@ -97,6 +97,7 @@ function page(storage = new Map(), search = '', SpeechRecognition) {
       get('manual-amount').value = amount;
       await get('entry-form').onsubmit({ preventDefault() {} });
     },
+    downloaded: async () => backupBlob?.text(),
     backup: async () => { get('export').onclick(); return backupBlob.text(); },
     csv: async () => { get('export-csv').onclick(); return backupBlob.text(); },
     customerCsv: async () => { get('history-csv').onclick(); return backupBlob.text(); },
@@ -1972,4 +1973,45 @@ test('customer statements include running balances and refuse stale one-click do
   app.get('statement-download').onclick();
   assert.match(app.get('statement-text').value,/Amount due: ₹0/);
   assert.equal(app.get('statement-preview').hidden,false);
+});
+
+test('encrypted backup UI clears passphrases, validates restore and preserves the journal (mocked crypto boundary)',async()=>{
+  const pass='a long unique passphrase';
+  const crypto={available:()=>true,passwordValid:s=>s.length>=12,MAX_ENVELOPE:12*1024*1024,
+    encrypt:async(plain,password)=>{assert.equal(password,pass);return 'ENVELOPE:'+plain;},
+    decrypt:async(raw,password)=>{if(password!==pass||!raw.startsWith('ENVELOPE:'))throw Error('bad');return raw.slice(9);}};
+  const submit={preventDefault(){}};
+  const app=page(new Map(),'',undefined,crypto);await app.submit('Ravi','add','500');await app.submit('Ravi','pay','100');
+  const original=app.storage.get('khata');
+  app.get('encrypted-pass').value=pass;app.get('encrypted-repeat').value='different long passphrase';
+  await app.get('encrypted-export-form').onsubmit(submit);
+  assert.equal(await app.downloaded(),undefined);assert.equal(app.get('encrypted-pass').value,'');
+  app.get('encrypted-pass').value=pass;app.get('encrypted-repeat').value=pass;
+  await app.get('encrypted-export-form').onsubmit(submit);
+  const envelope=await app.downloaded();assert.ok(envelope.startsWith('ENVELOPE:'));
+  assert.equal(app.get('encrypted-repeat').value,'');assert.equal(app.storage.get('khata'),original);
+  const restored=page(new Map(),'',undefined,crypto);restored.allowClear();
+  restored.get('encrypted-file').files=[new Blob([envelope])];
+  restored.get('encrypted-restore-pass').value='different long passphrase';
+  await restored.get('encrypted-restore-form').onsubmit(submit);
+  assert.equal(restored.storage.has('khata'),false);assert.match(restored.get('encrypted-status').textContent,/Could not open/);
+  restored.get('encrypted-file').files=[new Blob([envelope])];
+  restored.get('encrypted-restore-pass').value=pass;
+  await restored.get('encrypted-restore-form').onsubmit(submit);
+  assert.deepEqual(JSON.parse(restored.storage.get('khata')),JSON.parse(original));
+  assert.equal(restored.get('encrypted-restore-pass').value,'');
+  await restored.submit('Meera','add','100');const current=restored.storage.get('khata');
+  restored.get('encrypted-file').files=[new Blob([envelope])];restored.get('encrypted-restore-pass').value=pass;
+  await restored.get('encrypted-restore-form').onsubmit(submit);
+  assert.equal(restored.storage.get('khata'),current);
+});
+test('encrypted exports are disabled in practice and without Web Crypto',async()=>{
+  let calls=0;const crypto={available:()=>true,passwordValid:()=>true,encrypt:async()=>{calls++;return 'bad';}};
+  const app=page(new Map(),'?practice=1',undefined,crypto);
+  assert.equal(app.get('encrypted-backup').hidden,true);
+  await app.get('encrypted-export-form').onsubmit({preventDefault(){}});
+  assert.equal(calls,0);
+  const unavailable=page();
+  assert.equal(unavailable.get('encrypted-export-form').hidden,true);
+  assert.equal(unavailable.get('encrypted-restore-form').hidden,true);
 });

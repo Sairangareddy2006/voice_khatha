@@ -6,6 +6,8 @@ const SOURCE_FILES = Object.freeze([
   "app/icons/voice-khata-192.png",
   "app/icons/voice-khata-512.png",
   "app/khata-core.js",
+  "app/backup-crypto.js",
+  "tests/backup-crypto.test.js",
   "app/manifest.json",
   "docker-compose.yml",
   "Dockerfile",
@@ -86,6 +88,8 @@ function verifyLayout(html, worker, manifest) {
     if (!unique.has(id)) throw Error('Missing DOM element: ' + id);
   }
   if (!html.includes('<script src="khata-core.js"></script>')) throw Error('Missing core script');
+  if (!html.includes('<script src="backup-crypto.js"></script>') || !worker.includes("'backup-crypto.js'"))
+    throw Error('Missing encrypted-backup script or cache entry');
   const inline = html.match(/<script>([\s\S]*?)<\/script>/);
   if (!inline) throw Error('Missing application script');
   new Function(inline[1]); // Syntax only; does not execute the page.
