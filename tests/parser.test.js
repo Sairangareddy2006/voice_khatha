@@ -549,7 +549,8 @@ test('joined Telugu hundreds, thousands and lakh words retain exact amounts and 
   for(const command of ['Ramesh garu 250 kattaru','Ramesh 250 rupayalu tirigi ichadu']){
     const p=K.parse(command);assert.equal(p.intent,'pay',command);assert.equal(K.key(p.name),'ramesh',command);assert.equal(p.amount,250,command);
   }
-  assert.equal(K.key('రమేష్ గారి'),K.key('రమేష్'));
+  assert.equal(K.key(K.parse('రమేష్ గారి బాకీ ఎంత ఉంది').name),K.key('రమేష్'));
+  assert.equal(K.key('రమేష్ గారి'),'రమేష్గారి'); // Preserve historical storage keys.
   assert.equal(K.parse('రమేష్ కి -రెండువందలు రూపాయలు అప్పు రాయి').amount,null);
 });
 test('daily customer payment and credit questions never return an outstanding balance',()=>{

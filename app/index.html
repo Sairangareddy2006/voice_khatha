@@ -127,6 +127,7 @@ form input{box-sizing:border-box;width:100%;font:inherit;padding:8px;border:1px 
 <section id="review" aria-label="Review entry" hidden>
   <p id="review-entry"></p>
   <p id="review-balance" hidden></p>
+  <p id="review-stale" role="status" hidden></p>
   <p id="review-account" hidden></p>
   <div id="review-customers" role="group" aria-labelledby="review-account" hidden></div>
   <p id="review-repeat" role="status" hidden></p>
@@ -643,6 +644,12 @@ const counterText = {
 };
 const counter = () => counterText[$('lang').value];
 let entries = [];
+let lastRenderedRaw;
+const refreshedLabels = {
+  en:'Ledger refreshed. Ask again for the current balance.',
+  hi:'खाता अपडेट हुआ। नया बकाया फिर पूछें।',
+  te:'ఖాతా నవీకరించబడింది. ప్రస్తుత బాకీ మళ్లీ అడగండి.'
+};
 let aliases = new Map();
 let journal = null;
 let auditLimit = 25;
@@ -676,7 +683,7 @@ const choiceNumbers = [
 function drawReview() {
   $('review').hidden = !draft;
   $('review-form').hidden = !editingDraft;
-  $('review-save').disabled = editingDraft;
+  $('review-save').disabled = editingDraft || !$('storage').hidden;
   $('review-edit').hidden = editingDraft;
   const repeated = !editingDraft && Boolean(draft?.repeat);
   $('review-repeat').textContent = repeated ? confirmationCue('repeat', counter().repeatWarning) : '';
@@ -704,12 +711,24 @@ function drawReview() {
     }
   }
   const preview = $('review-balance');
+  const stale = $('review-stale');
   preview.hidden = true;
   preview.textContent = '';
+  stale.hidden = true;
+  stale.textContent = '';
   if (!draft) return;
   const kind = receiptLabels[$('lang').value][draft.type];
   $('review-entry').textContent = draft.displayName + ' · ' + kind + ' · ₹' + format(draft.amount);
-  if (editingDraft || KhataCore.accountKey(draft.key, aliases) !== draft.account || !$('storage').hidden) return;
+  if (editingDraft || !$('storage').hidden) return;
+  const account = KhataCore.accountKey(draft.key, aliases);
+  const customer = KhataCore.customerBalances(entries, aliases).get(account);
+  const unmatchedNow = draft.type==='pay' && entries.length>0 && !customer;
+  if (account !== draft.account || (customer?.paise ?? null)!==draft.startingPaise ||
+      (customer?.name ?? accountName(draft.key,draft.name))!==draft.displayName || unmatchedNow!==draft.unmatched) {
+    stale.hidden=false;
+    stale.textContent=draft.settlement?settlementText().changed:counter().draftChanged;
+    return;
+  }
   const paise = (draft.startingPaise ?? 0) + KhataCore.entryPaise(draft.type, draft.amount);
   const label = paise < 0 ? counter().advanceAfterSave : counter().balanceAfterSave;
   preview.textContent = label + ' ₹' + format(Math.abs(paise) / 100);
@@ -726,6 +745,7 @@ function takeDraft() {
 
 function saveDraft() {
   if (editingDraft) return say(counter().finish);
+  if (!$('storage').hidden) return say(message().unreadable);
   const entry = takeDraft();
   if (entry) return recordEntry(entry.name, entry.key, entry.amount, entry.type, entry);
 }
@@ -1186,6 +1206,12 @@ function drawToday(now = new Date()) {
   display.textContent = summary;
 }
 
+function refreshOnFocus() {
+  try {
+    if (localStorage.getItem(ledgerKey)!==lastRenderedRaw || !$('storage').hidden) refreshLedger();
+  } catch { refreshLedger(); }
+  scheduleDayRollover();
+}
 function scheduleDayRollover() {
   const now = new Date();
   drawToday(now);
@@ -1195,8 +1221,7 @@ function scheduleDayRollover() {
   dayRollover = window.setTimeout(scheduleDayRollover, midnight - now);
 }
 
-function readLedger() {
-  const saved = localStorage.getItem(ledgerKey);
+function readLedger(saved = localStorage.getItem(ledgerKey)) {
   if (saved === null) return emptyLedger();
   return decodeLedger(JSON.parse(saved));
 }
@@ -1412,11 +1437,18 @@ $('audit-more').onclick = () => { auditLimit += 25; drawAudit(); };
 function refreshLedger() {
   let readable = true;
   try {
-    const saved = readLedger();
-    entries = saved.items;
-    aliases = saved.links;
-    journal = saved.audit;
-    $('storage').hidden = true;
+    const raw=localStorage.getItem(ledgerKey);
+    const saved=readLedger(raw);
+    const changed=(lastRenderedRaw!==undefined && raw!==lastRenderedRaw) || $('storage').hidden===false;
+    entries=saved.items;
+    aliases=saved.links;
+    journal=saved.audit;
+    lastRenderedRaw=raw;
+    $('storage').hidden=true;
+    if(changed){
+      receipt=null;
+      $('msg').textContent=refreshedLabels[$('lang').value];
+    }
   } catch {
     // Do not display a previous successful read as the current balance.
     entries = [];
@@ -1428,6 +1460,8 @@ function refreshLedger() {
     $('balance-options').hidden = true;
     closeUndoReview();
     $('storage').hidden = false;
+    lastRenderedRaw=undefined;
+    $('msg').textContent=message().unreadable;
     readable = false;
   }
   draw();
@@ -1441,7 +1475,7 @@ async function updateLedger(change, { reset = false, restore = null, expectedRaw
   const update = () => {
     const originalRaw = localStorage.getItem(ledgerKey);
     if (expectedRaw !== undefined && originalRaw !== expectedRaw) return { result: false };
-    const { items, links, audit } = reset ? emptyLedger() : readLedger();
+    const { items, links, audit } = reset ? emptyLedger() : readLedger(originalRaw);
     const before = items.slice(), beforeLinks = new Map(links);
     if (restore && (items.length || links.size || hasAuditHistory(audit))) return { result: false };
     const result = change(items, links);
@@ -1454,6 +1488,7 @@ async function updateLedger(change, { reset = false, restore = null, expectedRaw
     entries = items;
     aliases = links;
     journal = nextAudit;
+    lastRenderedRaw=nextRaw;
     return { result };
   };
   let committed;
@@ -2036,7 +2071,7 @@ handsFreeButton.onclick = () => {
   listen();
 };
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) return scheduleDayRollover();
+  if (!document.hidden) return refreshOnFocus();
   if (!handsFree) return;
   setHandsFree(false);
   abortListening();
@@ -2704,7 +2739,7 @@ $('install-app').onclick = async () => {
 };
 window.addEventListener('offline', drawConnectivity);
 window.addEventListener('online', drawConnectivity);
-window.addEventListener('focus', scheduleDayRollover);
+window.addEventListener('focus', refreshOnFocus);
 window.addEventListener('storage', event => {
   if (event.key === ledgerKey || event.key === null) refreshLedger();
   if (event.key === reviewModeKey || event.key === null) {

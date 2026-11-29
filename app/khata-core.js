@@ -87,7 +87,7 @@
   }
   const conjunctions = words('and और');
   const alternatives = words('or ya या లేదా మరియు');
-  const honorifics = words('ji garu గారు గారి जी జీ');
+  const honorifics = words('ji garu గారు जी జీ');
   const currency = words('₹ rupaye rupay rupees rupee rs inr రూపాయలు రూపాయి rupayalu रुपये रुपए रुपया रूपये');
   const undo = words('undo cancel galat thappu radhu రద్దు తప్పు रद्द गलत हटाओ');
   const undoCommands = new Set(['undo', 'undo last entry', 'undo the last entry', 'cancel last entry', 'రద్దు', 'रद्द', 'हटाओ']);

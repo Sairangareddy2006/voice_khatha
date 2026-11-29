@@ -806,7 +806,9 @@ test('racing ledger writes require a fresh review of duplicates or changed balan
   assert.equal(second.get('review-balance').textContent, 'Balance after save ₹500');
   await first.submit('Sharma Ji', 'pay', '550');
   second.notifyStorage();
-  assert.equal(second.get('review-balance').textContent, 'Balance after save ₹500');
+  assert.equal(second.get('review-balance').hidden,true);
+  assert.equal(second.get('review-stale').hidden,false);
+  assert.match(second.get('review-stale').textContent,/changed in another tab/);
   await second.speak('confirm');
   assert.equal(second.entries().length, 3);
   assert.equal(second.get('review-balance').textContent, 'Advance after save ₹50');
@@ -2041,4 +2043,37 @@ test('natural English credit purchases require review and Tenglish balance queri
   await app.speak('Ravi garu entha baki');
   assert.match(app.get('msg').textContent,/Ravi owes ₹350/);
   assert.equal(KhataCore.customerBalances(app.entries()).size,1);
+});
+
+test('older Telugu account keys remain valid in legacy and v3 snapshots',async()=>{
+  const row={name:'రవి గారి',key:'రవిగారి',type:'add',amount:100,ts:1234567890000};
+  const app=page(new Map([['khata',JSON.stringify({version:2,entries:[row],aliases:[]})]]));
+  assert.equal(app.get('storage').hidden,true);
+  await app.submit('రవి గారి','pay','25');
+  const raw=app.storage.get('khata'), reopened=page(app.storage);
+  assert.equal(reopened.get('storage').hidden,true);
+  assert.match(reopened.get('outstanding').textContent,/₹75 due/);
+  assert.equal(app.storage.get('khata'),raw);
+  const fresh=page();fresh.allowClear();await fresh.restore(await app.backup());
+  assert.deepEqual(fresh.entries(),app.entries());
+});
+test('focus refresh detects missed cross-tab updates, hides stale review, and removes stale readback text',async()=>{
+  const first=page();await first.submit('Ravi','add','500');
+  const second=page(first.storage);await second.speak('Ravi balance');
+  assert.match(second.get('msg').textContent,/₹500/);
+  await second.speak('Ravi paid 100');
+  await first.submit('Ravi','pay','50');
+  second.focus();
+  assert.equal(second.get('review-stale').hidden,false);
+  assert.equal(second.get('review-balance').hidden,true);
+  await second.speak('confirm');
+  assert.equal(second.get('review-stale').hidden,true);
+  assert.match(second.get('review-balance').textContent,/₹350/);
+  assert.equal(second.entries().length,2);
+  await second.speak('confirm');assert.equal(KhataCore.balanceOf(second.entries(),'ravi'),350);
+  await second.speak('Ravi balance');
+  first.storage.set('khata','{broken');
+  second.focus();
+  assert.match(second.get('msg').textContent,/storage is unavailable/);
+  assert.equal(second.get('outstanding').hidden,true);
 });

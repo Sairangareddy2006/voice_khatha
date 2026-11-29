@@ -116,6 +116,8 @@ Telugu speech recognition may join numbers and scale words (for example, “ర�
 
 Run `node scripts/evaluate.js` for a reproducible 61-command synthetic transcript development benchmark, or pass a path to another compatible `khata-core.js` as an argument for comparison. It measures normalized intent/customer/amount matches and explicit refusal of unsafe cases (including multiple-amount refusal), not microphone accuracy or independent generalization. The original corpus includes previously discovered failures and is not held out. Explicit English “Ravi bought ₹250 on credit” and Tenglish “Ravi garu entha baki” are supported; the former uses review rather than a new automatic-save path.
 
+Returning to the app rechecks storage even if a cross-tab event was missed. Stale transaction previews are hidden until the updated account is reviewed; unreadable data also removes previous balance messages. Persisted account-key normalization stays backward-compatible: Telugu query-only honorific cleanup does not rewrite existing stored identities.
+
 Amounts are tracked to the paise. Saves and backup restores that would exceed the ledger’s exact range or include fractions of a paise are refused before storage changes.
 
 Choose **Start hands-free** on a compatible browser to record a sale, record a repayment, or ask for the balance without tapping the mic between commands. A clear transaction saves and reads back the new balance. The app listens again after each reply. Say **“stop hands-free”**, tap **Stop hands-free**, or leave the tab to end the session. A listening timeout, browser audio error, or reply that fails to finish within 30 seconds also ends the session and opens the fallback controls.

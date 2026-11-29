@@ -56,3 +56,7 @@ Branch: improvement. Never change main or use GitHub Actions or scheduled tasks.
 ## Milestone 12 — reproducible multilingual development evaluation
 - Original 61-transcript development corpus with exact slot/negative refusal metrics; narrow English credit-sale frame and Tenglish balance phrasing fixes. Baseline main 31/61, current 61/61; strict exact 30/61 vs 60/61. This is not held-out or audio evaluation and does not establish rival superiority.
 - 162 isolated callbacks passed (including 2 evaluation callbacks); 3 native crypto tests apply to unchanged matched blobs. Release archive requires resynchronization.
+
+## Milestone 13 — backward compatibility and stale-screen protection
+- Preserve historical Telugu account keys, normalize honorifics in queries only. Recheck storage on focus, decode the exact checked snapshot, hide stale review projections, clear obsolete receipt/balance messages when storage changes or fails.
+- 164 isolated callbacks passed; 61/61 development outcomes retained. Three native crypto tests still apply to unchanged blobs. Native browser/Docker and audio remain outstanding.
