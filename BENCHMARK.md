@@ -1,5 +1,17 @@
 # India Runs on Voice public source benchmark
 
+## 30 November final public-source refresh
+
+Paginated GitHub searches and a follow-up through the GitHub connector surfaced **385 public records absent from the earlier review** across all tracks. **357** referred to the event in repository metadata or a README. Automated inspection read **3,502,286 lines** in **21,637 selected source, test, and configuration files** across **377** of those records. The scan skipped binaries, lockfiles, dependency directories, and files beyond the size cap. Eight records yielded no selected source in this pass. Search results show public activity. The public organizer site gives no submission roster to verify which repositories entered Round 2. [Organizer site](https://hackos.scaler.com/wispr/)
+
+| Source comparison | What we took from it |
+| --- | --- |
+| BolKhata requests three browser recognition alternatives and renders a customer selector during review. [Browser speech](https://github.com/trupti328/bolkhata/blob/main/public/voice.js#L21) · [Customer review](https://github.com/trupti328/bolkhata/blob/main/public/app.js#L410) | Voice Khata v94 independently uses up to three results to catch different customer names when the transaction type and amount agree. It preserves the ledger and opens editable fallback. |
+| MandiVoice tests whether duplicate approvals can commit twice. [Safety test](https://github.com/mahesh-mettireddy/mandivoice/blob/main/backend/tests/test_safety.py#L31) | Voice Khata retains its duplicate review and cross-tab write tests. The new name-conflict checks assert that neither competing name creates an entry. |
+| Aarika requires confirmation before saving a handoff. [Handoff component](https://github.com/Keerthivasan-7/Aarika/blob/main/apps/web/src/components/Handoff.tsx#L95) | Voice Khata keeps quick saves for clear commands and asks for intervention when transcript alternatives disagree on the account. |
+
+The simulated microphone test covered “Sharma G” versus “Sharma Ji,” and checked that “Sharma” and “Sharma Ji” remain the same normalized account. An offline Chrome run with synthesized Hindi verified immediate sale and repayment, ₹200 after reload, and ₹300 after undo. The display of competing alternatives was verified with simulated event data.
+
 ## 29 November afternoon refresh across all tracks
 
 Six paginated GitHub Repository Search queries returned 292 distinct public records for pushes on or after 29 November UTC. Of those, **101** were absent from the earlier benchmark. **89** referred to the event in repository metadata or a README. GitHub results establish public repository activity. The organizer does not provide a public roster that verifies submissions. [Organizer dashboard](https://hackos.scaler.com/wispr/dashboard.html)

@@ -1,6 +1,6 @@
 const scope = new URL(self.registration.scope);
 const cachePrefix = 'voice-khata-shell:' + scope.pathname + ':';
-const cacheName = cachePrefix + 'v93';
+const cacheName = cachePrefix + 'v94';
 const indexUrl = new URL('index.html', scope).href;
 const parserUrl = new URL('khata-core.js', scope).href;
 const shellAssets = [

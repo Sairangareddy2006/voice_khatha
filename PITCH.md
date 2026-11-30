@@ -11,7 +11,7 @@ Voice Khata is for **Livelihoods and small business** at Scaler × Wispr Flow’
 | Solve a specific problem | Record a credit sale and a partial repayment during a counter interaction. Ask for the customer’s balance and see ₹200. |
 | Make the main flow voice-first | Start hands-free, then speak the sale, repayment, and balance query. Clear transactions save on the first command and read back the new balance. |
 | Show a working prototype | Correct a draft amount and discard the duplicate before saving. The ₹200 balance survives reload. If the microphone fails, use the sample commands or enter a transaction manually. |
-| Test with real users | See the three-shopkeeper pilot plan below. The timed stage-microphone rehearsal and shopkeeper sessions are still pending. |
+| Test with real users | The presenter shared live microphone feedback on customer names. A timed stage run and the three-shopkeeper pilot are still pending. |
 
 ## Latest build: additional judge checks
 
@@ -30,21 +30,35 @@ The merged build passed 128 native Node tests, including 81 parser tests, 45 sim
 
 ## Before presenting
 
-Run the server from the project directory. This is the Python 3 command for Windows.
+1. Start the server from the project directory if it is stopped. On Windows, use the command below.
 
 ```powershell
 py -3 -m http.server 3000 --bind 127.0.0.1 --directory app
 ```
 
-Open the [practice ledger](http://localhost:3000/?practice=1) in Chrome. If a previous rehearsal left sample entries, use **Ledger data → Reset practice ledger**. Use the same profile and URL throughout. Select **English** for the screen labels below and check the presentation microphone. If a saved receipt shows the wrong details, use **Undo**. If the app opened a draft, use **Edit proposal** or **Discard**.
+2. Open the [practice ledger](http://localhost:3000/?practice=1) in Chrome. Check for the **Practice ledger** banner. Select **English** for the interface and **Hindi** under **Microphone language**. Leave **Confirm every spoken transaction** off.
+3. To allow the microphone, click it and choose **Allow** if Chrome prompts. Try a short read-only command such as **“aaj ka total”**. Check that **Heard** appears. If **Reload app** is visible, reload before setting up and rehearsing.
+4. Open **Ledger data**, choose **Reset practice ledger**, and confirm in the browser dialog. Check that there are no entries. Close **Ledger data** and start the recording or timer. Use this browser profile and address throughout.
 
 Tap the microphone for each spoken command or start hands-free once. A clear sale or repayment saves immediately. Check the receipt before moving on. If recognition fails, or the sale, repayment, or balance query is unfinished at **0:30**, **0:55**, or **1:20** respectively, switch to the built-in sample commands for the remaining steps. Tap **Stop hands-free** or **Stop listening** if active. Discard any unfinished draft and check the latest receipt before clicking a money shortcut. Say “I’ll use the built-in sample commands” and open **No microphone? Try demo commands**. The sale and repayment shortcuts save the labeled amounts directly. The recovery sample opens a draft for review.
+
+Use **“Sharma”** without “ji” in the live commands. The presenter sometimes saw “Sharma G” or a different name when speaking “Sharma ji.” If the displayed name is wrong, stop before the next transaction and correct the draft. If a wrong entry has already saved, undo it before retrying. When switching from speech to the demo buttons, use the language that matches the saved name’s script, or type the command with the saved spelling.
 
 If hands-free mode passes the device rehearsal, use **Start hands-free** for the sale, repayment, and balance question. Let the app finish speaking before the next command. Say **“stop hands-free”** after the balance reply before resuming presenter narration.
 
 If **Microphone language** is set to Hindi, use **“माइक बंद करें”** to stop. When an exceptional transaction opens a draft, the app shows its confirmation command in the microphone language.
 
 For the Hindi correction segment, say **“राशि बदलकर सौ कर दो”**, check the ₹100 preview, then say **“इसे छोड़ दो”** to discard the draft. The saved balance should stay ₹200.
+
+### Click-by-click checklist
+
+1. **Sale.** Click the mic, say **“Sharma ne 300 ka saman liya, udhaar likh do”**, and stop speaking. Wait for the receipt. Check that the customer is Sharma or शर्मा, the type is **Credit sale**, the recorded amount is **₹300**, and the balance is **₹300**.
+2. **Repayment.** Click the mic again and say **“Sharma ne 100 rupaye diye”**. Wait for **Repayment · ₹100** and **₹200** due on the same account. If a draft opens, read the name and amount before choosing **Save entry**. If a wrong name was saved, use **Undo last entry** on the receipt and confirm **Remove entry** before retrying the command.
+3. **Balance.** Click the mic and say **“Sharma ka kitna baaki hai?”**. Point to **₹200** and the customer row. Today’s totals should show **₹300 credit given** and **₹100 received**.
+4. **Recovery.** For a Roman-letter Sharma account, click **No microphone? Try demo commands**, then **Fix a misheard ₹1,000 repayment**. If the saved name is **शर्मा**, open **Type or dictate a command**, type `Record a repayment of ₹1000 for शर्मा`, and click **Run command**. Check the account and the **₹800 advance** preview. Click **Edit proposal**, replace the amount with **100**, then click **Review changes**. Point to the **₹100 due** preview and click **Discard**. The saved balance stays **₹200**.
+5. **Persistence and close.** Press **Ctrl+R** and point to **₹200** in the customer row. Say that the ledger lives in this browser profile and the shopkeeper can download a backup. Close by proposing a three-shopkeeper pilot. If a judge asks to see undo, open **Type or dictate a command**, type `undo`, click **Run command**, and check that the prompt names the **₹100 repayment**. Click **Remove entry** and show **₹300** due.
+
+If the mic fails, use the sample buttons **Credit sale · ₹300**, **Repayment · ₹100**, and **Check Sharma Ji’s balance** for steps still missing when the saved name is Roman-letter Sharma or when starting from empty with English controls. If the saved name is **शर्मा**, use **Type or dictate a command** with that spelling, such as `Record a repayment of ₹100 for शर्मा` or `शर्मा का कितना बाकी है?`. A typed transaction opens a review. Click **Save entry** after checking the customer, amount, and balance.
 
 ## Three-minute presenter script
 
@@ -53,10 +67,10 @@ These are stage time targets. The measured browser checks below exclude speaking
 | Time | Say and do | Expected screen |
 | --- | --- | --- |
 | 0:00–0:15 | “You’re bagging groceries for one customer when Sharma ji hands you ₹100 toward his udhaar. The next customer is already waiting. What’s still on Sharma ji’s account? Let me show you.” | Fresh ledger with **No entries yet**. |
-| 0:15–0:40 | “Earlier, he took ₹300 of groceries on credit.” Say **“Sharma ji ne 300 ka saman liya, udhaar likh do”**. Check the receipt. Fallback button **Credit sale · ₹300**. | **Credit sale**, **Sharma Ji**, **Amount recorded ₹300**, **Balance after entry ₹300**. |
-| 0:40–1:05 | “Now I record the ₹100 he just handed me.” Say **“Sharma ji ne 100 rupaye diye”**. Fallback button **Repayment · ₹100**. Point to the recorded amount and the new balance. | **Repayment**, **Sharma Ji**, **Amount recorded ₹100**, **Balance after entry ₹200**. |
-| 1:05–1:30 | Say **“Sharma ji ka kitna baaki hai?”**. Fallback button **Check Sharma Ji’s balance**. “He still owes ₹200.” | The reply and customer row both show **₹200**. Today’s totals show **₹300 credit given** and **₹100 received**. |
-| 1:30–2:05 | “What if the microphone hears a thousand instead of a hundred?” Open **Fix a misheard ₹1,000 repayment**. Point to the **₹800 advance** the draft would create. If the microphone is responding promptly, ask **“Sharma ji ka kitna baaki hai?”** while the draft is open. Then say **“change amount to 100”**. With the fallback, choose **Edit proposal**, change the amount to **100**, then choose **Review changes**. “That would leave ₹100 due. This is a duplicate, so I’ll discard it.” Tap **Discard**. | The optional query returns **₹200 due** and the draft stays open. The proposed amount changes from **₹1,000** to **₹100**. The preview changes from an **₹800 advance** to **₹100 due**. The saved customer balance stays **₹200** throughout. |
+| 0:15–0:40 | “Earlier, he took ₹300 of groceries on credit.” Say **“Sharma ne 300 ka saman liya, udhaar likh do”**. Check the receipt. Fallback button **Credit sale · ₹300**. | **Credit sale**, **Sharma**, **Amount recorded ₹300**, **Balance after entry ₹300**. |
+| 0:40–1:05 | “Now I record the ₹100 he just handed me.” Say **“Sharma ne 100 rupaye diye”**. Fallback button **Repayment · ₹100**. Point to the recorded amount and the new balance. | **Repayment**, **Sharma**, **Amount recorded ₹100**, **Balance after entry ₹200**. |
+| 1:05–1:30 | Say **“Sharma ka kitna baaki hai?”**. Fallback button **Check Sharma Ji’s balance**. “He still owes ₹200.” | The reply and customer row both show **₹200**. Today’s totals show **₹300 credit given** and **₹100 received**. |
+| 1:30–2:05 | “What if the microphone hears a thousand instead of a hundred?” Open the sample or typed draft from step 4 above. Point to the **₹800 advance** preview. Choose **Edit proposal**, change the amount to **100**, then choose **Review changes**. “That would leave ₹100 due. I’ve already recorded this repayment, so I’ll discard the draft.” Click **Discard**. | The proposed amount changes from **₹1,000** to **₹100**. The preview changes from an **₹800 advance** to **₹100 due**. The saved customer balance stays **₹200** throughout. |
 | 2:05–2:30 | Refresh with **Ctrl+R**. “The ledger is saved in this browser profile. That’s why it survives a refresh. In the shop ledger, I can also download a backup.” | The customer row still shows **₹200**, and the language stays on **English**. The daily totals still show **₹300 given** and **₹100 received**. |
 | 2:30–3:00 | “Next I’ll watch three kirana shopkeepers try this at their own counters with fictional accounts. I’ll ask each to record a sale, a partial repayment, and one correction in their usual language. I’ll note where the saved details differ from what they intended and where they ask for help.” | Leave the verified **₹200** on screen. |
 
@@ -65,6 +79,8 @@ These are stage time targets. The measured browser checks below exclude speaking
 **Can I check what the whole shop is owed?** Say “total outstanding” or read the figure below the customer balances. The shop total adds positive balances across all days and shows customer advances separately. Today’s credit and payments stay in their own summary.
 
 **Can a shopkeeper mix languages?** The browser uses the **Microphone language** setting. You can keep English controls while selecting Hindi recognition. The parser accepts tested Telugu, Hindi, English, and mixed transcripts. If a repayment name has no exact match, the review offers up to three accounts and puts close spellings first. Tap a choice or say **“use customer one”** or **“खाता चुनें एक”**. Verify the updated details and confirm separately. Link alternate spellings when the same account is regularly spoken or transcribed in different ways.
+
+**What if the browser hears the wrong name?** Check the name on the receipt. When the recognizer supplies two different names for the same transaction and amount, the app displays both and opens the fallback controls before anything saves. This depends on the browser returning more than one transcript.
 
 **Can an older mistake be corrected?** Tap the customer’s name to see their balance and transaction history. Choose **Correct entry** on the row. A correction keeps the original date and shows the previous details. If the transaction never happened, choose **Remove this entry** and check the date, name, type, and amount in the confirmation.
 
@@ -97,7 +113,7 @@ These are stage time targets. The measured browser checks below exclude speaking
 - **Balance preview check** — Using sample transcripts in Chrome, the ₹1,000 draft showed an ₹800 advance. Correcting the draft to ₹100 showed ₹100 due. Discarding left only the two confirmed transactions and ₹200 due.
 - **Repeat and undo check** — Two views of the same Chrome practice ledger tried to save the same repayment. Only one save went through on the initial clicks. A normal voice confirmation left the second draft open. Deliberately saving it and then undoing through transaction history restored ₹200 due. This run used sample transcripts.
 - **Spoken customer command check** — In Chrome, a Hindi-script repayment after a Roman-letter sale listed Sharma Ji as choice one. An invalid choice preserved the draft and saved ledger. The sample transcript **“खाता चुनें एक”** updated the review, and confirmation saved one account with ₹200 due.
-- **Partial live rehearsal** — The presenter reported that the spoken sale and repayment worked. The first balance attempt looked for “Sharma Ji Baki.” The parser now recognizes that balance-query spelling, and a browser replay returned ₹200. Record the live retry and full stage timing separately. Shopkeeper feedback is still pending.
+- **Live microphone feedback** — In an earlier check, a balance query looked for “Sharma Ji Baki.” A replay with the parser fix returned ₹200. In the latest live rehearsal, the presenter reported that the rest of the flow worked, but “Sharma ji” sometimes came through as “Sharma G” or another name. Gagan, Varun, and Ram were recognized in that rehearsal. The presenter plans to use “Sharma.” Full stage timing and shopkeeper feedback are still pending.
 
 ## Live validation
 

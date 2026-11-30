@@ -4,13 +4,21 @@
 
 Round 2 closes **30 November 2026 at 11:59 p.m. IST**. The three required artifacts are prepared locally. Publication and submission are pending.
 
-1. Publish the current source in a public GitHub repository. From a fresh clone on a machine with Docker Engine, run `docker compose up` and open the practice ledger at `http://localhost:3000/?practice=1`. The v93 archive passed configuration validation. Startup from the current archive still needs a Docker Engine check.
+1. Publish the current source in a public GitHub repository. From a fresh clone on a machine with Docker Engine, run `docker compose up` and open the practice ledger at `http://localhost:3000/?practice=1`. The v94 archive passed configuration validation. Startup from the current archive still needs a Docker Engine check.
 2. Upload the 2:45 walkthrough to YouTube with **Public** visibility. Verify that both the repository and video links open while signed out.
 3. Attach the pitch PDF and submit the two links in HackOS. The optional deployed link can be left blank. Check for a submission receipt. [Organizer dashboard](https://hackos.scaler.com/wispr/dashboard.html)
 
+## Independent prototype score
+
+The local v94 app scored **96/100** on 30 November. The independent rubric gave 24/25 for usefulness, 29/30 for workflow correctness, 15/15 for recovery, 15/15 for demo and pitch, and 13/15 for evidence. The reviewer checked the exact app and tests in the local source ZIP. All 128 tests passed. Simulated microphone input verified the ₹300 sale, ₹100 repayment, ₹200 after reopening, and ₹300 after confirmed undo.
+
+One phrase remains unsafe to confirm. “Sharma Ji was paid ₹100” can propose an incoming repayment even though Sharma Ji received the money. The timed presentation, shopkeeper pilot, and fresh Docker Engine startup are still unverified. This is an independent prototype score. The hackathon judges’ score is unknown.
+
+This score applies to v94. The GitHub repository is private and must be public for Round 2. [GitHub repository](https://github.com/Sairangareddy2006/voice_khatha) · [Click-by-click demo](../PITCH.md#click-by-click-checklist)
+
 ## Files
 
-- **Voice Khata - Source.zip** contains the merged v93 app, Docker files, tests, and project documentation. A fresh extraction passed 128 tests, including 81 parser tests, and Docker Compose configuration validation.
+- **Voice Khata - Source.zip** contains the v94 app, Docker files, tests, and project documentation. A fresh extraction passed 128 tests, including 81 parser tests, and Docker Compose configuration validation.
 - **Voice Khata - Pitch Deck.pdf** is the seven-page submission version. The text can be selected and searched.
 - **Voice Khata - Idea Deck.pptx** is the editable version of the deck.
 - **Voice Khata - Sample Walkthrough.mp4** is a 2 minute 45 second walkthrough. It uses actual offline Chrome captures, fictional transactions, synthesized Hindi commands, and English narration. The sale and repayment each save from one spoken command. The video also shows the ₹200 balance, daily totals, amount correction and discard, a refund and question that leave the ledger unchanged, and offline reload. It includes selectable English captions.
@@ -19,6 +27,12 @@ Round 2 closes **30 November 2026 at 11:59 p.m. IST**. The three required artifa
 ## Verification
 
 The detailed Chrome, Docker and microphone observations below refer to earlier builds unless explicitly stated otherwise. The pitch deck reports the merged build’s test count. The walkthrough uses the earlier Chrome captures.
+
+The v93 app at commit `225e2f5` passed the Sharma Ji rehearsal in offline Chrome using synthesized Hindi audio and the browser’s on-device recognizer. The ₹300 sale saved in 4.59 seconds and the ₹100 repayment in 2.86 seconds from the start of each recognition attempt. The balance question returned ₹200 in 2.94 seconds. Reload preserved the same ledger bytes while offline. Typed undo and explicit confirmation restored ₹300 due, and the shop ledger stayed empty.
+
+In the latest physical microphone rehearsal, the presenter reported that the rest of the flow worked. The browser sometimes transcribed “Sharma ji” as “Sharma G” or another name, while it recognized Gagan, Varun, and Ram. The presenter will say “Sharma” during the live demo. The shorter commands were checked as transcripts in Roman and Devanagari scripts. A timed live run with those commands is still pending.
+
+For v94, automated UI checks supplied competing browser transcripts for the same amount. Conflicting customer names left the ledger unchanged and made the command available for editing. “Sharma ji” and “Sharma” resolved to the same account and a clear sale still saved immediately. In a separate offline Chrome run with synthesized Hindi audio, the ₹300 sale and ₹100 repayment saved immediately, the ₹200 query returned in 2.73 seconds, reload kept ₹200, and confirmed undo restored ₹300.
 
 From an extracted copy of the source archive:
 

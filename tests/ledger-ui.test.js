@@ -158,15 +158,26 @@ test('saves one clear microphone command while protecting uncertain or duplicate
     start() { active = this; }
   }
   const app = page(new Map(), '?practice=1', Recognition);
-  const dictate = async transcript => {
+  const dictate = async (transcript, ...alternatives) => {
     app.get('mic').onclick();
-    await active.onresult({ results: [[{ transcript }]] });
+    assert.equal(active.maxAlternatives, 3);
+    await active.onresult({ results: [[transcript, ...alternatives].map(text => ({ transcript: text }))] });
   };
-  await dictate('Sharma ji took ₹500');
+  await dictate('Sharma ji took ₹500', 'Sharma took ₹500');
   assert.equal(app.get('review').hidden, true);
   assert.equal(app.get('receipt-balance').textContent, '₹500');
   assert.equal(app.entries().length, 1);
   const sale = app.storage.get('khata-practice');
+
+  await dictate('Gagan took ₹75', 'Sharma Ji took ₹75');
+  assert.match(app.get('msg').textContent, /Gagan.*Sharma Ji/);
+  assert.equal(app.get('review').hidden, true);
+  assert.equal(app.storage.get('khata-practice'), sale);
+  app.get('edit-heard').onclick();
+  assert.equal(app.get('transcript-input').value, 'Gagan took ₹75');
+  await dictate('Sharma G paid ₹40', 'Sharma Ji paid ₹40');
+  assert.match(app.get('msg').textContent, /Sharma G.*Sharma Ji/);
+  assert.equal(app.storage.get('khata-practice'), sale);
 
   await dictate('Sharma ji took ₹500');
   assert.match(app.get('review-repeat').textContent, /identical entry/);

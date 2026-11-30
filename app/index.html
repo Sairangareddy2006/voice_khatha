@@ -340,6 +340,7 @@ const controls = {
     speechNetwork: 'Speech recognition could not connect. Check your internet connection, try this page in Google Chrome, or type a command below.',
     noSpeech: 'No speech was heard. Try the microphone again or type a command below.',
     partialSpeech: 'Speech recognition ended early. Try again or edit what was heard.',
+    nameConflict: (first, second) => 'Check the customer name. The microphone heard either ' + first + ' or ' + second + '. Nothing was saved.',
     lowConfidence: 'The microphone was unsure. Nothing changed. Say it again or check and edit the heard command below.',
     cancelListening: 'Stop listening', listeningStopped: 'Listening stopped. You can type a command or enter a transaction below.',
     demo: 'No microphone? Try demo commands'
@@ -363,6 +364,7 @@ const controls = {
     speechNetwork: 'बोलकर निर्देश देने के लिए कनेक्शन नहीं हो पाया। इंटरनेट जाँचें या नीचे निर्देश लिखें।',
     noSpeech: 'कोई आवाज़ सुनाई नहीं दी। माइक फिर से आज़माएँ या नीचे निर्देश लिखें।',
     partialSpeech: 'आवाज़ पहचान बीच में रुक गई। फिर से बोलें या सुना गया निर्देश सुधारें।',
+    nameConflict: (first, second) => 'ग्राहक का नाम जाँचें। माइक ने ' + first + ' या ' + second + ' सुना। कुछ भी दर्ज नहीं हुआ।',
     lowConfidence: 'आवाज़ साफ़ नहीं समझ आई। कोई बदलाव नहीं हुआ। फिर से बोलें या नीचे सुने गए निर्देश को जाँचें और सुधारें।',
     cancelListening: 'सुनना बंद करें', listeningStopped: 'माइक बंद है। नीचे निर्देश टाइप करें या लेन-देन दर्ज करें।',
     demo: 'माइक के बिना डेमो आज़माएँ'
@@ -386,6 +388,7 @@ const controls = {
     speechNetwork: 'మాటలను గుర్తించే సేవకు కనెక్ట్ కాలేదు. ఇంటర్నెట్ కనెక్షన్ చూసుకోండి లేదా కింద ఆదేశాన్ని టైప్ చేయండి.',
     noSpeech: 'మాటలు వినిపించలేదు. మైక్‌ను మళ్లీ ప్రయత్నించండి లేదా కింద ఆదేశాన్ని టైప్ చేయండి.',
     partialSpeech: 'మాటలను గుర్తించడం మధ్యలో ఆగింది. మళ్లీ చెప్పండి లేదా విన్న ఆదేశాన్ని మార్చండి.',
+    nameConflict: (first, second) => 'ఖాతాదారు పేరును సరిచూడండి. మైక్ ' + first + ' లేదా ' + second + ' అని గుర్తించింది. ఏదీ నమోదు కాలేదు.',
     lowConfidence: 'మాటలు స్పష్టంగా అర్థం కాలేదు. ఏ మార్పూ జరగలేదు. మళ్లీ చెప్పండి లేదా కింద వినిపించిన ఆదేశాన్ని సరిచూడండి.',
     cancelListening: 'వినడం ఆపండి', listeningStopped: 'మైక్ ఆగింది. కింద ఆదేశాన్ని టైప్ చేయండి లేదా లావాదేవీని నమోదు చేయండి.',
     demo: 'మైక్ లేకుండా డెమో ప్రయత్నించండి'
@@ -1689,16 +1692,33 @@ $('local-speech-install').onclick = () => {
   if (localSpeechOnly && canSetUpSpeech.has(localSpeechState) && navigator.onLine !== false) return updateSpeechPack(true);
 };
 
-function offerDemo(text, partial) {
+function offerDemo(text, transcript) {
   setHandsFree(false);
   fallback.open = true;
   $('transcript').open = true;
   $('manual').open = true;
   say(text, null, undefined, { keepRecovery: true });
-  if (partial) {
-    $('heard').textContent = '“' + partial + '”';
-    offerTranscriptEdit(partial);
+  if (transcript) {
+    $('heard').textContent = '“' + transcript + '”';
+    offerTranscriptEdit(transcript);
   }
+}
+
+function conflictingSpeechNames(result, transcript) {
+  if (result.length < 2) return null;
+  const first = KhataCore.parse(transcript);
+  if (!['add', 'pay'].includes(first.explicitIntent) || !first.name || first.amount === null) return null;
+  const account = KhataCore.accountKey(first.name, aliases);
+  if (!account) return null;
+  for (let index = 1; index < result.length && index < 3; index++) {
+    const candidate = result[index]?.transcript;
+    if (!candidate?.trim()) continue;
+    const parsed = KhataCore.parse(candidate);
+    if (parsed.explicitIntent !== first.explicitIntent || parsed.amount !== first.amount || !parsed.name) continue;
+    const other = KhataCore.accountKey(parsed.name, aliases);
+    if (other && account !== other) return [first.name, parsed.name];
+  }
+  return null;
 }
 function finishListening(recognition) {
   if (recognition !== activeRecognition) return false;
@@ -1760,6 +1780,7 @@ function listen() {
   try {
     recognition = new SR();
     recognition.lang = L[speechLocale()].v;
+    recognition.maxAlternatives = 3;
     if (local) {
       recognition.processLocally = true;
       if (recognition.processLocally !== true) return offerDemo(localSpeechText().unavailable);
@@ -1793,6 +1814,8 @@ function listen() {
         $('heard').textContent = '“' + transcript + '”';
         return showCommandError(control().lowConfidence, transcript, undefined, { keepRecovery: true });
       }
+      const names = conflictingSpeechNames(result, transcript);
+      if (names) return offerDemo(control().nameConflict(...names), transcript);
       return handle(transcript, { review: true, fromMic: true });
     };
     recognition.onerror = event => {
